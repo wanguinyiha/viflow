@@ -1,4 +1,4 @@
-import { defineConfig } from "vitest/config";
+﻿import { defineConfig } from "vitest/config";
 import { loadEnv } from "vite";
 import { fileURLToPath } from "node:url";
 
@@ -15,7 +15,7 @@ export default defineConfig(({ mode }) => ({
     coverage: {
       provider: "v8",
       include: ["lib/**"],
-      reporter: ["text", "html"],
+      reporter: ["text"],
     },
   },
 }));
