@@ -7,6 +7,7 @@ import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { showToast } from "@/components/ui/Toast";
 import { useAuth } from "@/lib/context/AuthContext";
 import { supabase } from "@/lib/supabaseClient";
+import Image from "next/image";
 
 interface VisitResult {
   id: string;
@@ -268,7 +269,7 @@ export default function VerifyVisitorPage() {
                 <div className="flex items-center gap-4">
                   <div className="h-14 w-14 rounded-full bg-ink/10 text-ink/40 flex items-center justify-center text-xl font-medium">
                     {result.visitor?.photo_url ? (
-                      <img src={result.visitor.photo_url} alt="" className="h-full w-full rounded-full object-cover" />
+                      <Image src={result.visitor.photo_url} alt="" width={56} height={56} className="h-full w-full rounded-full object-cover" />
                     ) : (
                       result.visitor?.full_name?.charAt(0) ?? "?"
                     )}

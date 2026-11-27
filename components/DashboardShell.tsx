@@ -373,7 +373,7 @@ export default function DashboardShell({
               onClick={async () => {
                 const { signOut } = await import("@/lib/auth");
                 await signOut();
-                window.location.href = "/login";
+                router.push("/login");
               }}
               className="focus-ring mt-3 inline-block rounded-sm text-sm text-parchment/50 hover:text-parchment/80"
             >

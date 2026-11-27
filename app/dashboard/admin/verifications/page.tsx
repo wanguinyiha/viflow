@@ -9,6 +9,7 @@ import { Select } from "@/components/ui/FormField";
 import SlideOver from "@/components/ui/SlideOver";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useAuth } from "@/lib/context/AuthContext";
+import Image from "next/image";
 
 interface VerificationRow {
   id: string;
@@ -169,9 +170,10 @@ export default function VerificationsPage() {
               <div className="mt-3 space-y-3">
                 <div className="flex items-center gap-4">
                   {selectedVerification.visitor?.photo_url ? (
-                    <img
+                    <Image
                       src={selectedVerification.visitor.photo_url}
                       alt={selectedVerification.visitor.full_name}
+                      width={56} height={56}
                       className="h-14 w-14 rounded-full object-cover"
                     />
                   ) : (

@@ -8,6 +8,7 @@ import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { showToast } from "@/components/ui/Toast";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/context/AuthContext";
+import Image from "next/image";
 
 interface ActiveVisit {
   id: string;
@@ -90,7 +91,7 @@ export default function ActiveVisitsPage() {
                   <div className="flex items-center gap-4">
                     <div className="h-12 w-12 rounded-full bg-ink/10 text-ink/40 flex items-center justify-center text-lg font-medium">
                       {visit.visitor?.photo_url ? (
-                        <img src={visit.visitor.photo_url} alt="" className="h-full w-full rounded-full object-cover" />
+                        <Image src={visit.visitor.photo_url} alt="" width={48} height={48} className="h-full w-full rounded-full object-cover" />
                       ) : (
                         visit.visitor?.full_name?.charAt(0) ?? "?"
                       )}

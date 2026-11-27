@@ -4,9 +4,11 @@ import DashboardShell from "@/components/DashboardShell";
 import PageHeader from "@/components/ui/PageHeader";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/context/AuthContext";
+import {useRouter} from "next/navigation";
 
 export default function GuardSettingsPage() {
   const { user: profile, loading: authLoading } = useAuth();
+  const router = useRouter();
 
   if (authLoading || !profile) {
     return (
@@ -44,7 +46,7 @@ export default function GuardSettingsPage() {
             <button
               onClick={async () => {
                 await supabase.auth.signOut();
-                window.location.href = "/login";
+                router.push("/login");
               }}
               className="focus-ring rounded-card border border-red-300 px-4 py-2 text-sm text-red-700 hover:bg-red-50"
             >

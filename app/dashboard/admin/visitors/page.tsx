@@ -5,6 +5,7 @@ import DashboardShell from "@/components/DashboardShell";
 import SlideOver from "@/components/ui/SlideOver";
 import { useAuth } from "@/lib/context/AuthContext";
 import type { VisitorProfile } from "@/lib/types";
+import Image from "next/image";
 
 async function fetchVisitorRows(): Promise<VisitorProfile[]> {
   try {
@@ -161,9 +162,10 @@ export default function AdminVisitorsPage() {
             {/* Photo & Name */}
             <div className="flex items-center gap-4">
               {selectedVisitor.photo_url ? (
-                <img
+                <Image
                   src={selectedVisitor.photo_url}
                   alt={selectedVisitor.full_name}
+                  width={16} height={16}
                   className="h-16 w-16 rounded-full object-cover"
                 />
               ) : (
