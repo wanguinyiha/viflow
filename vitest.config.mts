@@ -1,10 +1,16 @@
 import { defineConfig } from "vitest/config";
+import { loadEnv } from "vite";
+import { fileURLToPath } from "node:url";
 
-export default defineConfig({
-    test: {
-        include: ["tests/**/*.test.ts"],
-        exclude: ["tests/e2e/**", "node_modules/**"],
-        environment: "node",
-        passWithNoTests: true,
-    },
-});
+export default defineConfig(({ mode }) => ({
+  resolve: {
+    alias: { "@": fileURLToPath(new URL(".", import.meta.url)) },
+  },
+  test: {
+    include: ["tests/**/*.test.ts"],
+    exclude: ["tests/e2e/**", "node_modules/**"],
+    environment: "jsdom",
+    env: loadEnv(mode, process.cwd(), ""),
+    passWithNoTests: true,
+  },
+}));
