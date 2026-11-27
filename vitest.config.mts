@@ -12,5 +12,10 @@ export default defineConfig(({ mode }) => ({
     environment: "jsdom",
     env: loadEnv(mode, process.cwd(), ""),
     passWithNoTests: true,
+    coverage: {
+      provider: "v8",
+      include: ["lib/**"],
+      reporter: ["text", "html"],
+    },
   },
 }));
