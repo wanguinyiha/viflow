@@ -1,4 +1,5 @@
-import { getSupabaseAdmin } from "@/lib/supabaseServer";
+import { db } from "@/lib/db";
+import { notifications } from "@/lib/db/schema";
 
 export type NotificationKind = "notification" | "alert";
 
@@ -22,24 +23,27 @@ export interface CreateNotificationOptions {
 }
 
 /**
- * Create a single notification. Server-side only (uses supabaseAdmin).
+ * Create a single notification. Server-side only.
  * Idempotent: does not check for duplicates — caller should ensure uniqueness.
  */
 export async function createNotification(opts: CreateNotificationOptions) {
-  const supabaseAdmin = getSupabaseAdmin();
-  const { error } = await supabaseAdmin.from("notifications").insert({
-    user_id: opts.userId,
-    title: opts.title,
-    message: opts.message,
-    kind: opts.kind ?? "notification",
-    entity_type: opts.entityType ?? null,
-    entity_id: opts.entityId ?? null,
-    link: opts.link ?? null,
-  });
-  if (error) {
-    console.error("Failed to create notification:", error.message);
+  try {
+    await db.insert(notifications).values({
+      userId: opts.userId,
+      title: opts.title,
+      message: opts.message,
+      type: "general",
+      kind: opts.kind ?? "notification",
+      entityType: opts.entityType ?? null,
+      entityId: opts.entityId ?? null,
+      link: opts.link ?? null,
+    });
+    return { error: null };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error("Failed to create notification:", message);
+    return { error: { message } };
   }
-  return { error };
 }
 
 /**
@@ -49,22 +53,25 @@ export async function createNotifications(
   items: CreateNotificationOptions[]
 ) {
   if (items.length === 0) return { error: null };
-  const supabaseAdmin = getSupabaseAdmin();
-  const { error } = await supabaseAdmin.from("notifications").insert(
-    items.map((opts) => ({
-      user_id: opts.userId,
-      title: opts.title,
-      message: opts.message,
-      kind: opts.kind ?? "notification",
-      entity_type: opts.entityType ?? null,
-      entity_id: opts.entityId ?? null,
-      link: opts.link ?? null,
-    }))
-  );
-  if (error) {
-    console.error("Failed to create notifications:", error.message);
+  try {
+    await db.insert(notifications).values(
+      items.map((opts) => ({
+        userId: opts.userId,
+        title: opts.title,
+        message: opts.message,
+        type: "general",
+        kind: opts.kind ?? "notification",
+        entityType: opts.entityType ?? null,
+        entityId: opts.entityId ?? null,
+        link: opts.link ?? null,
+      }))
+    );
+    return { error: null };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error("Failed to create notifications:", message);
+    return { error: { message } };
   }
-  return { error };
 }
 
 // ──────────────────────────────────────────────

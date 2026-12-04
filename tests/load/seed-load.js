@@ -16,7 +16,7 @@ export const options = {
   },
 };
 
-export default function () {
+export default function seedLoad() {
   const loginRes = http.post(
     `${BASE_URL}/api/login`,
     JSON.stringify({ email: "admin@viflow.com", password: "admin123" }),

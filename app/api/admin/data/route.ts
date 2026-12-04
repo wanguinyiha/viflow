@@ -1,18 +1,47 @@
 import { NextResponse } from "next/server";
-import { getSupabaseAdmin } from "@/lib/supabaseServer";
+import { and, asc, desc, eq, gte, sql, type SQL } from "drizzle-orm";
+import type { AnyPgTable } from "drizzle-orm/pg-core";
 import { requireUser } from "@/lib/api-auth";
+import { json } from "@/lib/api-response";
+import { db } from "@/lib/db";
+import {
+  activityReviews,
+  auditLogs,
+  invitations,
+  notifications,
+  profiles,
+  residentProfiles,
+  rooms,
+  vehicles,
+  verifications,
+  visitLogs,
+  visits,
+  visitorProfiles,
+} from "@/lib/db/schema";
 
 export const dynamic = "force-dynamic";
+
+async function countRows(table: AnyPgTable, where?: SQL): Promise<number> {
+  const [row] = await db
+    .select({ value: sql<number>`count(*)::int` })
+    .from(table)
+    .where(where);
+  return row?.value ?? 0;
+}
 
 export async function GET(request: Request) {
   const auth = await requireUser(["admin"]);
   if (!auth.ok) return auth.response;
 
-  const supabaseAdmin = getSupabaseAdmin();
   const { searchParams } = new URL(request.url);
   const type = searchParams.get("type") ?? "stats";
-  const limit = Math.min(parseInt(searchParams.get("limit") ?? "50", 10), 200);
-  const offset = parseInt(searchParams.get("offset") ?? "0", 10);
+  const limitParam = parseInt(searchParams.get("limit") ?? "50", 10);
+  const limit = Math.min(
+    Number.isFinite(limitParam) && limitParam > 0 ? limitParam : 50,
+    200
+  );
+  const offsetParam = parseInt(searchParams.get("offset") ?? "0", 10);
+  const offset = Number.isFinite(offsetParam) && offsetParam > 0 ? offsetParam : 0;
   const roleFilter = searchParams.get("role");
   const statusFilter = searchParams.get("status");
   const userId = searchParams.get("user_id");
@@ -22,228 +51,310 @@ export async function GET(request: Request) {
       case "stats": {
         const today = new Date();
         today.setHours(0, 0, 0, 0);
-        const todayIso = today.toISOString();
 
         const [
-          visitorsRes,
-          residentsRes,
-          guardsRes,
-          activeRes,
-          todaysRes,
-          roomsAll,
-          roomsOccupiedRes,
-          pendingInvRes,
-          pendingVerifRes,
-          flaggedRes,
+          totalVisitors,
+          totalResidents,
+          totalGuards,
+          activeVisits,
+          todaysVisits,
+          totalRooms,
+          roomsOccupied,
+          pendingInvitations,
+          pendingVerifications,
+          flaggedActivity,
         ] = await Promise.all([
-          supabaseAdmin.from("profiles").select("*", { count: "exact", head: true }).eq("role", "visitor"),
-          supabaseAdmin.from("resident_profiles").select("*", { count: "exact", head: true }).eq("status", "active"),
-          supabaseAdmin.from("profiles").select("*", { count: "exact", head: true }).eq("role", "guard"),
-          supabaseAdmin.from("visits").select("*", { count: "exact", head: true }).in("status", ["checked_in"]),
-          supabaseAdmin.from("visits").select("*", { count: "exact", head: true }).gte("checked_in_at", todayIso),
-          supabaseAdmin.from("rooms").select("id, is_occupied"),
-          supabaseAdmin.from("rooms").select("*", { count: "exact", head: true }).eq("is_occupied", true),
-          supabaseAdmin.from("invitations").select("*", { count: "exact", head: true }).eq("status", "pending"),
-          supabaseAdmin.from("verifications").select("*", { count: "exact", head: true }).eq("status", "pending"),
-          supabaseAdmin.from("activity_reviews").select("*", { count: "exact", head: true }).eq("action", "flagged"),
+          countRows(profiles, eq(profiles.role, "visitor")),
+          countRows(residentProfiles, eq(residentProfiles.status, "active")),
+          countRows(profiles, eq(profiles.role, "guard")),
+          countRows(visits, eq(visits.status, "checked_in")),
+          countRows(visits, gte(visits.checkedInAt, today)),
+          countRows(rooms),
+          countRows(rooms, eq(rooms.isOccupied, true)),
+          countRows(invitations, eq(invitations.status, "pending")),
+          countRows(verifications, eq(verifications.status, "pending")),
+          countRows(activityReviews, eq(activityReviews.action, "flagged")),
         ]);
 
+        // Manual camelCase keys — pages read `stats.totalVisitors`, so this
+        // case must bypass the snake_case row conversion used everywhere else.
         return NextResponse.json({
-          totalVisitors: visitorsRes.count ?? 0,
-          totalResidents: residentsRes.count ?? 0,
-          totalGuards: guardsRes.count ?? 0,
-          activeVisits: activeRes.count ?? 0,
-          todaysVisits: todaysRes.count ?? 0,
-          pendingVerifications: pendingVerifRes.count ?? 0,
-          flaggedActivity: flaggedRes.count ?? 0,
-          roomsOccupied: roomsOccupiedRes.count ?? 0,
-          totalRooms: roomsAll.data?.length ?? 0,
-          pendingInvitations: pendingInvRes.count ?? 0,
+          totalVisitors,
+          totalResidents,
+          totalGuards,
+          activeVisits,
+          todaysVisits,
+          pendingVerifications,
+          flaggedActivity,
+          roomsOccupied,
+          totalRooms,
+          pendingInvitations,
         });
       }
 
-      case "profiles": {
-        let query = supabaseAdmin.from("profiles").select("*").order("created_at", { ascending: false });
-        if (roleFilter) query = query.eq("role", roleFilter);
-        const { data } = await query.range(offset, offset + limit - 1);
-        const countQuery = supabaseAdmin.from("profiles").select("*", { count: "exact", head: true });
-        const finalCount = roleFilter ? await countQuery.eq("role", roleFilter) : await countQuery;
-        return NextResponse.json({ profiles: data ?? [], total: finalCount.count ?? 0 });
-      }
-
-      // Alias for profiles - used by users page
+      case "profiles":
       case "users": {
-        let query = supabaseAdmin.from("profiles").select("*").order("created_at", { ascending: false });
-        if (roleFilter) query = query.eq("role", roleFilter);
-        const { data } = await query.range(offset, offset + limit - 1);
-        const countQuery = supabaseAdmin.from("profiles").select("*", { count: "exact", head: true });
-        const finalCount = roleFilter ? await countQuery.eq("role", roleFilter) : await countQuery;
-        return NextResponse.json({ users: data ?? [], total: finalCount.count ?? 0 });
+        const where = roleFilter
+          ? eq(profiles.role, roleFilter as "admin" | "resident" | "guard" | "visitor" | "super_admin")
+          : undefined;
+        const rows = await db.query.profiles.findMany({
+          columns: { passwordHash: false },
+          where,
+          orderBy: desc(profiles.createdAt),
+          limit,
+          offset,
+        });
+        const total = await countRows(profiles, where);
+        return json(type === "users" ? { users: rows, total } : { profiles: rows, total });
       }
 
-      case "resident_profiles": {
-        let query = supabaseAdmin
-          .from("resident_profiles")
-          .select("*, profile:profiles!resident_profiles_user_id_fkey(id, full_name, email, phone), room:rooms!resident_profiles_room_id_fkey(id, room_number, block, floor)")
-          .order("created_at", { ascending: false });
-        if (statusFilter) query = query.eq("status", statusFilter);
-        if (userId) query = query.eq("user_id", userId);
-        const { data } = await query.range(offset, offset + limit - 1);
-        const countQuery = supabaseAdmin.from("resident_profiles").select("*", { count: "exact", head: true });
-        const finalCount = statusFilter ? await countQuery.eq("status", statusFilter) : await countQuery;
-        return NextResponse.json({ resident_profiles: data ?? [], total: finalCount.count ?? 0 });
-      }
-
-      // Alias for resident_profiles
+      case "resident_profiles":
       case "residents": {
-        let query = supabaseAdmin
-          .from("resident_profiles")
-          .select("*, profile:profiles!resident_profiles_user_id_fkey(id, full_name, email, phone), room:rooms!resident_profiles_room_id_fkey(id, room_number, block, floor)")
-          .order("created_at", { ascending: false });
-        if (statusFilter) query = query.eq("status", statusFilter);
-        if (userId) query = query.eq("user_id", userId);
-        const { data } = await query.range(offset, offset + limit - 1);
-        const countQuery = supabaseAdmin.from("resident_profiles").select("*", { count: "exact", head: true });
-        const finalCount = statusFilter ? await countQuery.eq("status", statusFilter) : await countQuery;
-        return NextResponse.json({ residents: data ?? [], total: finalCount.count ?? 0 });
+        const conditions: SQL[] = [];
+        if (statusFilter) {
+          conditions.push(
+            eq(
+              residentProfiles.status,
+              statusFilter as "pending_verification" | "active" | "inactive"
+            )
+          );
+        }
+        if (userId) conditions.push(eq(residentProfiles.userId, userId));
+        const where = conditions.length ? and(...conditions) : undefined;
+
+        const rows = await db.query.residentProfiles.findMany({
+          with: {
+            profile: { columns: { id: true, fullName: true, email: true, phone: true } },
+            room: { columns: { id: true, roomNumber: true, block: true, floor: true } },
+          },
+          where,
+          orderBy: desc(residentProfiles.createdAt),
+          limit,
+          offset,
+        });
+        // Matches original: count filtered by status only (not user_id)
+        const statusWhere = statusFilter
+          ? eq(
+              residentProfiles.status,
+              statusFilter as "pending_verification" | "active" | "inactive"
+            )
+          : undefined;
+        const total = await countRows(residentProfiles, statusWhere);
+        return json(
+          type === "residents"
+            ? { residents: rows, total }
+            : { resident_profiles: rows, total }
+        );
       }
 
       case "visitor_profiles": {
-        let query = supabaseAdmin.from("visitor_profiles").select("*").order("created_at", { ascending: false });
-        if (userId) query = query.eq("user_id", userId);
-        const { data } = await query.range(offset, offset + limit - 1);
-        const { count } = await supabaseAdmin.from("visitor_profiles").select("*", { count: "exact", head: true });
-        return NextResponse.json({ visitor_profiles: data ?? [], visitors: data ?? [], total: count ?? 0 });
+        const where = userId ? eq(visitorProfiles.userId, userId) : undefined;
+        const rows = await db.query.visitorProfiles.findMany({
+          where,
+          orderBy: desc(visitorProfiles.createdAt),
+          limit,
+          offset,
+        });
+        const total = await countRows(visitorProfiles);
+        return json({ visitor_profiles: rows, visitors: rows, total });
       }
 
       case "guards": {
-        const { data } = await supabaseAdmin.from("profiles").select("*").eq("role", "guard").order("created_at", { ascending: false }).range(offset, offset + limit - 1);
-        const { count } = await supabaseAdmin.from("profiles").select("*", { count: "exact", head: true }).eq("role", "guard");
-        return NextResponse.json({ guards: data ?? [], total: count ?? 0 });
+        const where = eq(profiles.role, "guard");
+        const rows = await db.query.profiles.findMany({
+          columns: { passwordHash: false },
+          where,
+          orderBy: desc(profiles.createdAt),
+          limit,
+          offset,
+        });
+        const total = await countRows(profiles, where);
+        return json({ guards: rows, total });
       }
 
       case "rooms": {
-        const { data } = await supabaseAdmin
-          .from("rooms")
-          .select("*, resident:resident_profiles!resident_profiles_room_id_fkey(id, user_id, student_number, status, profile:profiles!resident_profiles_user_id_fkey(id, full_name, email))")
-          .order("block")
-          .order("room_number");
-        const { count } = await supabaseAdmin.from("rooms").select("*", { count: "exact", head: true });
-        return NextResponse.json({ rooms: data ?? [], total: count ?? 0 });
+        const rows = await db.query.rooms.findMany({
+          with: {
+            residentProfile: {
+              columns: { id: true, userId: true, studentNumber: true, status: true },
+              with: { profile: { columns: { id: true, fullName: true, email: true } } },
+            },
+          },
+          orderBy: [asc(rooms.block), asc(rooms.roomNumber)],
+        });
+        const total = await countRows(rooms);
+        return json({ rooms: rows, total });
       }
 
       case "invitations": {
-        let query = supabaseAdmin
-          .from("invitations")
-          .select("*, resident:profiles!invitations_resident_id_fkey(id, full_name, email), room:rooms!invitations_room_id_fkey(room_number, block)")
-          .order("created_at", { ascending: false });
-        if (statusFilter) query = query.eq("status", statusFilter);
-        if (userId) query = query.eq("resident_id", userId);
-        const { data } = await query.range(offset, offset + limit - 1);
-        let countQuery = supabaseAdmin.from("invitations").select("*", { count: "exact", head: true });
-        if (statusFilter) countQuery = countQuery.eq("status", statusFilter);
-        if (userId) countQuery = countQuery.eq("resident_id", userId);
-        const { count: totalCount } = await countQuery;
-        return NextResponse.json({ invitations: data ?? [], total: totalCount ?? 0 });
+        const conditions: SQL[] = [];
+        if (statusFilter) {
+          conditions.push(
+            eq(
+              invitations.status,
+              statusFilter as "pending" | "accepted" | "declined" | "expired" | "cancelled"
+            )
+          );
+        }
+        if (userId) conditions.push(eq(invitations.residentId, userId));
+        const where = conditions.length ? and(...conditions) : undefined;
+
+        const rows = await db.query.invitations.findMany({
+          with: {
+            resident: { columns: { id: true, fullName: true, email: true } },
+            room: { columns: { roomNumber: true, block: true } },
+          },
+          where,
+          orderBy: desc(invitations.createdAt),
+          limit,
+          offset,
+        });
+        const total = await countRows(invitations, where);
+        return json({ invitations: rows, total });
       }
 
       case "visits": {
-        let query = supabaseAdmin
-          .from("visits")
-          .select("*, invitation:invitations!visits_invitation_id_fkey(visitor_name, reason, visit_code), room:rooms!visits_room_id_fkey(room_number, block), visitor:visitor_profiles(full_name, email), resident:profiles!visits_resident_id_fkey(full_name)")
-          .order("created_at", { ascending: false });
-        if (statusFilter) query = query.eq("status", statusFilter);
-        if (userId) query = query.eq("resident_id", userId);
-        const { data } = await query.range(offset, offset + limit - 1);
-        let countQuery = supabaseAdmin.from("visits").select("*", { count: "exact", head: true });
-        if (statusFilter) countQuery = countQuery.eq("status", statusFilter);
-        if (userId) countQuery = countQuery.eq("resident_id", userId);
-        const { count: totalCount } = await countQuery;
-        return NextResponse.json({ visits: data ?? [], total: totalCount ?? 0 });
+        const conditions: SQL[] = [];
+        if (statusFilter) {
+          conditions.push(
+            eq(
+              visits.status,
+              statusFilter as
+                | "pending"
+                | "authorized"
+                | "checked_in"
+                | "checked_out"
+                | "cancelled"
+                | "expired"
+                | "denied"
+            )
+          );
+        }
+        if (userId) conditions.push(eq(visits.residentId, userId));
+        const where = conditions.length ? and(...conditions) : undefined;
+
+        const rows = await db.query.visits.findMany({
+          with: {
+            invitation: { columns: { visitorName: true, reason: true, visitCode: true } },
+            room: { columns: { roomNumber: true, block: true } },
+            visitor: { columns: { fullName: true, email: true } },
+            resident: { columns: { fullName: true } },
+          },
+          where,
+          orderBy: desc(visits.createdAt),
+          limit,
+          offset,
+        });
+        const total = await countRows(visits, where);
+        return json({ visits: rows, total });
       }
 
       case "audit": {
-        const { data } = await supabaseAdmin
-          .from("audit_logs")
-          .select("*, user:profiles!audit_logs_user_id_fkey(id, full_name, email)")
-          .order("created_at", { ascending: false })
-          .range(offset, offset + limit - 1);
-        const { count } = await supabaseAdmin.from("audit_logs").select("*", { count: "exact", head: true });
-        return NextResponse.json({ logs: data ?? [], total: count ?? 0 });
+        const rows = await db.query.auditLogs.findMany({
+          with: { user: { columns: { id: true, fullName: true, email: true } } },
+          orderBy: desc(auditLogs.createdAt),
+          limit,
+          offset,
+        });
+        const total = await countRows(auditLogs);
+        return json({ logs: rows, total });
       }
 
       case "activity": {
-        const { data } = await supabaseAdmin
-          .from("visit_logs")
-          .select("*, visit:visits!visit_logs_visit_id_fkey(visit_code, status, visitor_id)")
-          .order("created_at", { ascending: false })
-          .range(offset, offset + limit - 1);
-        const { count } = await supabaseAdmin.from("visit_logs").select("*", { count: "exact", head: true });
-        return NextResponse.json({ logs: data ?? [], total: count ?? 0 });
+        const rows = await db.query.visitLogs.findMany({
+          with: { visit: { columns: { visitCode: true, status: true, visitorId: true } } },
+          orderBy: desc(visitLogs.createdAt),
+          limit,
+          offset,
+        });
+        const total = await countRows(visitLogs);
+        return json({ logs: rows, total });
       }
 
       case "activity_reviews": {
-        const { data } = await supabaseAdmin
-          .from("activity_reviews")
-          .select("*, visit:visits!activity_reviews_visit_id_fkey(visit_code, status), reviewer:profiles!activity_reviews_reviewed_by_fkey(full_name)")
-          .order("created_at", { ascending: false })
-          .range(offset, offset + limit - 1);
-        const { count } = await supabaseAdmin.from("activity_reviews").select("*", { count: "exact", head: true });
-        return NextResponse.json({ reviews: data ?? [], total: count ?? 0 });
+        const rows = await db.query.activityReviews.findMany({
+          with: {
+            visit: { columns: { visitCode: true, status: true } },
+            reviewer: { columns: { fullName: true } },
+          },
+          orderBy: desc(activityReviews.createdAt),
+          limit,
+          offset,
+        });
+        const total = await countRows(activityReviews);
+        return json({ reviews: rows, total });
       }
 
       case "verifications": {
-        let query = supabaseAdmin
-          .from("verifications")
-          .select("*, visit:visits!verifications_visit_id_fkey(visit_code, status), visitor:visitor_profiles!verifications_visitor_id_fkey(full_name, email, photo_url), verifier:profiles!verifications_verified_by_fkey(full_name)")
-          .order("created_at", { ascending: false });
-        if (statusFilter) query = query.eq("status", statusFilter);
-        const { data } = await query.range(offset, offset + limit - 1);
-        const countQuery = supabaseAdmin.from("verifications").select("*", { count: "exact", head: true });
-        const finalCount = statusFilter ? await countQuery.eq("status", statusFilter) : await countQuery;
-        return NextResponse.json({ verifications: data ?? [], total: finalCount.count ?? 0 });
+        const where = statusFilter
+          ? eq(
+              verifications.status,
+              statusFilter as "pending" | "verified" | "rejected"
+            )
+          : undefined;
+        const rows = await db.query.verifications.findMany({
+          with: {
+            visit: { columns: { visitCode: true, status: true } },
+            visitor: { columns: { fullName: true, email: true, photoUrl: true } },
+            verifier: { columns: { fullName: true } },
+          },
+          where,
+          orderBy: desc(verifications.createdAt),
+          limit,
+          offset,
+        });
+        const total = await countRows(verifications, where);
+        return json({ verifications: rows, total });
       }
 
       case "vehicles": {
-        const { data } = await supabaseAdmin
-          .from("vehicles")
-          .select("*, visitor:visitor_profiles!vehicles_visitor_id_fkey(full_name, email, phone)")
-          .order("created_at", { ascending: false })
-          .range(offset, offset + limit - 1);
-        const { count } = await supabaseAdmin.from("vehicles").select("*", { count: "exact", head: true });
-        return NextResponse.json({ vehicles: data ?? [], total: count ?? 0 });
+        const rows = await db.query.vehicles.findMany({
+          with: { visitor: { columns: { fullName: true, email: true, phone: true } } },
+          orderBy: desc(vehicles.createdAt),
+          limit,
+          offset,
+        });
+        const total = await countRows(vehicles);
+        return json({ vehicles: rows, total });
       }
 
       case "notifications": {
-        let query = supabaseAdmin.from("notifications").select("*").order("created_at", { ascending: false });
-        if (userId) query = query.eq("user_id", userId);
-        const { data } = await query.range(offset, offset + limit - 1);
-        return NextResponse.json({ notifications: data ?? [] });
+        const where = userId ? eq(notifications.userId, userId) : undefined;
+        const rows = await db.query.notifications.findMany({
+          where,
+          orderBy: desc(notifications.createdAt),
+          limit,
+          offset,
+        });
+        return json({ notifications: rows });
       }
 
       case "recent_activity": {
-        const { data } = await supabaseAdmin
-          .from("audit_logs")
-          .select("*, user:profiles!audit_logs_user_id_fkey(full_name, email)")
-          .order("created_at", { ascending: false })
-          .limit(10);
-        return NextResponse.json({ activities: data ?? [] });
+        const rows = await db.query.auditLogs.findMany({
+          with: { user: { columns: { fullName: true, email: true } } },
+          orderBy: desc(auditLogs.createdAt),
+          limit: 10,
+        });
+        return json({ activities: rows });
       }
 
       case "recent_visits": {
-        const { data } = await supabaseAdmin
-          .from("visits")
-          .select("*, invitation:invitations!visits_invitation_id_fkey(visitor_name, reason), room:rooms!visits_room_id_fkey(room_number, block)")
-          .order("created_at", { ascending: false })
-          .limit(5);
-        return NextResponse.json({ visits: data ?? [] });
+        const rows = await db.query.visits.findMany({
+          with: {
+            invitation: { columns: { visitorName: true, reason: true } },
+            room: { columns: { roomNumber: true, block: true } },
+          },
+          orderBy: desc(visits.createdAt),
+          limit: 5,
+        });
+        return json({ visits: rows });
       }
 
       default:
-        return NextResponse.json({ error: "Unknown type" }, { status: 400 });
+        return json({ error: "Unknown type" }, { status: 400 });
     }
   } catch (error) {
     console.error("Admin data API error:", error);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    return json({ error: "Internal server error" }, { status: 500 });
   }
 }

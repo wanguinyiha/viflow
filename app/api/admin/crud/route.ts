@@ -1,7 +1,28 @@
-import { NextResponse } from "next/server";
-import { getSupabaseAdmin } from "@/lib/supabaseServer";
+import bcrypt from "bcryptjs";
+import crypto from "node:crypto";
+import { eq, sql } from "drizzle-orm";
 import { requireUser } from "@/lib/api-auth";
-import { invitationCancelled, visitorDenied, adminVisitDenied, activityFlagged, roomChanged } from "@/lib/notifications";
+import { json, pgErrorCode, pgMessage } from "@/lib/api-response";
+import { db } from "@/lib/db";
+import {
+  activityReviews,
+  auditLogs,
+  invitations,
+  passwordResetTokens,
+  profiles,
+  residentProfiles,
+  rooms,
+  visits,
+  visitorProfiles,
+} from "@/lib/db/schema";
+import {
+  invitationCancelled,
+  visitorDenied,
+  adminVisitDenied,
+  activityFlagged,
+  roomChanged,
+} from "@/lib/notifications";
+import { sendPasswordResetEmail } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
 
@@ -11,434 +32,651 @@ const GUARD_ACTIONS = new Set([
   "deny_visit",
 ]);
 
+type Row = Record<string, unknown>;
+
+async function logAudit(
+  action: string,
+  entityType: string,
+  entityId: string,
+  details: Record<string, unknown>,
+  userId?: string
+) {
+  await db.insert(auditLogs).values({
+    action,
+    entityType,
+    entityId,
+    details,
+    userId: userId ?? null,
+  });
+}
+
+async function listAdminIds(): Promise<string[]> {
+  const rows = await db
+    .select({ id: profiles.id })
+    .from(profiles)
+    .where(eq(profiles.role, "admin"));
+  return rows.map((r) => r.id);
+}
+
 export async function POST(request: Request) {
   const auth = await requireUser(["admin", "guard"]);
   if (!auth.ok) return auth.response;
 
-  const supabaseAdmin = getSupabaseAdmin();
   try {
     const body = await request.json();
-    const { action, ...data } = body;
+    const { action, ...data } = body as Row & { action: string };
 
     if (auth.role !== "admin" && !GUARD_ACTIONS.has(action)) {
-      return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 });
+      return json({ error: "Insufficient permissions" }, { status: 403 });
     }
 
     switch (action) {
       case "create_user": {
-        const { email, password, fullName, phone, role, roomId, studentNumber } = data;
+        const { email, password, fullName, phone, role, roomId, studentNumber } = data as {
+          email?: string;
+          password?: string;
+          fullName?: string;
+          phone?: string;
+          role?: "admin" | "resident" | "guard" | "visitor";
+          roomId?: string;
+          studentNumber?: string;
+        };
         if (!email || !password || !fullName || !role) {
-          return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+          return json({ error: "Missing required fields" }, { status: 400 });
         }
 
-        // Create Supabase Auth user with service role (server-side, no client exposure)
-        const { data: userData, error: authError } = await supabaseAdmin.auth.admin.createUser({
-          email,
-          password,
-          email_confirm: true,
-          user_metadata: { full_name: fullName, role },
-        });
-        if (authError) return NextResponse.json({ error: authError.message }, { status: 400 });
-
-        const userId = userData.user.id;
-
-        // Create profile record
-        const { error: profileError } = await supabaseAdmin.from("profiles").upsert({
-          id: userId, full_name: fullName, email, phone: phone || null, role,
-        }, { onConflict: "id" });
-        if (profileError) {
-          // Cleanup: delete auth user if profile creation fails
-          await supabaseAdmin.auth.admin.deleteUser(userId);
-          return NextResponse.json({ error: profileError.message }, { status: 400 });
+        if (role === "resident" && !roomId) {
+          return json({ error: "Room is required for residents" }, { status: 400 });
         }
 
-        // Handle role-specific profile creation
-        if (role === "resident") {
-          if (!roomId) {
-            // Cleanup: delete auth user and profile
-            await supabaseAdmin.auth.admin.deleteUser(userId);
-            await supabaseAdmin.from("profiles").delete().eq("id", userId);
-            return NextResponse.json({ error: "Room is required for residents" }, { status: 400 });
-          }
-
-          // Check if room is already occupied
-          const { data: existingResident } = await supabaseAdmin
-            .from("resident_profiles")
-            .select("id")
-            .eq("room_id", roomId)
-            .single();
-          if (existingResident) {
-            await supabaseAdmin.auth.admin.deleteUser(userId);
-            await supabaseAdmin.from("profiles").delete().eq("id", userId);
-            return NextResponse.json({ error: "Room is already occupied" }, { status: 400 });
-          }
-
-          // Create resident profile with room assignment
-          const { error: residentError } = await supabaseAdmin.from("resident_profiles").insert({
-            user_id: userId,
-            room_id: roomId,
-            student_number: studentNumber || null,
-            status: "active",
+        // Case-insensitive: the plain unique index on email wouldn't catch
+        // NEWRESIDENT@ vs newresident@, and login lowercases anyway.
+        const [dup] = await db
+          .select({ id: profiles.id })
+          .from(profiles)
+          .where(sql`lower(${profiles.email}) = lower(${email})`)
+          .limit(1);
+        if (dup) {
+          return json({ error: "An account with this email already exists." }, {
+            status: 400,
           });
-          if (residentError) {
-            await supabaseAdmin.auth.admin.deleteUser(userId);
-            await supabaseAdmin.from("profiles").delete().eq("id", userId);
-            return NextResponse.json({ error: residentError.message }, { status: 400 });
+        }
+
+        const passwordHash = await bcrypt.hash(password, 10);
+
+        try {
+          const user = await db.transaction(async (tx) => {
+            const [profile] = await tx
+              .insert(profiles)
+              .values({
+                fullName,
+                email,
+                passwordHash,
+                phone: phone || null,
+                role,
+              })
+              .returning({ id: profiles.id, email: profiles.email });
+
+            if (role === "resident") {
+              const [occupant] = await tx
+                .select({ id: residentProfiles.id })
+                .from(residentProfiles)
+                .where(eq(residentProfiles.roomId, roomId!))
+                .limit(1);
+              if (occupant) {
+                throw Object.assign(new Error("Room is already occupied"), {
+                  code: "ROOM_OCCUPIED",
+                });
+              }
+
+              await tx.insert(residentProfiles).values({
+                userId: profile.id,
+                roomId: roomId!,
+                studentNumber: studentNumber || null,
+                status: "active",
+              });
+              await tx
+                .update(rooms)
+                .set({ isOccupied: true })
+                .where(eq(rooms.id, roomId!));
+            }
+
+            if (role === "visitor") {
+              await tx.insert(visitorProfiles).values({
+                userId: profile.id,
+                fullName,
+                email,
+                phone: phone || null,
+              });
+            }
+
+            return profile;
+          });
+
+          await logAudit(
+            "user_created",
+            "profile",
+            user.id,
+            { email, full_name: fullName, role },
+            auth.userId
+          );
+
+          return json({ user }, { status: 201 });
+        } catch (error) {
+          if (error instanceof Error && error.message === "Room is already occupied") {
+            return json({ error: error.message }, { status: 400 });
           }
-
-          // Mark room as occupied
-          await supabaseAdmin.from("rooms").update({ is_occupied: true }).eq("id", roomId);
+          if (pgErrorCode(error) === "23505") {
+            return json({ error: "An account with this email already exists." }, {
+              status: 400,
+            });
+          }
+          throw error;
         }
-
-        if (role === "visitor") {
-          await supabaseAdmin.from("visitor_profiles").upsert({
-            user_id: userId, full_name: fullName, email, phone: phone || null,
-          }, { onConflict: "user_id" });
-        }
-
-        // Log the action
-        await supabaseAdmin.from("audit_logs").insert({
-          action: "user_created",
-          entity_type: "profile",
-          entity_id: userId,
-          details: { email, full_name: fullName, role },
-        });
-
-        return NextResponse.json({ user: userData.user }, { status: 201 });
       }
 
       case "update_user": {
-        const { userId, fullName, phone, role } = data;
-        const updates: Record<string, unknown> = {};
-        if (fullName) updates.full_name = fullName;
-        if (phone !== undefined) updates.phone = phone || null;
-        if (role) updates.role = role;
+        const { userId, fullName, phone, role } = data as {
+          userId?: string;
+          fullName?: string;
+          phone?: string;
+          role?: string;
+        };
+        if (!userId) return json({ error: "userId required" }, { status: 400 });
 
-        const { error } = await supabaseAdmin.from("profiles").update(updates).eq("id", userId);
-        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-        return NextResponse.json({ success: true });
+        const updates: Partial<typeof profiles.$inferInsert> = {};
+        if (fullName) updates.fullName = fullName;
+        if (phone !== undefined) updates.phone = phone || null;
+        if (role) {
+          updates.role = role as "admin" | "resident" | "guard" | "visitor" | "super_admin";
+        }
+
+        await db.update(profiles).set(updates).where(eq(profiles.id, userId));
+        return json({ success: true });
       }
 
       case "deactivate_user": {
-        const { userId } = data;
+        const { userId } = data as { userId?: string };
+        if (!userId) return json({ error: "userId required" }, { status: 400 });
 
-        // Check if user is a resident and clean up room assignment
-        const { data: residentProfile } = await supabaseAdmin
-          .from("resident_profiles")
-          .select("id, room_id")
-          .eq("user_id", userId)
-          .single();
+        await db.transaction(async (tx) => {
+          const [residentProfile] = await tx
+            .select({ id: residentProfiles.id, roomId: residentProfiles.roomId })
+            .from(residentProfiles)
+            .where(eq(residentProfiles.userId, userId))
+            .limit(1);
 
-        if (residentProfile) {
-          // Mark room as unoccupied
-          if (residentProfile.room_id) {
-            await supabaseAdmin.from("rooms").update({ is_occupied: false }).eq("id", residentProfile.room_id);
+          if (residentProfile) {
+            if (residentProfile.roomId) {
+              await tx
+                .update(rooms)
+                .set({ isOccupied: false })
+                .where(eq(rooms.id, residentProfile.roomId));
+            }
+            await tx
+              .delete(residentProfiles)
+              .where(eq(residentProfiles.id, residentProfile.id));
           }
-          // Delete resident profile
-          await supabaseAdmin.from("resident_profiles").delete().eq("id", residentProfile.id);
-        }
 
-        // Change role to visitor
-        const { error } = await supabaseAdmin.from("profiles").update({ role: "visitor" }).eq("id", userId);
-        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+          await tx
+            .update(profiles)
+            .set({ role: "visitor" })
+            .where(eq(profiles.id, userId));
 
-        // Log the action
-        await supabaseAdmin.from("audit_logs").insert({
-          action: "user_deactivated",
-          entity_type: "profile",
-          entity_id: userId,
-          details: { previous_role: "resident", room_freed: !!residentProfile },
+          await tx.insert(auditLogs).values({
+            action: "user_deactivated",
+            entityType: "profile",
+            entityId: userId,
+            details: {
+              previous_role: "resident",
+              room_freed: !!residentProfile,
+            },
+            userId: auth.userId,
+          });
         });
 
-        return NextResponse.json({ success: true });
+        return json({ success: true });
       }
 
       case "reset_password": {
-        const { email } = data;
-        const { error } = await supabaseAdmin.auth.admin.inviteUserByEmail(email);
-        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-        return NextResponse.json({ success: true });
+        const { email } = data as { email?: string };
+        if (!email) return json({ error: "email required" }, { status: 400 });
+
+        const [profile] = await db
+          .select({ id: profiles.id })
+          .from(profiles)
+          .where(sql`lower(${profiles.email}) = lower(${email})`)
+          .limit(1);
+        if (!profile) return json({ error: "No account with that email." }, { status: 400 });
+
+        const token = crypto.randomBytes(32).toString("base64url");
+        const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+        await db.insert(passwordResetTokens).values({
+          userId: profile.id,
+          tokenHash,
+          expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+        });
+
+        const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+        const resetUrl = `${appUrl}/reset-password?token=${token}`;
+        const { error } = await sendPasswordResetEmail(email, resetUrl);
+        if (error) {
+          console.info(`[password-reset] link for ${email}: ${resetUrl}`);
+        }
+
+        return json({ success: true });
       }
 
       case "assign_room": {
-        const { roomId, userId } = data;
-        if (!roomId || !userId) return NextResponse.json({ error: "roomId and userId required" }, { status: 400 });
+        const { roomId, userId } = data as { roomId?: string; userId?: string };
+        if (!roomId || !userId) {
+          return json({ error: "roomId and userId required" }, { status: 400 });
+        }
 
-        // Check if room is already occupied
-        const { data: existing } = await supabaseAdmin.from("resident_profiles").select("id").eq("room_id", roomId).single();
-        if (existing) return NextResponse.json({ error: "Room is already occupied" }, { status: 400 });
+        try {
+          await db.transaction(async (tx) => {
+            const [existing] = await tx
+              .select({ id: residentProfiles.id })
+              .from(residentProfiles)
+              .where(eq(residentProfiles.roomId, roomId))
+              .limit(1);
+            if (existing) {
+              throw Object.assign(new Error("Room is already occupied"), {
+                code: "ROOM_OCCUPIED",
+              });
+            }
 
-        // Check if user already has a room
-        const { data: existingUser } = await supabaseAdmin.from("resident_profiles").select("id").eq("user_id", userId).single();
-        if (existingUser) return NextResponse.json({ error: "User already has a room assigned" }, { status: 400 });
+            const [existingUser] = await tx
+              .select({ id: residentProfiles.id })
+              .from(residentProfiles)
+              .where(eq(residentProfiles.userId, userId))
+              .limit(1);
+            if (existingUser) {
+              throw Object.assign(new Error("User already has a room assigned"), {
+                code: "USER_HAS_ROOM",
+              });
+            }
 
-        // Create resident profile
-        const { error } = await supabaseAdmin.from("resident_profiles").insert({
-          user_id: userId, room_id: roomId, status: "active",
-        });
-        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+            await tx.insert(residentProfiles).values({
+              userId,
+              roomId,
+              status: "active",
+            });
+            await tx
+              .update(rooms)
+              .set({ isOccupied: true })
+              .where(eq(rooms.id, roomId));
+          });
+        } catch (error) {
+          if (
+            error instanceof Error &&
+            (error.message === "Room is already occupied" ||
+              error.message === "User already has a room assigned")
+          ) {
+            return json({ error: error.message }, { status: 400 });
+          }
+          throw error;
+        }
 
-        // Mark room as occupied
-        await supabaseAdmin.from("rooms").update({ is_occupied: true }).eq("id", roomId);
-
-        return NextResponse.json({ success: true }, { status: 201 });
+        return json({ success: true }, { status: 201 });
       }
 
       case "unassign_room": {
-        const { residentProfileId } = data;
-        if (!residentProfileId) return NextResponse.json({ error: "residentProfileId required" }, { status: 400 });
-
-        // Get the room_id before deleting
-        const { data: profile } = await supabaseAdmin.from("resident_profiles").select("room_id").eq("id", residentProfileId).single();
-
-        // Delete resident profile
-        const { error } = await supabaseAdmin.from("resident_profiles").delete().eq("id", residentProfileId);
-        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-
-        // Mark room as unoccupied
-        if (profile) {
-          await supabaseAdmin.from("rooms").update({ is_occupied: false }).eq("id", profile.room_id);
+        const { residentProfileId } = data as { residentProfileId?: string };
+        if (!residentProfileId) {
+          return json({ error: "residentProfileId required" }, { status: 400 });
         }
 
-        return NextResponse.json({ success: true });
+        await db.transaction(async (tx) => {
+          const [profile] = await tx
+            .select({ roomId: residentProfiles.roomId })
+            .from(residentProfiles)
+            .where(eq(residentProfiles.id, residentProfileId))
+            .limit(1);
+
+          await tx
+            .delete(residentProfiles)
+            .where(eq(residentProfiles.id, residentProfileId));
+
+          if (profile?.roomId) {
+            await tx
+              .update(rooms)
+              .set({ isOccupied: false })
+              .where(eq(rooms.id, profile.roomId));
+          }
+        });
+
+        return json({ success: true });
       }
 
       case "change_room": {
-        const { residentProfileId, newRoomId } = data;
-        if (!residentProfileId || !newRoomId) return NextResponse.json({ error: "residentProfileId and newRoomId required" }, { status: 400 });
-
-        // Get current room
-        const { data: currentProfile } = await supabaseAdmin.from("resident_profiles").select("room_id").eq("id", residentProfileId).single();
-        if (!currentProfile) return NextResponse.json({ error: "Resident not found" }, { status: 404 });
-
-        // Check if new room is occupied
-        const { data: newRoomOccupant } = await supabaseAdmin.from("resident_profiles").select("id").eq("room_id", newRoomId).single();
-        if (newRoomOccupant) return NextResponse.json({ error: "New room is already occupied" }, { status: 400 });
-
-        // Get room info for notification
-        const { data: oldRoom } = await supabaseAdmin.from("rooms").select("room_number, block").eq("id", currentProfile.room_id).single();
-        const { data: newRoom } = await supabaseAdmin.from("rooms").select("room_number, block").eq("id", newRoomId).single();
-
-        // Get resident info
-        const { data: residentProfile } = await supabaseAdmin
-          .from("resident_profiles")
-          .select("user_id, profiles!inner(full_name)")
-          .eq("id", residentProfileId)
-          .single();
-        const residentUser = residentProfile?.profiles as { full_name?: string } | null;
-
-        // Update resident profile
-        const { error } = await supabaseAdmin.from("resident_profiles").update({ room_id: newRoomId }).eq("id", residentProfileId);
-        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-
-        // Update room occupancy
-        await supabaseAdmin.from("rooms").update({ is_occupied: false }).eq("id", currentProfile.room_id);
-        await supabaseAdmin.from("rooms").update({ is_occupied: true }).eq("id", newRoomId);
-
-        // Log the room change
-        await supabaseAdmin.from("audit_logs").insert({
-          action: "room_changed",
-          entity_type: "resident_profile",
-          entity_id: residentProfileId,
-          details: { old_room_id: currentProfile.room_id, new_room_id: newRoomId },
-        });
-
-        // Notify admins about room change
-        if (residentUser && oldRoom && newRoom) {
-          const { data: admins } = await supabaseAdmin
-            .from("profiles")
-            .select("id")
-            .eq("role", "admin");
-
-          if (admins) {
-            for (const admin of admins) {
-              roomChanged({
-                adminUserId: admin.id,
-                residentName: residentUser.full_name ?? "A resident",
-                oldRoom: `${oldRoom.block} — ${oldRoom.room_number}`,
-                newRoom: `${newRoom.block} — ${newRoom.room_number}`,
-                residentId: residentProfileId,
-              });
-            }
-          }
+        const { residentProfileId, newRoomId } = data as {
+          residentProfileId?: string;
+          newRoomId?: string;
+        };
+        if (!residentProfileId || !newRoomId) {
+          return json({ error: "residentProfileId and newRoomId required" }, { status: 400 });
         }
 
-        return NextResponse.json({ success: true });
+        const [currentProfile] = await db
+          .select({ roomId: residentProfiles.roomId, userId: residentProfiles.userId })
+          .from(residentProfiles)
+          .where(eq(residentProfiles.id, residentProfileId))
+          .limit(1);
+        if (!currentProfile) return json({ error: "Resident not found" }, { status: 404 });
+
+        const [newRoomOccupant] = await db
+          .select({ id: residentProfiles.id })
+          .from(residentProfiles)
+          .where(eq(residentProfiles.roomId, newRoomId))
+          .limit(1);
+        if (newRoomOccupant) {
+          return json({ error: "New room is already occupied" }, { status: 400 });
+        }
+
+        const [oldRoom, newRoom, residentUser] = await Promise.all([
+          currentProfile.roomId
+            ? db
+                .select({ roomNumber: rooms.roomNumber, block: rooms.block })
+                .from(rooms)
+                .where(eq(rooms.id, currentProfile.roomId))
+                .limit(1)
+                .then((r) => r[0])
+            : Promise.resolve(undefined),
+          db
+            .select({ roomNumber: rooms.roomNumber, block: rooms.block })
+            .from(rooms)
+            .where(eq(rooms.id, newRoomId))
+            .limit(1)
+            .then((r) => r[0]),
+          db
+            .select({ fullName: profiles.fullName })
+            .from(profiles)
+            .where(eq(profiles.id, currentProfile.userId))
+            .limit(1)
+            .then((r) => r[0]),
+        ]);
+
+        await db.transaction(async (tx) => {
+          await tx
+            .update(residentProfiles)
+            .set({ roomId: newRoomId })
+            .where(eq(residentProfiles.id, residentProfileId));
+          if (currentProfile.roomId) {
+            await tx
+              .update(rooms)
+              .set({ isOccupied: false })
+              .where(eq(rooms.id, currentProfile.roomId));
+          }
+          await tx
+            .update(rooms)
+            .set({ isOccupied: true })
+            .where(eq(rooms.id, newRoomId));
+
+          await tx.insert(auditLogs).values({
+            action: "room_changed",
+            entityType: "resident_profile",
+            entityId: residentProfileId,
+            details: {
+              old_room_id: currentProfile.roomId,
+              new_room_id: newRoomId,
+            },
+            userId: auth.userId,
+          });
+        });
+
+        if (residentUser && oldRoom && newRoom) {
+          const adminIds = await listAdminIds();
+          await Promise.all(
+            adminIds.map((adminId) =>
+              roomChanged({
+                adminUserId: adminId,
+                residentName: residentUser.fullName ?? "A resident",
+                oldRoom: `${oldRoom.block} — ${oldRoom.roomNumber}`,
+                newRoom: `${newRoom.block} — ${newRoom.roomNumber}`,
+                residentId: residentProfileId,
+              })
+            )
+          );
+        }
+
+        return json({ success: true });
       }
 
       case "update_resident_status": {
-        const { residentProfileId, status } = data;
-        if (!residentProfileId || !status) return NextResponse.json({ error: "residentProfileId and status required" }, { status: 400 });
+        const { residentProfileId, status } = data as {
+          residentProfileId?: string;
+          status?: "pending_verification" | "active" | "inactive";
+        };
+        if (!residentProfileId || !status) {
+          return json({ error: "residentProfileId and status required" }, { status: 400 });
+        }
 
-        const { error } = await supabaseAdmin.from("resident_profiles").update({ status }).eq("id", residentProfileId);
-        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-        return NextResponse.json({ success: true });
+        await db
+          .update(residentProfiles)
+          .set({ status })
+          .where(eq(residentProfiles.id, residentProfileId));
+        return json({ success: true });
       }
 
       case "verify_visitor_id": {
-        const { visitorProfileId, verified } = data;
-        if (!visitorProfileId) return NextResponse.json({ error: "visitorProfileId required" }, { status: 400 });
+        const { visitorProfileId, verified } = data as {
+          visitorProfileId?: string;
+          verified?: boolean;
+        };
+        if (!visitorProfileId) {
+          return json({ error: "visitorProfileId required" }, { status: 400 });
+        }
 
-        const { error } = await supabaseAdmin.from("visitor_profiles").update({ id_verified: verified ?? true }).eq("id", visitorProfileId);
-        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-        return NextResponse.json({ success: true });
+        await db
+          .update(visitorProfiles)
+          .set({ idVerified: verified ?? true })
+          .where(eq(visitorProfiles.id, visitorProfileId));
+        return json({ success: true });
       }
 
       case "verify_visitor_photo": {
-        const { visitorProfileId, verified } = data;
-        if (!visitorProfileId) return NextResponse.json({ error: "visitorProfileId required" }, { status: 400 });
+        const { visitorProfileId, verified } = data as {
+          visitorProfileId?: string;
+          verified?: boolean;
+        };
+        if (!visitorProfileId) {
+          return json({ error: "visitorProfileId required" }, { status: 400 });
+        }
 
-        const { error } = await supabaseAdmin.from("visitor_profiles").update({ photo_verified: verified ?? true }).eq("id", visitorProfileId);
-        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-        return NextResponse.json({ success: true });
+        await db
+          .update(visitorProfiles)
+          .set({ photoVerified: verified ?? true })
+          .where(eq(visitorProfiles.id, visitorProfileId));
+        return json({ success: true });
       }
 
       case "create_room": {
-        const { roomNumber, block, floor } = data;
-        if (!roomNumber || !block) return NextResponse.json({ error: "Room number and block required" }, { status: 400 });
-        const { data: room, error } = await supabaseAdmin.from("rooms").insert({
-          room_number: roomNumber, block, floor: floor || (block === "A" ? 1 : 2), is_occupied: false,
-        }).select().single();
-        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-        return NextResponse.json({ room }, { status: 201 });
+        const { roomNumber, block, floor } = data as {
+          roomNumber?: string;
+          block?: string;
+          floor?: number;
+        };
+        if (!roomNumber || !block) {
+          return json({ error: "Room number and block required" }, { status: 400 });
+        }
+
+        try {
+          const [room] = await db
+            .insert(rooms)
+            .values({
+              roomNumber,
+              block,
+              floor: floor || (block === "A" ? 1 : 2),
+              isOccupied: false,
+            })
+            .returning();
+          return json({ room }, { status: 201 });
+        } catch (error) {
+          return json({ error: pgMessage(error) }, { status: 400 });
+        }
       }
 
       case "delete_room": {
-        const { roomId } = data;
-        // Check if room has a resident
-        const { data: occupant } = await supabaseAdmin.from("resident_profiles").select("id").eq("room_id", roomId).single();
-        if (occupant) return NextResponse.json({ error: "Cannot delete occupied room" }, { status: 400 });
+        const { roomId } = data as { roomId?: string };
+        if (!roomId) return json({ error: "roomId required" }, { status: 400 });
 
-        const { error } = await supabaseAdmin.from("rooms").delete().eq("id", roomId);
-        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-        return NextResponse.json({ success: true });
+        const [occupant] = await db
+          .select({ id: residentProfiles.id })
+          .from(residentProfiles)
+          .where(eq(residentProfiles.roomId, roomId))
+          .limit(1);
+        if (occupant) return json({ error: "Cannot delete occupied room" }, { status: 400 });
+
+        try {
+          await db.delete(rooms).where(eq(rooms.id, roomId));
+        } catch (error) {
+          return json({ error: pgMessage(error) }, { status: 400 });
+        }
+        return json({ success: true });
       }
 
       case "cancel_invitation": {
-        const { invitationId } = data;
-        // Fetch invitation data before cancelling
-        const { data: inv } = await supabaseAdmin
-          .from("invitations")
-          .select("id, resident_id, visitor_id, visitor_name, visitor:visitor_profiles(user_id)")
-          .eq("id", invitationId)
-          .single();
+        const { invitationId } = data as { invitationId?: string };
+        if (!invitationId) {
+          return json({ error: "invitationId required" }, { status: 400 });
+        }
 
-        const { error } = await supabaseAdmin.from("invitations").update({ status: "cancelled" }).eq("id", invitationId);
-        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+        const [inv] = await db
+          .select({
+            id: invitations.id,
+            visitorUserId: visitorProfiles.userId,
+          })
+          .from(invitations)
+          .leftJoin(visitorProfiles, eq(invitations.visitorId, visitorProfiles.id))
+          .where(eq(invitations.id, invitationId))
+          .limit(1);
 
-        // Notify visitor if they have a user account
+        await db
+          .update(invitations)
+          .set({ status: "cancelled" })
+          .where(eq(invitations.id, invitationId));
+
         if (inv) {
-          const visitorUser = (inv.visitor as { user_id?: string } | null)?.user_id;
-          invitationCancelled({
-            visitorUserId: visitorUser ?? null,
+          await invitationCancelled({
+            visitorUserId: inv.visitorUserId ?? null,
             residentName: "Your host",
             invitationId,
           });
         }
 
-        return NextResponse.json({ success: true });
+        return json({ success: true });
       }
 
       case "deny_visit": {
-        const { visitId, reason } = data;
-        // Fetch visit data before denying
-        const { data: visit } = await supabaseAdmin
-          .from("visits")
-          .select("id, resident_id, visitor:visitor_profiles(full_name)")
-          .eq("id", visitId)
-          .single();
+        const { visitId, reason } = data as { visitId?: string; reason?: string };
+        if (!visitId) return json({ error: "visitId required" }, { status: 400 });
 
-        const { error } = await supabaseAdmin.from("visits").update({ status: "denied" }).eq("id", visitId);
-        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+        const [visit] = await db
+          .select({
+            id: visits.id,
+            residentId: visits.residentId,
+            visitorName: visitorProfiles.fullName,
+          })
+          .from(visits)
+          .leftJoin(visitorProfiles, eq(visits.visitorId, visitorProfiles.id))
+          .where(eq(visits.id, visitId))
+          .limit(1);
 
-        // Log the denial
-        await supabaseAdmin.from("audit_logs").insert({
-          action: "visit_denied",
-          entity_type: "visit",
-          entity_id: visitId,
-          details: { reason: reason || "No reason provided" },
-        });
+        await db.update(visits).set({ status: "denied" }).where(eq(visits.id, visitId));
 
-        // Notify resident
-        if (visit?.resident_id) {
-          visitorDenied({
-            residentId: visit.resident_id,
-            visitorName: (visit.visitor as { full_name?: string } | null)?.full_name ?? "A visitor",
+        await logAudit(
+          "visit_denied",
+          "visit",
+          visitId,
+          { reason: reason || "No reason provided" },
+          auth.userId
+        );
+
+        if (visit?.residentId) {
+          await visitorDenied({
+            residentId: visit.residentId,
+            visitorName: visit.visitorName ?? "A visitor",
             visitId,
           });
         }
 
-        // Notify admin
-        const { data: admins } = await supabaseAdmin
-          .from("profiles")
-          .select("id")
-          .eq("role", "admin");
-
-        if (admins) {
-          for (const admin of admins) {
+        const adminIds = await listAdminIds();
+        await Promise.all(
+          adminIds.map((adminId) =>
             adminVisitDenied({
-              adminUserId: admin.id,
-              visitorName: (visit?.visitor as { full_name?: string } | null)?.full_name ?? "A visitor",
+              adminUserId: adminId,
+              visitorName: visit?.visitorName ?? "A visitor",
               visitId,
-            });
-          }
-        }
+            })
+          )
+        );
 
-        return NextResponse.json({ success: true });
+        return json({ success: true });
       }
 
       case "flag_activity": {
-        const { visitId, reason, reviewedBy } = data;
-        if (!visitId || !reason || !reviewedBy) return NextResponse.json({ error: "visitId, reason, and reviewedBy required" }, { status: 400 });
+        const { visitId, reason, reviewedBy } = data as {
+          visitId?: string;
+          reason?: string;
+          reviewedBy?: string;
+        };
+        if (!visitId || !reason || !reviewedBy) {
+          return json({ error: "visitId, reason, and reviewedBy required" }, { status: 400 });
+        }
 
-        const { data: review, error } = await supabaseAdmin.from("activity_reviews").insert({
-          visit_id: visitId, reviewed_by: reviewedBy, action: "flagged", reason,
-        }).select("id").single();
-        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+        const [review] = await db
+          .insert(activityReviews)
+          .values({
+            visitId,
+            reviewedBy,
+            action: "flagged",
+            reason,
+          })
+          .returning({ id: activityReviews.id });
 
-        // Notify all admins
-        const { data: admins } = await supabaseAdmin
-          .from("profiles")
-          .select("id")
-          .eq("role", "admin");
-
-        if (admins && review) {
-          for (const admin of admins) {
+        const adminIds = await listAdminIds();
+        await Promise.all(
+          adminIds.map((adminId) =>
             activityFlagged({
-              adminUserId: admin.id,
+              adminUserId: adminId,
               title: "Activity Flagged for Review",
               message: `Activity flagged: ${reason}`,
               activityReviewId: review.id,
-            });
-          }
-        }
+            })
+          )
+        );
 
-        return NextResponse.json({ success: true }, { status: 201 });
+        return json({ success: true }, { status: 201 });
       }
 
       case "resolve_activity": {
-        const { reviewId, notes } = data;
-        if (!reviewId) return NextResponse.json({ error: "reviewId required" }, { status: 400 });
+        const { reviewId, notes } = data as { reviewId?: string; notes?: string };
+        if (!reviewId) return json({ error: "reviewId required" }, { status: 400 });
 
-        const { error } = await supabaseAdmin.from("activity_reviews").update({ action: "resolved", notes }).eq("id", reviewId);
-        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-        return NextResponse.json({ success: true });
+        await db
+          .update(activityReviews)
+          .set({ action: "resolved", notes })
+          .where(eq(activityReviews.id, reviewId));
+        return json({ success: true });
       }
 
       case "escalate_activity": {
-        const { reviewId, notes } = data;
-        if (!reviewId) return NextResponse.json({ error: "reviewId required" }, { status: 400 });
+        const { reviewId, notes } = data as { reviewId?: string; notes?: string };
+        if (!reviewId) return json({ error: "reviewId required" }, { status: 400 });
 
-        const { error } = await supabaseAdmin.from("activity_reviews").update({ action: "escalated", notes }).eq("id", reviewId);
-        if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-        return NextResponse.json({ success: true });
+        await db
+          .update(activityReviews)
+          .set({ action: "escalated", notes })
+          .where(eq(activityReviews.id, reviewId));
+        return json({ success: true });
       }
 
       default:
-        return NextResponse.json({ error: "Unknown action" }, { status: 400 });
+        return json({ error: "Unknown action" }, { status: 400 });
     }
   } catch (error) {
     console.error("Admin CRUD error:", error);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    return json({ error: pgMessage(error) }, { status: 500 });
   }
 }

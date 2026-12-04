@@ -159,6 +159,44 @@ export async function sendVisitUpdateEmail({
   }
 }
 
+export async function sendPasswordResetEmail(to: string, resetUrl: string) {
+  const transport = getTransporter();
+  if (!transport) {
+    console.warn("SMTP not configured, skipping password reset email");
+    return { error: new Error("SMTP not configured") };
+  }
+
+  try {
+    await transport.sendMail({
+      from: `"ViFlow" <${FROM_EMAIL}>`,
+      to,
+      subject: "Reset your ViFlow password",
+      html: `
+        <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto;">
+          <div style="background: #16233B; padding: 20px; text-align: center;">
+            <h1 style="color: #F4EEDF; margin: 0; font-size: 20px;">ViFlow</h1>
+          </div>
+          <div style="padding: 30px;">
+            <h2 style="color: #16233B;">Password reset</h2>
+            <p style="color: #333;">Hi,</p>
+            <p style="color: #333;">We received a request to reset your password. The link below is valid for 1 hour and can be used once.</p>
+            <div style="text-align: center; margin: 30px 0;">
+              <a href="${resetUrl}" style="display: inline-block; background: #16233B; color: #F4EEDF; padding: 14px 28px; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 14px;">
+                Set a new password
+              </a>
+            </div>
+            <p style="color: #999; font-size: 12px;">If you did not request this, you can safely ignore this email.</p>
+          </div>
+        </div>
+      `,
+    });
+    return { error: null };
+  } catch (err) {
+    console.error("Failed to send password reset email:", err);
+    return { error: err };
+  }
+}
+
 export async function sendAccountCreatedEmail({
   email,
   fullName,
