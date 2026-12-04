@@ -1,41 +1,23 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import AuthShell from "@/components/AuthShell";
-import { supabase } from "@/lib/supabaseClient";
 
-export default function ResetPassword() {
+function ResetPasswordForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const token = searchParams.get("token");
+
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
-  const [checking, setChecking] = useState(true);
-  const [validToken, setValidToken] = useState(false);
 
-  useEffect(() => {
-    // Wait for Supabase to process the hash fragment and establish a session
-    async function checkSession() {
-      try {
-        // Give Supabase client a moment to parse the hash and set the session
-        const { data: { session }, error } = await supabase.auth.getSession();
-        if (session && !error) {
-          setValidToken(true);
-        } else {
-          setValidToken(false);
-        }
-      } catch {
-        setValidToken(false);
-      }
-      setChecking(false);
-    }
-
-    // Small delay to allow Supabase client to process the hash
-    const timer = setTimeout(checkSession, 500);
-    return () => clearTimeout(timer);
-  }, []);
+  // Derived, not effect-driven: the Suspense boundary already guarantees
+  // searchParams is resolved before this form renders.
+  const validToken = Boolean(token && token.length >= 20);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -53,33 +35,49 @@ export default function ResetPassword() {
 
     setLoading(true);
 
-    const { error: updateError } = await supabase.auth.updateUser({ password });
+    try {
+      const res = await fetch("/api/auth/reset-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token, password }),
+      });
 
-    if (updateError) {
-      setError(updateError.message);
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({} as { error?: string }));
+        setError(data.error ?? "Could not update the password. Please request a new link.");
+        setLoading(false);
+        return;
+      }
+
+      setSuccess(true);
+      setTimeout(() => router.push("/login"), 3000);
+    } catch {
+      setError("Something went wrong. Please try again.");
       setLoading(false);
-      return;
     }
-
-    setSuccess(true);
-    setLoading(false);
-    setTimeout(() => router.push("/login"), 3000);
   }
 
-  if (checking) {
+  if (!validToken) {
     return (
       <AuthShell
         eyebrow="Set new password"
-        title="Verifying your link..."
-        subtitle="Please wait while we verify your password reset link."
+        title="Create a new password."
+        subtitle="Your password should be at least 6 characters long."
         footer={
           <a href="/login" className="focus-ring rounded-sm font-medium text-ink underline underline-offset-2">
             Back to login
           </a>
         }
       >
-        <div className="py-8 text-center">
-          <p className="font-mono text-sm text-ink/50">Verifying...</p>
+        <div className="rounded-card border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700">
+          <p className="font-medium">Invalid reset link</p>
+          <p className="mt-1">
+            This password reset link is invalid or has expired.
+            Please request a new one.
+          </p>
+          <a href="/forgot-password" className="mt-3 inline-block font-medium text-ink underline underline-offset-2">
+            Request new link
+          </a>
         </div>
       </AuthShell>
     );
@@ -98,18 +96,7 @@ export default function ResetPassword() {
         </>
       }
     >
-      {!validToken ? (
-        <div className="rounded-card border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700">
-          <p className="font-medium">Invalid reset link</p>
-          <p className="mt-1">
-            This password reset link is invalid or has expired.
-            Please request a new one.
-          </p>
-          <a href="/forgot-password" className="mt-3 inline-block font-medium text-ink underline underline-offset-2">
-            Request new link
-          </a>
-        </div>
-      ) : success ? (
+      {success ? (
         <div className="rounded-card border border-sage bg-sage/5 px-5 py-4 text-sm text-sage-dim">
           <p className="font-medium">Password updated</p>
           <p className="mt-1">
@@ -163,5 +150,26 @@ export default function ResetPassword() {
         </form>
       )}
     </AuthShell>
+  );
+}
+
+export default function ResetPassword() {
+  return (
+    <Suspense
+      fallback={
+        <AuthShell
+          eyebrow="Set new password"
+          title="Verifying your link..."
+          subtitle="Please wait while we verify your password reset link."
+          footer={<span />}
+        >
+          <div className="py-8 text-center">
+            <p className="font-mono text-sm text-ink/50">Verifying...</p>
+          </div>
+        </AuthShell>
+      }
+    >
+      <ResetPasswordForm />
+    </Suspense>
   );
 }

@@ -1,32 +1,7 @@
-import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { getSessionUser } from "./lib/session";
 
 export async function proxy(request: NextRequest) {
-  let response = NextResponse.next({ request: { headers: request.headers } });
-
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return request.cookies.getAll();
-        },
-        setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value }) =>
-            request.cookies.set(name, value)
-          );
-          response = NextResponse.next({ request: { headers: request.headers } });
-          cookiesToSet.forEach(({ name, value, options }) =>
-            response.cookies.set(name, value, options)
-          );
-        },
-      },
-    }
-  );
-
-  const { data: { user } } = await supabase.auth.getUser();
-
   const pathname = request.nextUrl.pathname;
 
   // Allow API routes, static files, images
@@ -35,67 +10,58 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith("/_next/") ||
     pathname.startsWith("/favicon")
   ) {
-    return response;
+    return NextResponse.next({ request: { headers: request.headers } });
   }
 
-  const protectedRoutes = ["/dashboard"];
+  // Node.js runtime (Next 16 default) — session + profile lookup are safe here.
+  // getSessionUser() re-reads the profile so role changes apply immediately.
+  const user = await getSessionUser();
 
+  const protectedRoutes = ["/dashboard"];
   const isProtectedRoute = protectedRoutes.some(
     (route) => pathname === route || pathname.startsWith(route + "/")
   );
 
-  const authRoutes = ["/login", "/signup"];
+  const authRoutes = ["/login", "/signup", "/forgot-password", "/reset-password"];
 
   if (authRoutes.includes(pathname)) {
     if (user) {
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("role")
-        .eq("id", user.id)
-        .single();
-
-      const role = profile?.role ?? "visitor";
-      return NextResponse.redirect(new URL(`/dashboard/${role}`, request.url));
+      return NextResponse.redirect(
+        new URL(`/dashboard/${user.role}`, request.url)
+      );
     }
-    return response;
+    return NextResponse.next({ request: { headers: request.headers } });
   }
 
   if (!isProtectedRoute) {
-    return response;
+    return NextResponse.next({ request: { headers: request.headers } });
   }
 
-  // Protected routes - require auth
   if (!user) {
     const redirectUrl = new URL("/login", request.url);
     redirectUrl.searchParams.set("redirect", pathname);
     return NextResponse.redirect(redirectUrl);
   }
 
-  // Get user role for dashboard redirect
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .single();
-
-  const role = (profile?.role as string) ?? "visitor";
-
   // If accessing /dashboard without role, redirect to role-specific dashboard
   if (pathname === "/dashboard") {
-    return NextResponse.redirect(new URL(`/dashboard/${role}`, request.url));
+    return NextResponse.redirect(
+      new URL(`/dashboard/${user.role}`, request.url)
+    );
   }
 
   // Role-based access control for dashboard sections
   if (pathname.startsWith("/dashboard/")) {
-    const pathRole = pathname.split("/")[2]; // admin, resident, guard, visitor
+    const pathRole = pathname.split("/")[2];
 
-    // If trying to access wrong role's dashboard, redirect to own
-    if (pathRole !== role) {
-      return NextResponse.redirect(new URL(`/dashboard/${role}`, request.url));
+    if (pathRole !== user.role) {
+      return NextResponse.redirect(
+        new URL(`/dashboard/${user.role}`, request.url)
+      );
     }
   }
 
-  return response;
+  return NextResponse.next({ request: { headers: request.headers } });
 }
 
 export const config = {

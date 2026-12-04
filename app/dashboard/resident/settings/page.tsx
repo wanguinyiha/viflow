@@ -80,7 +80,8 @@ export default function ResidentSettingsPage() {
             <p className="text-sm text-ink/70">Sign out of your account on this device.</p>
             <button
               onClick={async () => {
-                await supabase.auth.signOut();
+                const { signOut } = await import("@/lib/auth");
+                await signOut();
                 router.push("/login");
               }}
               className="focus-ring mt-4 rounded-card border border-red-300 px-4 py-2 text-sm text-red-700 hover:bg-red-50"

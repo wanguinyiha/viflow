@@ -45,7 +45,8 @@ export default function GuardSettingsPage() {
           <div className="mt-4 rounded-card border border-ink/15 bg-parchment-dim p-5">
             <button
               onClick={async () => {
-                await supabase.auth.signOut();
+                const { signOut } = await import("@/lib/auth");
+                await signOut();
                 router.push("/login");
               }}
               className="focus-ring rounded-card border border-red-300 px-4 py-2 text-sm text-red-700 hover:bg-red-50"

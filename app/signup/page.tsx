@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import AuthShell from "@/components/AuthShell";
-import { signUp } from "@/lib/auth";
-import type { UserRole } from "@/lib/auth";
+import { signIn } from "@/lib/auth";
+import type { UserRole } from "@/lib/types";
 
 const roles: { id: UserRole; label: string }[] = [
   { id: "visitor", label: "I'm a visitor" },
@@ -27,35 +27,28 @@ export default function Signup() {
     const email = formData.get("email") as string;
     const password = formData.get("password") as string;
 
-    const { data, error: signUpError } = await signUp(email, password, fullName, role);
+    const res = await fetch("/api/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fullName, email, password, role }),
+    });
 
-    if (signUpError) {
-      setError(signUpError.message);
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({} as { error?: string }));
+      setError(data.error ?? "Could not create the account. Please try again.");
       setLoading(false);
       return;
     }
 
-    // Manually create profile (triggers removed for stability)
-    if (data?.user?.id) {
-      const { supabase } = await import("@/lib/supabaseClient");
-      await supabase.from("profiles").upsert({
-        id: data.user.id,
-        full_name: fullName,
-        email,
-        role,
-      }, { onConflict: "id" });
-
-      if (role === "visitor") {
-        await supabase.from("visitor_profiles").upsert({
-          user_id: data.user.id,
-          full_name: fullName,
-          email,
-        }, { onConflict: "user_id" });
-      }
+    // Auto sign-in so new users land straight on their dashboard
+    const result = await signIn(email, password);
+    if (result?.error) {
+      router.push("/login");
+      return;
     }
 
-    // Redirect to login after successful signup
-    router.push("/login");
+    router.push(`/dashboard/${role}`);
+    router.refresh();
   }
 
   return (

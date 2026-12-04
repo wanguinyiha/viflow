@@ -1,0 +1,72 @@
+import { NextResponse } from "next/server";
+import bcrypt from "bcryptjs";
+import { sql } from "drizzle-orm";
+import { z } from "zod";
+import { pgErrorCode } from "@/lib/api-response";
+import { db } from "@/lib/db";
+import { profiles, visitorProfiles } from "@/lib/db/schema";
+
+const registerSchema = z.object({
+  fullName: z.string().trim().min(2).max(120),
+  email: z.email().max(254),
+  password: z.string().min(6).max(200),
+  role: z.enum(["visitor", "resident"]).default("visitor"),
+});
+
+export async function POST(request: Request) {
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
+
+  const parsed = registerSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: "Please check your name, email and password (min 6 characters)." },
+      { status: 400 }
+    );
+  }
+
+  const { fullName, email, password, role } = parsed.data;
+
+  const [existing] = await db
+    .select({ id: profiles.id })
+    .from(profiles)
+    .where(sql`lower(${profiles.email}) = lower(${email})`)
+    .limit(1);
+
+  if (existing) {
+    return NextResponse.json(
+      { error: "An account with this email already exists." },
+      { status: 409 }
+    );
+  }
+
+  const passwordHash = await bcrypt.hash(password, 10);
+
+  try {
+    const [profile] = await db
+      .insert(profiles)
+      .values({ fullName, email, passwordHash, role })
+      .returning({ id: profiles.id });
+
+    if (role === "visitor") {
+      await db
+        .insert(visitorProfiles)
+        .values({ userId: profile.id, fullName, email });
+    }
+  } catch (err) {
+    // Unique violation (email registered between our check and the insert)
+    if (pgErrorCode(err) === "23505") {
+      return NextResponse.json(
+        { error: "An account with this email already exists." },
+        { status: 409 }
+      );
+    }
+    throw err;
+  }
+
+  return NextResponse.json({ ok: true }, { status: 201 });
+}
