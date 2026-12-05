@@ -23,6 +23,7 @@ import {
   roomChanged,
 } from "@/lib/notifications";
 import { sendPasswordResetEmail } from "@/lib/email";
+import { checkInvitationTransition, checkVisitTransition } from "@/lib/state-machine";
 
 export const dynamic = "force-dynamic";
 
@@ -545,25 +546,29 @@ export async function POST(request: Request) {
         const [inv] = await db
           .select({
             id: invitations.id,
+            status: invitations.status,
             visitorUserId: visitorProfiles.userId,
           })
           .from(invitations)
           .leftJoin(visitorProfiles, eq(invitations.visitorId, visitorProfiles.id))
           .where(eq(invitations.id, invitationId))
           .limit(1);
+        if (!inv) return json({ error: "Invitation not found" }, { status: 404 });
+        const cancelViolation = checkInvitationTransition(inv.status, "cancelled");
+        if (cancelViolation) {
+          return json({ error: cancelViolation }, { status: 409 });
+        }
 
         await db
           .update(invitations)
           .set({ status: "cancelled" })
           .where(eq(invitations.id, invitationId));
 
-        if (inv) {
-          await invitationCancelled({
-            visitorUserId: inv.visitorUserId ?? null,
-            residentName: "Your host",
-            invitationId,
-          });
-        }
+        await invitationCancelled({
+          visitorUserId: inv.visitorUserId ?? null,
+          residentName: "Your host",
+          invitationId,
+        });
 
         return json({ success: true });
       }
@@ -575,6 +580,7 @@ export async function POST(request: Request) {
         const [visit] = await db
           .select({
             id: visits.id,
+            status: visits.status,
             residentId: visits.residentId,
             visitorName: visitorProfiles.fullName,
           })
@@ -582,6 +588,11 @@ export async function POST(request: Request) {
           .leftJoin(visitorProfiles, eq(visits.visitorId, visitorProfiles.id))
           .where(eq(visits.id, visitId))
           .limit(1);
+        if (!visit) return json({ error: "Visit not found" }, { status: 404 });
+        const denyViolation = checkVisitTransition(visit.status, "denied");
+        if (denyViolation) {
+          return json({ error: denyViolation }, { status: 409 });
+        }
 
         await db.update(visits).set({ status: "denied" }).where(eq(visits.id, visitId));
 

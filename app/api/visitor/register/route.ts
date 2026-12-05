@@ -13,6 +13,7 @@ import {
 } from "@/lib/db/schema";
 import { invitationAccepted } from "@/lib/notifications";
 import { pgErrorCode } from "@/lib/api-response";
+import { checkInvitationTransition } from "@/lib/state-machine";
 
 export const dynamic = "force-dynamic";
 
@@ -56,6 +57,25 @@ export async function POST(request: Request) {
     const { email, fullName, phone, idNumber, vehiclePlate, invitationId: invId } =
       parsed.data;
     invitationId = invId;
+
+    // Validate the invitation up front: only a pending one may be accepted,
+    // and a broken link must fail before any account is created.
+    let linkedInvitation: typeof invitations.$inferSelect | undefined;
+    if (invitationId) {
+      const [row] = await db
+        .select()
+        .from(invitations)
+        .where(eq(invitations.id, invitationId))
+        .limit(1);
+      if (!row) {
+        return NextResponse.json({ error: "Invitation not found" }, { status: 404 });
+      }
+      const violation = checkInvitationTransition(row.status, "accepted");
+      if (violation) {
+        return NextResponse.json({ error: violation }, { status: 409 });
+      }
+      linkedInvitation = row;
+    }
 
     // Idempotent: reuse an existing visitor profile for this email
     const [existingVisitor] = await db
@@ -145,44 +165,38 @@ export async function POST(request: Request) {
     }
 
     // Link the invitation + create the authorized visit in one transaction
-    if (invitationId) {
+    if (invitationId && linkedInvitation) {
       const linkedInvitationId: string = invitationId;
-      const [invitation] = await db
-        .select()
-        .from(invitations)
-        .where(eq(invitations.id, linkedInvitationId))
-        .limit(1);
+      const invitation = linkedInvitation;
 
-      if (invitation) {
-        await db.transaction(async (tx) => {
-          await tx
-            .update(invitations)
-            .set({
-              visitorId: visitorProfileId,
-              visitorName: fullName,
-              status: "accepted",
-              updatedAt: new Date(),
-            })
-            .where(eq(invitations.id, linkedInvitationId));
+      await db.transaction(async (tx) => {
+        await tx
+          .update(invitations)
+          .set({
+            visitorId: visitorProfileId,
+            visitorName: fullName,
+            status: "accepted",
+            updatedAt: new Date(),
+          })
+          .where(eq(invitations.id, linkedInvitationId));
 
-          await tx.insert(visits).values({
-            invitationId: linkedInvitationId,
-            visitCode: invitation.visitCode,
-            visitorId: visitorProfileId!,
-            residentId: invitation.residentId,
-            roomId: invitation.roomId,
-            hostelId: invitation.hostelId,
-            status: "authorized",
-          });
-        });
-
-        // Notify resident that visitor accepted their invitation
-        invitationAccepted({
-          residentId: invitation.residentId,
-          visitorName: fullName,
+        await tx.insert(visits).values({
           invitationId: linkedInvitationId,
+          visitCode: invitation.visitCode,
+          visitorId: visitorProfileId!,
+          residentId: invitation.residentId,
+          roomId: invitation.roomId,
+          hostelId: invitation.hostelId,
+          status: "authorized",
         });
-      }
+      });
+
+      // Notify resident that visitor accepted their invitation
+      invitationAccepted({
+        residentId: invitation.residentId,
+        visitorName: fullName,
+        invitationId: linkedInvitationId,
+      });
     }
 
     return NextResponse.json({ success: true, visitorProfileId, invitationId });

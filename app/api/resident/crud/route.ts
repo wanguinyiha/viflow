@@ -13,6 +13,7 @@ import {
   visitorProfiles,
 } from "@/lib/db/schema";
 import { generateVisitCode, toTSTZ } from "@/lib/visit-code";
+import { checkInvitationTransition, checkVisitTransition } from "@/lib/state-machine";
 
 export const dynamic = "force-dynamic";
 
@@ -116,7 +117,7 @@ export async function POST(request: NextRequest) {
         }
 
         const [inv] = await db
-          .select({ id: invitations.id })
+          .select({ id: invitations.id, status: invitations.status })
           .from(invitations)
           .where(
             and(
@@ -126,6 +127,10 @@ export async function POST(request: NextRequest) {
           )
           .limit(1);
         if (!inv) return json({ error: "Invitation not found" }, { status: 404 });
+        const cancelViolation = checkInvitationTransition(inv.status, "cancelled");
+        if (cancelViolation) {
+          return json({ error: cancelViolation }, { status: 409 });
+        }
 
         await db
           .update(invitations)
@@ -140,11 +145,15 @@ export async function POST(request: NextRequest) {
         if (!visitId) return json({ error: "visitId required" }, { status: 400 });
 
         const [visit] = await db
-          .select({ id: visits.id })
+          .select({ id: visits.id, status: visits.status })
           .from(visits)
           .where(and(eq(visits.id, visitId), eq(visits.residentId, residentId)))
           .limit(1);
         if (!visit) return json({ error: "Visit not found" }, { status: 404 });
+        const cancelViolation = checkVisitTransition(visit.status, "denied");
+        if (cancelViolation) {
+          return json({ error: cancelViolation }, { status: 409 });
+        }
 
         await db.transaction(async (tx) => {
           await tx
