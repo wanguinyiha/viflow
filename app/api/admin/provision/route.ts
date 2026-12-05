@@ -50,7 +50,7 @@ export async function POST(request: Request) {
 
     const [profile] = await db
       .insert(profiles)
-      .values({ fullName, email, passwordHash, role })
+      .values({ fullName, email, passwordHash, role, hostelId: auth.hostelId })
       .returning({ id: profiles.id });
 
     return NextResponse.json({ user: { id: profile.id, email } }, { status: 201 });

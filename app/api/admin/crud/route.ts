@@ -24,6 +24,7 @@ import {
 } from "@/lib/notifications";
 import { sendPasswordResetEmail } from "@/lib/email";
 import { checkInvitationTransition, checkVisitTransition } from "@/lib/state-machine";
+import { sameHostel } from "@/lib/tenancy";
 
 export const dynamic = "force-dynamic";
 
@@ -40,7 +41,8 @@ async function logAudit(
   entityType: string,
   entityId: string,
   details: Record<string, unknown>,
-  userId?: string
+  userId?: string,
+  hostelId?: string | null
 ) {
   await db.insert(auditLogs).values({
     action,
@@ -48,6 +50,7 @@ async function logAudit(
     entityId,
     details,
     userId: userId ?? null,
+    hostelId: hostelId ?? null,
   });
 }
 
@@ -115,6 +118,7 @@ export async function POST(request: Request) {
                 passwordHash,
                 phone: phone || null,
                 role,
+                hostelId: auth.hostelId,
               })
               .returning({ id: profiles.id, email: profiles.email });
 
@@ -159,7 +163,8 @@ export async function POST(request: Request) {
             "profile",
             user.id,
             { email, full_name: fullName, role },
-            auth.userId
+            auth.userId,
+            auth.hostelId
           );
 
           return json({ user }, { status: 201 });
@@ -510,6 +515,7 @@ export async function POST(request: Request) {
               block,
               floor: floor || (block === "A" ? 1 : 2),
               isOccupied: false,
+              hostelId: auth.hostelId,
             })
             .returning();
           return json({ room }, { status: 201 });
@@ -547,6 +553,7 @@ export async function POST(request: Request) {
           .select({
             id: invitations.id,
             status: invitations.status,
+            hostelId: invitations.hostelId,
             visitorUserId: visitorProfiles.userId,
           })
           .from(invitations)
@@ -554,6 +561,9 @@ export async function POST(request: Request) {
           .where(eq(invitations.id, invitationId))
           .limit(1);
         if (!inv) return json({ error: "Invitation not found" }, { status: 404 });
+        if (!sameHostel(auth.hostelId, inv.hostelId)) {
+          return json({ error: "Invitation not found" }, { status: 404 });
+        }
         const cancelViolation = checkInvitationTransition(inv.status, "cancelled");
         if (cancelViolation) {
           return json({ error: cancelViolation }, { status: 409 });
@@ -581,6 +591,7 @@ export async function POST(request: Request) {
           .select({
             id: visits.id,
             status: visits.status,
+            hostelId: visits.hostelId,
             residentId: visits.residentId,
             visitorName: visitorProfiles.fullName,
           })
@@ -589,6 +600,9 @@ export async function POST(request: Request) {
           .where(eq(visits.id, visitId))
           .limit(1);
         if (!visit) return json({ error: "Visit not found" }, { status: 404 });
+        if (!sameHostel(auth.hostelId, visit.hostelId)) {
+          return json({ error: "Visit not found" }, { status: 404 });
+        }
         const denyViolation = checkVisitTransition(visit.status, "denied");
         if (denyViolation) {
           return json({ error: denyViolation }, { status: 409 });
@@ -601,7 +615,8 @@ export async function POST(request: Request) {
           "visit",
           visitId,
           { reason: reason || "No reason provided" },
-          auth.userId
+          auth.userId,
+          auth.hostelId
         );
 
         if (visit?.residentId) {
