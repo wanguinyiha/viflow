@@ -4,7 +4,6 @@ import { useState } from "react";
 import DashboardShell from "@/components/DashboardShell";
 import PageHeader from "@/components/ui/PageHeader";
 import { showToast } from "@/components/ui/Toast";
-import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/context/AuthContext";
 import { useRouter } from "next/navigation";
 
@@ -22,10 +21,12 @@ export default function ResidentSettingsPage() {
 
   async function handlePasswordChange() {
     if (!profile?.email) return;
-    const { error } = await supabase.auth.resetPasswordForEmail(profile.email, {
-      redirectTo: `${window.location.origin}/reset-password`,
+    const res = await fetch("/api/auth/forgot-password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: profile.email }),
     });
-    if (!error) showToast("Password reset email sent.");
+    if (res.ok) showToast("Password reset email sent.");
   }
 
   if (authLoading || loading || !profile) {

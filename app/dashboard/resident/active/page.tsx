@@ -6,7 +6,6 @@ import PageHeader from "@/components/ui/PageHeader";
 import EmptyState from "@/components/ui/EmptyState";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { showToast } from "@/components/ui/Toast";
-import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/context/AuthContext";
 import Image from "next/image";
 
@@ -30,14 +29,10 @@ export default function ActiveVisitsPage() {
     async function load() {
       if (!profile) return;
 
-      const { data } = await supabase
-        .from("visits")
-        .select("*, visitor:visitor_profiles(full_name, photo_url), room:rooms(room_number, block), invitation:invitations(reason, visit_start)")
-        .eq("resident_id", profile.id)
-        .in("status", ["authorized", "checked_in"])
-        .order("created_at", { ascending: false });
+      const res = await fetch("/api/resident/data?type=active");
+      const json = await res.json();
 
-      setVisits((data ?? []) as ActiveVisit[]);
+      setVisits((json.data ?? []) as ActiveVisit[]);
       setLoading(false);
     }
     load();
@@ -46,22 +41,16 @@ export default function ActiveVisitsPage() {
   async function handleCancelVisit() {
     if (!cancelTarget || !profile) return;
 
-    const { error } = await supabase
-      .from("visits")
-      .update({ status: "denied", updated_at: new Date().toISOString() })
-      .eq("id", cancelTarget.id);
+    const res = await fetch("/api/resident/crud", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "cancel_visit", visitId: cancelTarget.id }),
+    });
 
-    if (error) {
+    if (!res.ok) {
       showToast("Failed to cancel visit.");
       return;
     }
-
-    await supabase.from("visit_logs").insert({
-      visit_id: cancelTarget.id,
-      action: "cancelled_by_resident",
-      performed_by: profile.id,
-      notes: "Cancelled by resident",
-    });
 
     showToast("Visit cancelled.");
     setVisits((prev) => prev.filter((v) => v.id !== cancelTarget.id));

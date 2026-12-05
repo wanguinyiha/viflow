@@ -5,7 +5,6 @@ import DashboardShell from "@/components/DashboardShell";
 import PageHeader from "@/components/ui/PageHeader";
 import FormField, { Input } from "@/components/ui/FormField";
 import { showToast } from "@/components/ui/Toast";
-import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/context/AuthContext";
 
 export default function ResidentProfilePage() {
@@ -30,7 +29,11 @@ export default function ResidentProfilePage() {
     e.preventDefault();
     if (!profile) return;
     setSaving(true);
-    await supabase.from("profiles").update({ full_name: fullName, phone }).eq("id", profile.id);
+    await fetch("/api/me", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fullName, phone }),
+    });
     setSaving(false);
     showToast("Profile updated.");
   }

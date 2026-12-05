@@ -7,7 +7,6 @@ import DataTable, { type Column } from "@/components/ui/DataTable";
 import FilterBar from "@/components/ui/FilterBar";
 import { Select } from "@/components/ui/FormField";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/context/AuthContext";
 
 interface LogEntry {
@@ -28,13 +27,10 @@ export default function VisitLogPage() {
     if (authLoading || !profile) return;
 
     async function load() {
-      const { data } = await supabase
-        .from("visit_logs")
-        .select("*, visit:visits(visit_code, visitor:visitor_profiles(full_name), resident:profiles!visits_resident_id_fkey(full_name), room:rooms(room_number, block))")
-        .order("created_at", { ascending: false })
-        .limit(100);
+      const res = await fetch("/api/guard/data?type=log");
+      const json = await res.json();
 
-      setLogs((data ?? []) as LogEntry[]);
+      setLogs((json.data ?? []) as LogEntry[]);
       setLoading(false);
     }
     load();

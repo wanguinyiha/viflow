@@ -7,7 +7,6 @@ import PageHeader from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { showToast } from "@/components/ui/Toast";
-import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/context/AuthContext";
 import type { Invitation } from "@/lib/types";
 
@@ -22,11 +21,10 @@ export default function InvitationDetailPage() {
     async function load() {
       if (!profile) return;
 
-      const { data } = await supabase
-        .from("invitations")
-        .select("*, visitor:visitor_profiles(full_name, email, phone), room:rooms(room_number, block)")
-        .eq("id", params.id)
-        .single();
+      const res = await fetch(
+        `/api/resident/data?type=invitation&id=${encodeURIComponent(String(params.id))}`
+      );
+      const data = res.ok ? (await res.json()).data : null;
 
       setInvitation(data as Invitation | null);
       setLoading(false);
@@ -36,7 +34,11 @@ export default function InvitationDetailPage() {
 
   async function handleCancel() {
     if (!invitation) return;
-    await supabase.from("invitations").update({ status: "cancelled" }).eq("id", invitation.id);
+    await fetch("/api/resident/crud", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "cancel_invitation", invitationId: invitation.id }),
+    });
     setInvitation({ ...invitation, status: "cancelled" });
     showToast("Invitation cancelled.");
   }

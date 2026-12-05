@@ -6,7 +6,6 @@ import PageHeader from "@/components/ui/PageHeader";
 import DataTable, { type Column } from "@/components/ui/DataTable";
 import EmptyState from "@/components/ui/EmptyState";
 import FilterBar from "@/components/ui/FilterBar";
-import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/context/AuthContext";
 import type { VisitorProfile } from "@/lib/types";
 
@@ -31,15 +30,12 @@ export default function MyVisitorsPage() {
     async function load() {
       if (!profile) return;
 
-      const { data: visits } = await supabase
-        .from("visits")
-        .select("visitor_id, visitor:visitor_profiles(id, full_name, email, photo_url, id_verified), created_at")
-        .eq("resident_id", profile.id)
-        .order("created_at", { ascending: false });
+      const res = await fetch("/api/resident/data?type=visitors");
+      const json = await res.json();
 
       // Deduplicate visitors
       const visitorMap = new Map<string, VisitorRecord>();
-      (visits ?? []).forEach((v: { visitor_id: string; visitor: VisitorProfile | null; created_at: string }) => {
+      (json.data ?? []).forEach((v: { visitor_id: string; visitor: VisitorProfile | null; created_at: string }) => {
         const vid = v.visitor_id;
         if (!visitorMap.has(vid) && v.visitor) {
           visitorMap.set(vid, {

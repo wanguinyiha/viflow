@@ -4,15 +4,14 @@ import { useEffect, useState } from "react";
 import DashboardShell from "@/components/DashboardShell";
 import PageHeader from "@/components/ui/PageHeader";
 import EmptyState from "@/components/ui/EmptyState";
-import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/context/AuthContext";
 
 interface ActivityReview {
   id: string;
   visitor_id: string;
   reason: string;
-  status: string;
-  flagged_at: string;
+  action: string;
+  created_at: string;
   visitor: { full_name: string; email: string } | null;
 }
 
@@ -25,13 +24,10 @@ export default function ActivityReviewPage() {
     if (authLoading || !profile) return;
 
     async function load() {
-      const { data } = await supabase
-        .from("activity_reviews")
-        .select("*, visitor:visitor_profiles(full_name, email)")
-        .order("flagged_at", { ascending: false })
-        .limit(50);
+      const res = await fetch("/api/guard/data?type=activity");
+      const json = await res.json();
 
-      setReviews((data ?? []) as ActivityReview[]);
+      setReviews((json.data ?? []) as ActivityReview[]);
       setLoading(false);
     }
     load();
@@ -76,15 +72,15 @@ export default function ActivityReviewPage() {
                     <td className="px-4 py-3 text-sm text-ink/70">{r.reason}</td>
                     <td className="px-4 py-3">
                       <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-xs uppercase ${
-                        r.status === "pending" ? "border-amber-200 bg-amber-50 text-amber-700" :
-                        r.status === "resolved" ? "border-sage/20 bg-sage/10 text-sage-dim" :
+                        r.action === "flagged" ? "border-amber-200 bg-amber-50 text-amber-700" :
+                        r.action === "resolved" ? "border-sage/20 bg-sage/10 text-sage-dim" :
                         "border-red-200 bg-red-50 text-red-700"
                       }`}>
-                        {r.status}
+                        {r.action}
                       </span>
                     </td>
                     <td className="px-4 py-3 font-mono text-sm text-ink/70">
-                      {new Date(r.flagged_at).toLocaleDateString()}
+                      {new Date(r.created_at).toLocaleDateString()}
                     </td>
                   </tr>
                 ))}

@@ -9,14 +9,6 @@ import FormField, { Input } from "@/components/ui/FormField";
 import { showToast } from "@/components/ui/Toast";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { useAuth } from "@/lib/context/AuthContext";
-import { supabase } from "@/lib/supabaseClient";
-import {
-  getFavouriteVisitors,
-  addFavourite,
-  removeFavourite,
-  updateFavourite,
-  searchVisitors,
-} from "@/lib/api/favourites";
 import type { FavouriteVisitor } from "@/lib/types";
 import Image from "next/image";
 
@@ -52,8 +44,9 @@ export default function FavouritesPage() {
   useEffect(() => {
     async function load() {
       if (!profile) return;
-      const { data } = await getFavouriteVisitors(profile.id);
-      setFavourites(data);
+      const res = await fetch("/api/resident/data?type=favourites");
+      const json = await res.json();
+      setFavourites((json.data ?? []) as FavouriteVisitor[]);
       setLoading(false);
     }
     load();
@@ -66,8 +59,11 @@ export default function FavouritesPage() {
       return;
     }
     setSearching(true);
-    const { data } = await searchVisitors(query);
-    setSearchResults(data as SearchResult[]);
+    const res = await fetch(
+      `/api/resident/data?type=search_visitors&q=${encodeURIComponent(query)}`
+    );
+    const json = await res.json();
+    setSearchResults((json.data ?? []) as SearchResult[]);
     setSearching(false);
   }, []);
 
@@ -81,28 +77,26 @@ export default function FavouritesPage() {
       return;
     }
 
-    const { data, error } = await addFavourite(profile.id, visitor.id, {
-      visitorName: visitor.full_name,
-      visitorEmail: visitor.email,
-      visitorPhone: visitor.phone,
+    const res = await fetch("/api/resident/crud", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "add_favourite",
+        visitorId: visitor.id,
+        visitorName: visitor.full_name,
+        visitorEmail: visitor.email,
+        visitorPhone: visitor.phone,
+      }),
     });
+    const json = await res.json();
 
-    if (error) {
-      showToast("Failed to add favourite: " + error.message, "error");
+    if (!res.ok) {
+      showToast("Failed to add favourite: " + (json.error ?? "Unknown error"), "error");
       return;
     }
 
-    if (data) {
-      // Fetch the full favourite with visitor relation
-      const { data: full } = await supabase
-        .from("favourite_visitors")
-        .select("*, visitor:visitor_profiles!favourite_visitors_visitor_id_fkey(id, full_name, email, phone, photo_url)")
-        .eq("id", data.id)
-        .single();
-
-      if (full) {
-        setFavourites((prev) => [full as FavouriteVisitor, ...prev]);
-      }
+    if (json.favourite) {
+      setFavourites((prev) => [json.favourite as FavouriteVisitor, ...prev]);
       showToast(`${visitor.full_name} added to favourites.`);
     }
 
@@ -113,8 +107,12 @@ export default function FavouritesPage() {
 
   async function handleRemove() {
     if (!removeId) return;
-    const { error } = await removeFavourite(removeId);
-    if (!error) {
+    const res = await fetch("/api/resident/crud", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "remove_favourite", favouriteId: removeId }),
+    });
+    if (res.ok) {
       setFavourites((prev) => prev.filter((f) => f.id !== removeId));
       showToast("Removed from favourites.");
     }
@@ -133,15 +131,22 @@ export default function FavouritesPage() {
     if (!editFav) return;
     setSaving(true);
 
-    const { error } = await updateFavourite(editFav.id, {
-      visitor_name: editName || null,
-      visitor_email: editEmail || null,
-      visitor_phone: editPhone || null,
-      label: editLabel || null,
+    const res = await fetch("/api/resident/crud", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "update_favourite",
+        favouriteId: editFav.id,
+        label: editLabel || null,
+        visitorName: editName || null,
+        visitorEmail: editEmail || null,
+        visitorPhone: editPhone || null,
+      }),
     });
+    const json = await res.json();
 
-    if (error) {
-      showToast("Failed to update: " + error.message, "error");
+    if (!res.ok) {
+      showToast("Failed to update: " + (json.error ?? "Unknown error"), "error");
       setSaving(false);
       return;
     }
