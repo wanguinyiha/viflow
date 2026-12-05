@@ -74,9 +74,9 @@ export async function POST(request: NextRequest) {
         }
 
         const [room] = await db
-          .select({ id: rooms.id })
-          .from(residentProfiles)
-          .innerJoin(rooms, eq(residentProfiles.roomId, rooms.id))
+          .select({ id: rooms.id, hostelId: rooms.hostelId })
+          .from(rooms)
+          .innerJoin(residentProfiles, eq(residentProfiles.roomId, rooms.id))
           .where(eq(residentProfiles.userId, residentId))
           .limit(1);
         if (!room || room.id !== roomId) {
@@ -93,6 +93,7 @@ export async function POST(request: NextRequest) {
               visitorEmail,
               visitorName: visitorName || null,
               roomId,
+              hostelId: room.hostelId,
               visitStart: new Date(toTSTZ(visitStart) ?? visitStart),
               visitEnd: visitEnd ? new Date(toTSTZ(visitEnd) ?? visitEnd) : null,
               reason: reason || null,

@@ -9,6 +9,7 @@ import {
   consents,
   domainEvents,
   favouriteVisitors,
+  hostels,
   idempotencyKeys,
   invitations,
   notifications,
@@ -61,6 +62,18 @@ export async function POST() {
   }
   log.push("Cleaned existing data");
 
+  // 0b. Demo hostel — everything seeded below is tagged with it
+  const [hostel] = await db
+    .insert(hostels)
+    .values({ name: "Viflow Demo Hostel", slug: "viflow-demo" })
+    .onConflictDoUpdate({
+      target: hostels.slug,
+      set: { name: "Viflow Demo Hostel", updatedAt: new Date() },
+    })
+    .returning({ id: hostels.id });
+  const hostelId = hostel.id;
+  log.push(`Hostel: Viflow Demo Hostel (${hostelId})`);
+
   // 1. Create demo profiles (passwords live here — bcrypt, same as Auth.js login)
   const demoUsers = [
     { email: "admin@viflow.com", password: "admin123", fullName: "Sarah Mwangi", role: "admin" as const },
@@ -80,6 +93,7 @@ export async function POST() {
         email: u.email,
         passwordHash,
         role: u.role,
+        hostelId,
       })
       .returning({ id: profiles.id });
     userIds[u.role] = profile.id;
@@ -87,13 +101,14 @@ export async function POST() {
   log.push(`Users: ${Object.keys(userIds).length} ready`);
 
   // 2. Rooms: Block A (A-01 to A-10), Block B (B-01 to B-10)
-  const roomRows: { roomNumber: string; block: string; floor: number }[] = [];
+  const roomRows: { roomNumber: string; block: string; floor: number; hostelId: string }[] = [];
   for (const block of ["A", "B"]) {
     for (let i = 1; i <= 10; i++) {
       roomRows.push({
         roomNumber: `${block}-${String(i).padStart(2, "0")}`,
         block,
         floor: i <= 5 ? 1 : 2,
+        hostelId,
       });
     }
   }
@@ -215,6 +230,7 @@ export async function POST() {
           visitEnd: inv.visitEnd,
           roomId: inv.roomId,
           visitCode: generateCode(),
+          hostelId,
         })
         .returning({ id: invitations.id });
       inviteIds.push(row.id);
@@ -249,6 +265,7 @@ export async function POST() {
           status: v.status,
           checkedInAt: v.checkedInAt,
           checkedOutAt: v.checkedOutAt,
+          hostelId,
         })
         .returning({ id: visits.id });
       visitIds.push(row.id);
@@ -318,7 +335,8 @@ export async function POST() {
       details: { visitor: "Amara Kimani" },
     });
   }
-  if (auditRows.length) await db.insert(auditLogs).values(auditRows);
+  if (auditRows.length)
+    await db.insert(auditLogs).values(auditRows.map((r) => ({ ...r, hostelId })));
 
   return NextResponse.json({ success: true, log });
 }
