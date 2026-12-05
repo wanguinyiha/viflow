@@ -3,6 +3,7 @@ import { and, desc, eq, gte, sql, type SQL } from "drizzle-orm";
 import { requireUser } from "@/lib/api-auth";
 import { json } from "@/lib/api-response";
 import { db } from "@/lib/db";
+import { hostelScope } from "@/lib/tenancy";
 import {
   activityReviews,
   invitations,
@@ -42,6 +43,7 @@ export async function GET(request: NextRequest) {
   if (!auth.ok) return auth.response;
 
   const type = request.nextUrl.searchParams.get("type");
+  const scope = hostelScope(auth.hostelId, visits.hostelId);
 
   try {
     switch (type) {
@@ -49,9 +51,9 @@ export async function GET(request: NextRequest) {
         const today = startOfToday();
         const [visitorsToday, currentlyInside, pendingVerification, flaggedActivity, logRows] =
           await Promise.all([
-            countRows(visits, gte(visits.createdAt, today)),
-            countRows(visits, eq(visits.status, "checked_in")),
-            countRows(visits, eq(visits.status, "authorized")),
+            countRows(visits, and(gte(visits.createdAt, today), scope)),
+            countRows(visits, and(eq(visits.status, "checked_in"), scope)),
+            countRows(visits, and(eq(visits.status, "authorized"), scope)),
             countRows(activityReviews, eq(activityReviews.action, "flagged")),
             db
               .select({
@@ -67,7 +69,7 @@ export async function GET(request: NextRequest) {
               .leftJoin(visits, eq(visitLogs.visitId, visits.id))
               .leftJoin(visitorProfiles, eq(visits.visitorId, visitorProfiles.id))
               .leftJoin(rooms, eq(visits.roomId, rooms.id))
-              .where(gte(visitLogs.createdAt, today))
+              .where(and(gte(visitLogs.createdAt, today), scope))
               .orderBy(desc(visitLogs.createdAt))
               .limit(10),
           ]);
@@ -107,7 +109,7 @@ export async function GET(request: NextRequest) {
           .leftJoin(visitorProfiles, eq(visits.visitorId, visitorProfiles.id))
           .leftJoin(profiles, eq(visits.residentId, profiles.id))
           .leftJoin(rooms, eq(visits.roomId, rooms.id))
-          .where(eq(visits.status, "checked_in"))
+          .where(and(eq(visits.status, "checked_in"), scope))
           .orderBy(desc(visits.checkedInAt));
 
         const rows = data.map((r) => ({
@@ -135,6 +137,7 @@ export async function GET(request: NextRequest) {
           .leftJoin(visitorProfiles, eq(visits.visitorId, visitorProfiles.id))
           .leftJoin(profiles, eq(visits.residentId, profiles.id))
           .leftJoin(rooms, eq(visits.roomId, rooms.id))
+          .where(scope)
           .orderBy(desc(visitLogs.createdAt))
           .limit(100);
 
@@ -162,6 +165,7 @@ export async function GET(request: NextRequest) {
           .from(activityReviews)
           .leftJoin(visits, eq(activityReviews.visitId, visits.id))
           .leftJoin(visitorProfiles, eq(visits.visitorId, visitorProfiles.id))
+          .where(scope)
           .orderBy(desc(activityReviews.createdAt))
           .limit(50);
 
@@ -183,7 +187,7 @@ export async function GET(request: NextRequest) {
           .toUpperCase();
         if (!code) return json({ data: null });
 
-        const data = await lookupByCode(code);
+        const data = await lookupByCode(code, auth.hostelId);
         return json({ data });
       }
 
@@ -201,7 +205,7 @@ export async function GET(request: NextRequest) {
  * (with visitor-by-email resolution and status mapping), then vehicle
  * enrichment. Returns null when nothing matches.
  */
-async function lookupByCode(code: string) {
+async function lookupByCode(code: string, actorHostelId: string | null) {
   const visitRows = await db
     .select()
     .from(visits)
@@ -209,7 +213,7 @@ async function lookupByCode(code: string) {
     .leftJoin(profiles, eq(visits.residentId, profiles.id))
     .leftJoin(rooms, eq(visits.roomId, rooms.id))
     .leftJoin(invitations, eq(visits.invitationId, invitations.id))
-    .where(eq(visits.visitCode, code))
+    .where(and(eq(visits.visitCode, code), hostelScope(actorHostelId, visits.hostelId)))
     .limit(1);
 
   const v = visitRows[0];
@@ -250,7 +254,12 @@ async function lookupByCode(code: string) {
     .leftJoin(rooms, eq(invitations.roomId, rooms.id))
     .leftJoin(visitorProfiles, eq(invitations.visitorId, visitorProfiles.id))
     .leftJoin(profiles, eq(invitations.residentId, profiles.id))
-    .where(eq(invitations.visitCode, code))
+    .where(
+      and(
+        eq(invitations.visitCode, code),
+        hostelScope(actorHostelId, invitations.hostelId)
+      )
+    )
     .limit(1);
 
   const inv = invRows[0];
