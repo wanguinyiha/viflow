@@ -49,3 +49,9 @@ next-env.d.ts
 
 # Local Netlify folder
 .netlify
+
+# local dev postgres cluster
+/.pgdata/
+
+# uploaded documents (ID photos, selfies, admission slips)
+/uploads/

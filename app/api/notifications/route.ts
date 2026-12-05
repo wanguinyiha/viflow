@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSupabaseAdmin } from "@/lib/supabaseServer";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { requireUser } from "@/lib/api-auth";
+import { json } from "@/lib/api-response";
+import { db } from "@/lib/db";
+import { notifications } from "@/lib/db/schema";
 
 export async function GET(req: NextRequest) {
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
 
-  const supabaseAdmin = getSupabaseAdmin();
   const userId = req.nextUrl.searchParams.get("userId");
   if (!userId) {
     return NextResponse.json({ error: "userId required" }, { status: 400 });
@@ -16,25 +18,31 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 });
   }
 
-  const { data, error } = await supabaseAdmin
-    .from("notifications")
-    .select("*")
-    .eq("user_id", userId)
-    .order("created_at", { ascending: false })
-    .limit(50);
+  const limitParam = Number(req.nextUrl.searchParams.get("limit") ?? 50);
+  const limit = Math.min(Math.max(Number.isFinite(limitParam) ? limitParam : 50, 1), 100);
 
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
+  const [data, unread] = await Promise.all([
+    db
+      .select()
+      .from(notifications)
+      .where(eq(notifications.userId, userId))
+      .orderBy(desc(notifications.createdAt))
+      .limit(limit),
+    db
+      .select({ value: sql<number>`count(*)::int` })
+      .from(notifications)
+      .where(
+        and(eq(notifications.userId, userId), eq(notifications.read, false))
+      ),
+  ]);
 
-  return NextResponse.json({ data });
+  return json({ data, unread_count: unread[0]?.value ?? 0 });
 }
 
 export async function POST(req: NextRequest) {
   const auth = await requireUser(["guard", "resident", "admin"]);
   if (!auth.ok) return auth.response;
 
-  const supabaseAdmin = getSupabaseAdmin();
   const body = await req.json();
   const { userId, title, message, type, kind, entityType, entityId, link } = body as {
     userId: string;
@@ -55,22 +63,16 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 });
   }
 
-  const { error } = await supabaseAdmin
-    .from("notifications")
-    .insert({
-      user_id: userId,
-      title,
-      message,
-      type: type ?? "general",
-      kind: kind ?? "notification",
-      entity_type: entityType ?? null,
-      entity_id: entityId ?? null,
-      link: link ?? null,
-    });
-
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
+  await db.insert(notifications).values({
+    userId,
+    title,
+    message,
+    type: type ?? "general",
+    kind: kind ?? "notification",
+    entityType: entityType ?? null,
+    entityId: entityId ?? null,
+    link: link ?? null,
+  });
 
   return NextResponse.json({ success: true });
 }
@@ -79,7 +81,6 @@ export async function PATCH(req: NextRequest) {
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
 
-  const supabaseAdmin = getSupabaseAdmin();
   const body = await req.json();
   const { ids, userId } = body as { ids?: string[]; userId?: string };
 
@@ -91,22 +92,18 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 });
   }
 
-  let query = supabaseAdmin
-    .from("notifications")
-    .update({ read: true })
-    .eq("user_id", userId);
+  const conditions = [eq(notifications.userId, userId)];
 
   if (ids && ids.length > 0) {
-    query = query.in("id", ids);
+    conditions.push(inArray(notifications.id, ids));
   } else {
-    query = query.eq("read", false);
+    conditions.push(eq(notifications.read, false));
   }
 
-  const { error } = await query;
-
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
+  await db
+    .update(notifications)
+    .set({ read: true })
+    .where(and(...conditions));
 
   return NextResponse.json({ success: true });
 }

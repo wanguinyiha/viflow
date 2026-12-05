@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import AuthShell from "@/components/AuthShell";
-import { resetPassword } from "@/lib/api/auth";
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState("");
@@ -15,15 +14,24 @@ export default function ForgotPassword() {
     setLoading(true);
     setError("");
 
-    const { error: resetError } = await resetPassword(email);
+    try {
+      const res = await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
 
-    if (resetError) {
-      setError(resetError.message);
-      setLoading(false);
-      return;
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({} as { error?: string }));
+        setError(data.error ?? "Something went wrong. Please try again.");
+        setLoading(false);
+        return;
+      }
+
+      setSent(true);
+    } catch {
+      setError("Something went wrong. Please try again.");
     }
-
-    setSent(true);
     setLoading(false);
   }
 

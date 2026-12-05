@@ -10,7 +10,6 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import FilterBar from "@/components/ui/FilterBar";
 import { Select } from "@/components/ui/FormField";
 import EmptyState from "@/components/ui/EmptyState";
-import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/context/AuthContext";
 import type { Invitation } from "@/lib/types";
 
@@ -26,13 +25,10 @@ export default function InvitationsPage() {
     async function load() {
       if (!profile) return;
 
-      const { data } = await supabase
-        .from("invitations")
-        .select("*, visitor:visitor_profiles(full_name), room:rooms(room_number, block)")
-        .eq("resident_id", profile.id)
-        .order("created_at", { ascending: false });
+      const res = await fetch("/api/resident/data?type=invitations");
+      const json = await res.json();
 
-      setInvitations((data ?? []) as Invitation[]);
+      setInvitations((json.data ?? []) as Invitation[]);
       setLoading(false);
     }
     load();

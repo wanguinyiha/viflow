@@ -2,18 +2,17 @@
 
 import { useEffect, useState } from "react";
 import DashboardShell from "@/components/DashboardShell";
-import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/context/AuthContext";
 import type { VisitorProfile } from "@/lib/types";
 
 interface Invitation {
   id: string;
-  visit_date: string;
+  visit_start: string;
   reason: string | null;
   status: string;
   resident_id: string;
-  profiles: { full_name: string } | null;
-  rooms: { room_number: string; block: string } | null;
+  resident: { full_name: string } | null;
+  room: { room_number: string; block: string } | null;
 }
 
 interface Visit {
@@ -25,8 +24,8 @@ interface Visit {
   created_at: string;
   resident_id: string;
   room_id: string;
-  profiles: { full_name: string } | null;
-  rooms: { room_number: string; block: string } | null;
+  resident: { full_name: string } | null;
+  room: { room_number: string; block: string } | null;
 }
 
 export default function VisitorDashboard() {
@@ -42,26 +41,17 @@ export default function VisitorDashboard() {
     async function load() {
       if (!profile) return;
 
-      const { data: vProf } = await supabase
-        .from("visitor_profiles")
-        .select("*")
-        .eq("user_id", profile.id)
-        .single();
-      setVisitorProfile(vProf);
+      const profRes = await fetch("/api/visitor/data?type=profile");
+      const profJson = profRes.ok ? await profRes.json() : null;
+      setVisitorProfile(profJson?.data ?? null);
 
-      const { data: invs } = await supabase
-        .from("invitations")
-        .select("*, profiles:resident_id(full_name), rooms:rooms!invitations_room_id_fkey(room_number, block)")
-        .eq("visitor_email", profile.email ?? "")
-        .order("created_at", { ascending: false });
-      setInvitations((invs as unknown as Invitation[]) ?? []);
+      const invRes = await fetch("/api/visitor/data?type=invitations");
+      const invJson = invRes.ok ? await invRes.json() : null;
+      setInvitations(invJson?.data ?? []);
 
-      const { data: vsts } = await supabase
-        .from("visits")
-        .select("*, profiles:resident_id(full_name), rooms:room_id(room_number, block)")
-        .eq("visitor_id", profile.id)
-        .order("created_at", { ascending: false });
-      setVisits((vsts as unknown as Visit[]) ?? []);
+      const vstRes = await fetch("/api/visitor/data?type=visits");
+      const vstJson = vstRes.ok ? await vstRes.json() : null;
+      setVisits(vstJson?.data ?? []);
 
       setLoading(false);
     }
@@ -139,9 +129,9 @@ export default function VisitorDashboard() {
             {invitations.map((inv) => (
               <div key={inv.id} className="flex flex-wrap items-center justify-between gap-3 px-6 py-4">
                 <div>
-                  <p className="text-[15px] text-ink">{inv.profiles?.full_name ?? "Resident"}</p>
+                  <p className="text-[15px] text-ink">{inv.resident?.full_name ?? "Resident"}</p>
                   <p className="text-sm text-ink/60">
-                    {inv.visit_date ? new Date(inv.visit_date).toLocaleString() : "TBD"}
+                    {inv.visit_start ? new Date(inv.visit_start).toLocaleString() : "TBD"}
                     {inv.reason ? ` · ${inv.reason}` : ""}
                   </p>
                 </div>
@@ -180,9 +170,9 @@ export default function VisitorDashboard() {
                     <td className="px-6 py-3 font-mono text-sm text-ink/70">
                       {new Date(v.created_at).toLocaleDateString()}
                     </td>
-                    <td className="px-6 py-3 text-[15px] text-ink">{v.profiles?.full_name ?? "—"}</td>
+                    <td className="px-6 py-3 text-[15px] text-ink">{v.resident?.full_name ?? "—"}</td>
                     <td className="px-6 py-3 text-[15px] text-ink/70">
-                      {v.rooms ? `${v.rooms.room_number}, ${v.rooms.block}` : "—"}
+                      {v.room ? `${v.room.room_number}, ${v.room.block}` : "—"}
                     </td>
                     <td className="px-6 py-3 text-sm text-sage-dim capitalize">{v.status.replace("_", " ")}</td>
                   </tr>

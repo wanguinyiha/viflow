@@ -15,6 +15,7 @@ async function logout(page: Page) {
 
 test.describe("resident invitation creation", () => {
   test("resident creates an invitation and is redirected to the list", async ({ page }) => {
+    test.setTimeout(180000);
     await login(page, "admin@viflow.com", "admin123");
     const seedResponse = await page.request.post("/api/seed", { timeout: 180000 });
     expect(seedResponse.status()).toBe(200);
@@ -32,5 +33,5 @@ test.describe("resident invitation creation", () => {
     await page.getByRole("button", { name: "Send Invitation" }).click();
 
     await expect(page).toHaveURL("**/dashboard/resident/invitations");
-  }, 180000);
+  });
 });

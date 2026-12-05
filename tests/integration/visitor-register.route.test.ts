@@ -1,10 +1,21 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
+import { and, eq } from "drizzle-orm";
 import { POST } from "@/app/api/visitor/register/route";
-import { createFakeSupabase } from "../helpers/fake-supabase";
-
-const { dbMock } = vi.hoisted(() => ({ dbMock: vi.fn() }));
-
-vi.mock("@/lib/supabaseServer", () => ({ getSupabaseAdmin: dbMock }));
+import { db } from "@/lib/db";
+import {
+  invitations,
+  notifications,
+  profiles,
+  vehicles,
+  visitorProfiles,
+  visits,
+} from "@/lib/db/schema";
+import {
+  createInvitation,
+  createResidentWithRoom,
+  createVisitor,
+  resetDb,
+} from "../helpers/db";
 
 function post(body: unknown) {
   return new Request("http://localhost/api/visitor/register", {
@@ -14,19 +25,31 @@ function post(body: unknown) {
   });
 }
 
-function db(scripts: Parameters<typeof createFakeSupabase>[0] = {}) {
-  const fake = createFakeSupabase(scripts);
-  dbMock.mockReturnValue(fake);
-  return fake;
+/** The route fires the resident notification without awaiting it — poll briefly. */
+async function waitForNotification(userId: string, title: string, timeoutMs = 2000) {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const [row] = await db
+      .select()
+      .from(notifications)
+      .where(
+        and(eq(notifications.userId, userId), eq(notifications.title, title))
+      )
+      .limit(1);
+    if (row) return row;
+    if (Date.now() > deadline) {
+      throw new Error(`notification "${title}" for ${userId} not created in time`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
 }
 
-beforeEach(() => {
-  dbMock.mockReset();
+beforeEach(async () => {
+  await resetDb();
 });
 
 describe("POST /api/visitor/register", () => {
   it("rejects a request missing email or fullName with 400", async () => {
-    db();
     const res = await POST(post({ email: "", fullName: "" }));
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({
@@ -35,46 +58,71 @@ describe("POST /api/visitor/register", () => {
   });
 
   it("creates a new visitor and returns success", async () => {
-    const fake = db({
-      visitor_profiles: [{ data: null }, { data: { id: "vp1" } }],
-      profiles: [{ data: null }],
-    });
     const res = await POST(
-      post({ email: "jane@example.com", fullName: "Jane Doe" })
-    );
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({
-      success: true,
-      visitorProfileId: "vp1",
-      invitationId: undefined,
-    });
-    expect(fake.auth.admin.createUser).toHaveBeenCalledTimes(1);
-    expect(fake.callsFor("profiles", "upsert")).toHaveLength(1);
-  });
-
-  it("reuses an existing visitor profile instead of creating a new one", async () => {
-    const fake = db({
-      visitor_profiles: [
-        { data: { id: "vp-existing", user_id: "u9" } },
-        { data: { id: "vp-existing" } },
-      ],
-    });
-    const res = await POST(
-      post({ email: "jane@example.com", fullName: "Jane Doe" })
+      post({
+        email: "jane@example.com",
+        fullName: "Jane Doe",
+        phone: "0712345678",
+      })
     );
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.success).toBe(true);
-    expect(body.visitorProfileId).toBe("vp-existing");
-    expect(fake.auth.admin.createUser).not.toHaveBeenCalled();
-    expect(fake.callsFor("visitor_profiles", "update")).toHaveLength(1);
+    expect(body.invitationId).toBeUndefined();
+
+    const visitorRows = await db
+      .select()
+      .from(visitorProfiles)
+      .where(eq(visitorProfiles.email, "jane@example.com"));
+    expect(visitorRows).toHaveLength(1);
+    expect(visitorRows[0].id).toBe(body.visitorProfileId);
+    expect(visitorRows[0]).toMatchObject({
+      fullName: "Jane Doe",
+      phone: "0712345678",
+    });
+
+    const profileRows = await db
+      .select()
+      .from(profiles)
+      .where(eq(profiles.email, "jane@example.com"));
+    expect(profileRows).toHaveLength(1);
+    expect(profileRows[0].role).toBe("visitor");
+    expect(visitorRows[0].userId).toBe(profileRows[0].id);
+  });
+
+  it("reuses an existing visitor profile instead of creating a new one", async () => {
+    const { visitor } = await createVisitor();
+    const res = await POST(
+      post({
+        email: visitor.email,
+        fullName: "Jane Doe Updated",
+        idNumber: "12345678",
+      })
+    );
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.success).toBe(true);
+    expect(body.visitorProfileId).toBe(visitor.id);
+
+    const visitorRows = await db
+      .select()
+      .from(visitorProfiles)
+      .where(eq(visitorProfiles.email, visitor.email));
+    expect(visitorRows).toHaveLength(1);
+    expect(visitorRows[0]).toMatchObject({
+      fullName: "Jane Doe Updated",
+      idNumber: "12345678",
+    });
+
+    const profileRows = await db
+      .select()
+      .from(profiles)
+      .where(eq(profiles.email, visitor.email));
+    expect(profileRows).toHaveLength(1);
+    expect(profileRows[0].id).toBe(visitor.userId);
   });
 
   it("does not add a vehicle when the plate is N/A", async () => {
-    const fake = db({
-      visitor_profiles: [{ data: null }, { data: { id: "vp1" } }],
-      profiles: [{ data: null }],
-    });
     const res = await POST(
       post({
         email: "jane@example.com",
@@ -83,48 +131,87 @@ describe("POST /api/visitor/register", () => {
       })
     );
     expect(res.status).toBe(200);
-    expect(fake.callsFor("vehicles")).toHaveLength(0);
-  });
+    const body = await res.json();
+    const naVehicles = await db
+      .select()
+      .from(vehicles)
+      .where(eq(vehicles.visitorId, body.visitorProfileId));
+    expect(naVehicles).toHaveLength(0);
 
-  it("accepts the invitation and creates an authorized visit when invitationId is given", async () => {
-    const fake = db({
-      visitor_profiles: [{ data: null }, { data: { id: "vp1" } }],
-      profiles: [{ data: null }],
-      invitations: [
-        {
-          data: {
-            visit_code: "VF-ABCDE",
-            resident_id: "r1",
-            room: { id: "room1" },
-          },
-        },
-      ],
-    });
-    const res = await POST(
+    // A real plate does create a row, so the N/A assertion is not vacuous
+    const res2 = await POST(
       post({
         email: "jane@example.com",
         fullName: "Jane Doe",
-        invitationId: "inv1",
+        vehiclePlate: "KAA123X",
+      })
+    );
+    expect(res2.status).toBe(200);
+    const body2 = await res2.json();
+    const realVehicles = await db
+      .select()
+      .from(vehicles)
+      .where(eq(vehicles.visitorId, body2.visitorProfileId));
+    expect(realVehicles).toHaveLength(1);
+    expect(realVehicles[0].registrationNumber).toBe("KAA123X");
+  });
+
+  it("accepts the invitation and creates an authorized visit when invitationId is given", async () => {
+    const { user: resident, room } = await createResidentWithRoom();
+    const { visitor } = await createVisitor();
+    const inv = await createInvitation({
+      residentId: resident.id,
+      roomId: room.id,
+      visitorId: visitor.id,
+      visitorEmail: visitor.email,
+      status: "pending",
+    });
+
+    const res = await POST(
+      post({
+        email: visitor.email,
+        fullName: "Jane Doe",
+        invitationId: inv.id,
       })
     );
     expect(res.status).toBe(200);
-    expect((await res.json()).success).toBe(true);
+    const body = await res.json();
+    expect(body.success).toBe(true);
+    expect(body.invitationId).toBe(inv.id);
 
-    const visitInsert = fake.callsFor("visits", "insert")[0];
-    expect(visitInsert).toBeDefined();
-    expect(visitInsert.args[0]).toMatchObject({
-      invitation_id: "inv1",
-      visit_code: "VF-ABCDE",
-      visitor_id: "vp1",
-      resident_id: "r1",
-      room_id: "room1",
+    const [invitationRow] = await db
+      .select()
+      .from(invitations)
+      .where(eq(invitations.id, inv.id));
+    expect(invitationRow).toMatchObject({
+      status: "accepted",
+      visitorId: visitor.id,
+      visitorName: "Jane Doe",
+    });
+
+    const visitRows = await db
+      .select()
+      .from(visits)
+      .where(eq(visits.invitationId, inv.id));
+    expect(visitRows).toHaveLength(1);
+    expect(visitRows[0]).toMatchObject({
+      invitationId: inv.id,
+      visitCode: inv.visitCode,
+      visitorId: visitor.id,
+      residentId: resident.id,
+      roomId: room.id,
       status: "authorized",
     });
 
-    const invitationUpdate = fake.callsFor("invitations", "update")[0];
-    expect(invitationUpdate.args[0]).toMatchObject({ status: "accepted" });
-
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(fake.callsFor("notifications", "insert").length).toBeGreaterThan(0);
+    const notification = await waitForNotification(
+      resident.id,
+      "Invitation Accepted"
+    );
+    expect(notification).toMatchObject({
+      kind: "notification",
+      entityType: "invitation",
+      entityId: inv.id,
+      link: `/dashboard/resident/invitations/${inv.id}`,
+    });
   });
 });

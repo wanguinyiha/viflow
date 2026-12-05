@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { generateVisitCode } from "@/lib/api/invitations";
+import { generateVisitCode } from "@/lib/visit-code";
 
 describe("generateVisitCode", () => {
   it("starts with the VF- prefix", () => {

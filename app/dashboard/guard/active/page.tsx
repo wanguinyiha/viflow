@@ -6,7 +6,6 @@ import PageHeader from "@/components/ui/PageHeader";
 import EmptyState from "@/components/ui/EmptyState";
 import FilterBar from "@/components/ui/FilterBar";
 import { showToast } from "@/components/ui/Toast";
-import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/context/AuthContext";
 import type { Visit } from "@/lib/types";
 
@@ -27,13 +26,10 @@ export default function ActiveVisitorsPage() {
     if (authLoading || !profile) return;
 
     async function load() {
-      const { data } = await supabase
-        .from("visits")
-        .select("*, visitor:visitor_profiles(full_name, photo_url, email), resident:profiles!visits_resident_id_fkey(full_name), room:rooms(room_number, block)")
-        .eq("status", "checked_in")
-        .order("checked_in_at", { ascending: false });
+      const res = await fetch("/api/guard/data?type=active");
+      const json = await res.json();
 
-      setVisits((data ?? []) as Visit[]);
+      setVisits((json.data ?? []) as Visit[]);
       setLoading(false);
     }
     load();
@@ -42,43 +38,15 @@ export default function ActiveVisitorsPage() {
   async function handleCheckOut(visitId: string) {
     if (!profile) return;
 
-    // Get visit data for notification before updating
-    const visit = visits.find((v) => v.id === visitId);
-
-    await supabase.from("visits").update({
-      status: "checked_out",
-      checked_out_at: new Date().toISOString(),
-    }).eq("id", visitId);
-
-    await supabase.from("visit_logs").insert({
-      visit_id: visitId,
-      action: "checked_out",
-      performed_by: profile.id,
+    const res = await fetch("/api/guard/crud", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "check_out_visit", visitId }),
     });
-
-    await supabase.from("audit_logs").insert({
-      user_id: profile.id,
-      action: "visit_checked_out",
-      entity_type: "visit",
-      entity_id: visitId,
-    });
-
-    // Notify resident
-    if (visit?.resident_id) {
-      await fetch("/api/notifications", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          userId: visit.resident_id,
-          title: "Visitor Checked Out",
-          message: `${visit.visitor?.full_name ?? "A visitor"} has checked out.`,
-          type: "visit_checked_out",
-          kind: "notification",
-          entityType: "visit",
-          entityId: visitId,
-          link: "/dashboard/resident/history",
-        }),
-      });
+    if (!res.ok) {
+      const json = await res.json().catch(() => ({ error: "Unknown error" }));
+      showToast(json.error ?? "Failed to check out visitor.", "error");
+      return;
     }
 
     setVisits((prev) => prev.filter((v) => v.id !== visitId));

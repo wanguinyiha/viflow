@@ -6,7 +6,6 @@ import PageHeader from "@/components/ui/PageHeader";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { showToast } from "@/components/ui/Toast";
 import { useAuth } from "@/lib/context/AuthContext";
-import { supabase } from "@/lib/supabaseClient";
 import Image from "next/image";
 
 interface VisitResult {
@@ -44,56 +43,9 @@ export default function VerifyVisitorPage() {
 
     const trimmedCode = code.trim().toUpperCase();
 
-    // First try: search visits table
-    let { data } = await supabase
-      .from("visits")
-      .select("*, visitor:visitor_profiles(id, full_name, photo_url, id_verified, email), resident:profiles!visits_resident_id_fkey(full_name), room:rooms(room_number, block), invitation:invitations(visit_start, status, visitor_email, reason, vehicle_registration)")
-      .eq("visit_code", trimmedCode)
-      .single();
-
-    // Fallback: search invitations table if visit not found
-    if (!data) {
-      const { data: invitation } = await supabase
-        .from("invitations")
-        .select("*, room:rooms(room_number, block), visitor:visitor_profiles(id, full_name, photo_url, id_verified, email), resident:profiles!invitations_resident_id_fkey(full_name)")
-        .eq("visit_code", trimmedCode)
-        .single();
-
-      if (invitation) {
-        // If visitor_id is null on invitation, try to find visitor profile by email
-        let visitorData = invitation.visitor ?? null;
-        if (!visitorData && invitation.visitor_email) {
-          const { data: vpByEmail } = await supabase
-            .from("visitor_profiles")
-            .select("id, full_name, photo_url, id_verified, email")
-            .eq("email", invitation.visitor_email)
-            .single();
-          visitorData = vpByEmail ?? null;
-        }
-
-        const mappedStatus = invitation.status === "accepted" || invitation.status === "pending" ? "authorized" : invitation.status;
-        data = {
-          id: invitation.id,
-          visit_code: invitation.visit_code,
-          status: mappedStatus,
-          checked_in_at: null,
-          resident_id: invitation.resident_id,
-          is_invitation_fallback: true,
-          invitation_id: invitation.id,
-          room_id: invitation.room_id,
-          visitor: visitorData,
-          resident: invitation.resident ?? null,
-          room: invitation.room ?? null,
-          invitation: {
-            visit_start: invitation.visit_start,
-            status: invitation.status,
-            visitor_email: invitation.visitor_email,
-            reason: invitation.reason,
-            vehicle_registration: invitation.vehicle_registration,
-          },
-        } as typeof data;
-      }
-    }
+    const res = await fetch(`/api/guard/data?type=search&code=${encodeURIComponent(trimmedCode)}`);
+    const json = await res.json();
+    const data = (json.data ?? null) as VisitResult | null;
 
     if (!data) {
       setNotFound(true);
@@ -101,21 +53,7 @@ export default function VerifyVisitorPage() {
       return;
     }
 
-    // Fetch vehicle info
-    let enrichedData = { ...data } as VisitResult;
-    if (data.visitor?.id && data.invitation?.vehicle_registration) {
-      const { data: vehicle } = await supabase
-        .from("vehicles")
-        .select("registration_number, make, model, color")
-        .eq("visitor_id", data.visitor.id)
-        .eq("registration_number", data.invitation.vehicle_registration)
-        .single();
-      if (vehicle) {
-        enrichedData = { ...enrichedData, vehicle };
-      }
-    }
-
-    setResult(enrichedData);
+    setResult(data);
     setLoading(false);
   }
 
@@ -123,7 +61,6 @@ export default function VerifyVisitorPage() {
     if (!result || !profile) return;
 
     const isInvitationFallback = !!result.is_invitation_fallback;
-    const now = new Date().toISOString();
 
     if (action === "approve") {
       if (isInvitationFallback) {
@@ -132,29 +69,23 @@ export default function VerifyVisitorPage() {
           setLoading(false);
           return;
         }
-        const { data: visit, error: visitErr } = await supabase.from("visits").insert({
-          invitation_id: result.invitation_id,
-          visit_code: result.visit_code,
-          visitor_id: result.visitor.id,
-          resident_id: result.resident_id,
-          room_id: result.room_id,
-          status: "checked_in",
-          checked_in_at: now,
-        }).select("id").single();
 
-        if (visitErr) {
-          console.error("Visit create error:", visitErr);
-          showToast("Failed to create visit: " + visitErr.message, "error");
+        const res = await fetch("/api/guard/crud", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "check_in_from_invitation",
+            invitationId: result.id,
+            visitorId: result.visitor.id,
+          }),
+        });
+
+        if (!res.ok) {
+          const json = await res.json().catch(() => ({ error: "Unknown error" }));
+          console.error("Visit create error:", json);
+          showToast("Failed to create visit: " + (json.error ?? "Unknown error"), "error");
           setLoading(false);
           return;
-        }
-
-          if (visit) {
-            await supabase.from("visit_logs").insert({ visit_id: visit.id, action: "checked_in", performed_by: profile.id });
-            await supabase.from("audit_logs").insert({ user_id: profile.id, action: "visit_checked_in", entity_type: "visit", entity_id: visit.id, details: { visit_code: result.visit_code, visitor_name: result.visitor?.full_name } });
-          if (result.resident_id) {
-            await fetch("/api/notifications", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId: result.resident_id, title: "Visitor Checked In", message: `${result.visitor?.full_name ?? "A visitor"} has been checked in at your room.`, type: "visit_approved", kind: "notification", entityType: "visit", entityId: visit.id, link: "/dashboard/resident/active" }) });
-          }
         }
 
         // Mark visitor ID as verified if checkbox was checked
@@ -169,12 +100,11 @@ export default function VerifyVisitorPage() {
           });
         }
       } else {
-        await supabase.from("visits").update({ status: "checked_in", checked_in_at: now }).eq("id", result.id);
-        await supabase.from("visit_logs").insert({ visit_id: result.id, action: "checked_in", performed_by: profile.id });
-        await supabase.from("audit_logs").insert({ user_id: profile.id, action: "visit_checked_in", entity_type: "visit", entity_id: result.id, details: { visit_code: result.visit_code, visitor_name: result.visitor?.full_name } });
-        if (result.resident_id) {
-          await fetch("/api/notifications", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId: result.resident_id, title: "Visitor Checked In", message: `${result.visitor?.full_name ?? "A visitor"} has been checked in at your room.`, type: "visit_approved", kind: "notification", entityType: "visit", entityId: result.id, link: "/dashboard/resident/active" }) });
-        }
+        await fetch("/api/guard/crud", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "check_in_visit", visitId: result.id }),
+        });
 
         // Mark visitor ID as verified if checkbox was checked
         if (idVerified && result.visitor?.id) {
@@ -190,27 +120,25 @@ export default function VerifyVisitorPage() {
       }
     } else if (action === "check_out") {
       if (!isInvitationFallback) {
-        await supabase.from("visits").update({ status: "checked_out", checked_out_at: now }).eq("id", result.id);
-        await supabase.from("visit_logs").insert({ visit_id: result.id, action: "checked_out", performed_by: profile.id });
-        await supabase.from("audit_logs").insert({ user_id: profile.id, action: "visit_checked_out", entity_type: "visit", entity_id: result.id, details: { visit_code: result.visit_code, visitor_name: result.visitor?.full_name } });
-        if (result.resident_id) {
-          await fetch("/api/notifications", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId: result.resident_id, title: "Visitor Checked Out", message: `${result.visitor?.full_name ?? "A visitor"} has checked out.`, type: "visit_checked_out", kind: "notification", entityType: "visit", entityId: result.id, link: "/dashboard/resident/history" }) });
-        }
+        await fetch("/api/guard/crud", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "check_out_visit", visitId: result.id }),
+        });
       }
     } else if (action === "deny") {
       if (isInvitationFallback) {
-        await supabase.from("invitations").update({ status: "declined", updated_at: now }).eq("id", result.id);
-        await supabase.from("audit_logs").insert({ user_id: profile.id, action: "invitation_declined", entity_type: "invitation", entity_id: result.id, details: { visit_code: result.visit_code, visitor_name: result.visitor?.full_name } });
-        if (result.resident_id) {
-          await fetch("/api/notifications", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId: result.resident_id, title: "Visitor Denied", message: `${result.visitor?.full_name ?? "A visitor"} was denied entry.`, type: "visit_denied", kind: "alert", entityType: "invitation", entityId: result.id, link: "/dashboard/resident/active" }) });
-        }
+        await fetch("/api/guard/crud", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "decline_invitation", invitationId: result.id }),
+        });
       } else {
-        await supabase.from("visits").update({ status: "denied" }).eq("id", result.id);
-        await supabase.from("visit_logs").insert({ visit_id: result.id, action: "denied", performed_by: profile.id });
-        await supabase.from("audit_logs").insert({ user_id: profile.id, action: "visit_denied", entity_type: "visit", entity_id: result.id, details: { visit_code: result.visit_code, visitor_name: result.visitor?.full_name } });
-        if (result.resident_id) {
-          await fetch("/api/notifications", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId: result.resident_id, title: "Visitor Denied", message: `${result.visitor?.full_name ?? "A visitor"} was denied entry.`, type: "visit_denied", kind: "alert", entityType: "visit", entityId: result.id, link: "/dashboard/resident/active" }) });
-        }
+        await fetch("/api/guard/crud", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "deny_visit", visitId: result.id }),
+        });
       }
     }
 

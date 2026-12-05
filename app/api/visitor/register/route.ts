@@ -1,111 +1,138 @@
 import { NextResponse } from "next/server";
-import { getSupabaseAdmin } from "@/lib/supabaseServer";
+import bcrypt from "bcryptjs";
+import crypto from "node:crypto";
+import { and, eq, sql } from "drizzle-orm";
+import { z } from "zod";
+import { db } from "@/lib/db";
+import {
+  invitations,
+  profiles,
+  vehicles,
+  visitorProfiles,
+  visits,
+} from "@/lib/db/schema";
 import { invitationAccepted } from "@/lib/notifications";
+import { pgErrorCode } from "@/lib/api-response";
+import { checkInvitationTransition } from "@/lib/state-machine";
 
 export const dynamic = "force-dynamic";
 
+const registerSchema = z.object({
+  email: z.email().max(254),
+  fullName: z.string().trim().min(2).max(120),
+  phone: z.string().trim().max(40).optional().nullable(),
+  idNumber: z.string().trim().max(60).optional().nullable(),
+  vehiclePlate: z.string().trim().max(20).optional().nullable(),
+  invitationId: z.uuid().optional().nullable(),
+});
+
 function generateRandomPassword() {
   const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*";
+  const bytes = crypto.randomBytes(12);
   let password = "";
   for (let i = 0; i < 12; i++) {
-    password += chars.charAt(Math.floor(Math.random() * chars.length));
+    password += chars.charAt(bytes[i] % chars.length);
   }
   return password;
 }
 
 export async function POST(request: Request) {
-  const supabaseAdmin = getSupabaseAdmin();
+  let invitationId: string | null | undefined;
   try {
-    const body = await request.json();
-    const { email, fullName, phone, idNumber, vehiclePlate, invitationId } = body;
-
-    if (!email || !fullName) {
-      return NextResponse.json({ error: "Email and full name are required" }, { status: 400 });
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
     }
 
-    // Check if visitor already has a profile by email
-    const { data: existingVisitor } = await supabaseAdmin
-      .from("visitor_profiles")
-      .select("id, user_id")
-      .eq("email", email)
-      .single();
+    const parsed = registerSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Email and full name are required" },
+        { status: 400 }
+      );
+    }
 
-    let userId = existingVisitor?.user_id;
+    const { email, fullName, phone, idNumber, vehiclePlate, invitationId: invId } =
+      parsed.data;
+    invitationId = invId;
+
+    // Validate the invitation up front: only a pending one may be accepted,
+    // and a broken link must fail before any account is created.
+    let linkedInvitation: typeof invitations.$inferSelect | undefined;
+    if (invitationId) {
+      const [row] = await db
+        .select()
+        .from(invitations)
+        .where(eq(invitations.id, invitationId))
+        .limit(1);
+      if (!row) {
+        return NextResponse.json({ error: "Invitation not found" }, { status: 404 });
+      }
+      const violation = checkInvitationTransition(row.status, "accepted");
+      if (violation) {
+        return NextResponse.json({ error: violation }, { status: 409 });
+      }
+      linkedInvitation = row;
+    }
+
+    // Idempotent: reuse an existing visitor profile for this email
+    const [existingVisitor] = await db
+      .select({ id: visitorProfiles.id, userId: visitorProfiles.userId })
+      .from(visitorProfiles)
+      .where(eq(visitorProfiles.email, email))
+      .limit(1);
+
+    let userId = existingVisitor?.userId;
     let visitorProfileId = existingVisitor?.id;
 
     if (!existingVisitor) {
-      // Check if a profile already exists for this email
-      const { data: existingProfile } = await supabaseAdmin
-        .from("profiles")
-        .select("id")
-        .eq("email", email)
-        .single();
+      const [existingProfile] = await db
+        .select({ id: profiles.id })
+        .from(profiles)
+        .where(sql`lower(${profiles.email}) = lower(${email})`)
+        .limit(1);
 
       if (existingProfile) {
         userId = existingProfile.id;
+      } else {
+        // Create the account (random password — visitor can reset via email)
+        const passwordHash = await bcrypt.hash(generateRandomPassword(), 10);
+        const [created] = await db
+          .insert(profiles)
+          .values({
+            fullName,
+            email,
+            phone: phone || null,
+            role: "visitor",
+            passwordHash,
+          })
+          .returning({ id: profiles.id });
+        userId = created.id;
       }
 
-      if (!existingProfile) {
-        // Create auth user with service role (no confirmation email sent)
-        const tempPassword = generateRandomPassword();
-        const { data: userData, error: authError } = await supabaseAdmin.auth.admin.createUser({
-          email,
-          password: tempPassword,
-          email_confirm: true,
-          user_metadata: { full_name: fullName, role: "visitor" },
-        });
-
-        if (authError) {
-          console.error("Auth user creation error:", authError);
-          return NextResponse.json({ error: authError.message }, { status: 400 });
-        }
-
-        userId = userData.user.id;
-
-        // Create profile
-        const { error: profileError } = await supabaseAdmin.from("profiles").upsert({
-          id: userId,
-          full_name: fullName,
+      const [newVisitorProfile] = await db
+        .insert(visitorProfiles)
+        .values({
+          userId: userId!,
+          fullName,
           email,
           phone: phone || null,
-          role: "visitor",
-        }, { onConflict: "id" });
-
-        if (profileError) {
-          console.error("Profile creation error:", profileError);
-          return NextResponse.json({ error: "Failed to create profile: " + profileError.message }, { status: 400 });
-        }
-      }
-
-      // Create visitor profile
-      const { data: newVisitorProfile, error: visitorProfileError } = await supabaseAdmin
-        .from("visitor_profiles")
-        .insert({
-          user_id: userId,
-          full_name: fullName,
-          email,
-          phone: phone || null,
-          id_number: idNumber || null,
+          idNumber: idNumber || null,
         })
-        .select("id")
-        .single();
-
-      if (visitorProfileError) {
-        console.error("Visitor profile creation error:", visitorProfileError);
-        return NextResponse.json({ error: "Failed to create visitor profile: " + visitorProfileError.message }, { status: 400 });
-      }
+        .returning({ id: visitorProfiles.id });
 
       visitorProfileId = newVisitorProfile.id;
     } else {
-      // Update existing visitor profile with new info
-      await supabaseAdmin
-        .from("visitor_profiles")
-        .update({
-          full_name: fullName,
+      await db
+        .update(visitorProfiles)
+        .set({
+          fullName,
           phone: phone || null,
-          id_number: idNumber || null,
+          idNumber: idNumber || null,
         })
-        .eq("id", existingVisitor.id);
+        .where(eq(visitorProfiles.id, existingVisitor.id));
     }
 
     if (!visitorProfileId) {
@@ -113,70 +140,71 @@ export async function POST(request: Request) {
     }
 
     // Add vehicle if provided and not N/A
-    if (vehiclePlate && vehiclePlate.toUpperCase() !== "N/A" && visitorProfileId) {
-      const { data: existingVehicle } = await supabaseAdmin
-        .from("vehicles")
-        .select("id")
-        .eq("visitor_id", visitorProfileId)
-        .eq("registration_number", vehiclePlate)
-        .single();
+    if (vehiclePlate && vehiclePlate.toUpperCase() !== "N/A") {
+      const [existingVehicle] = await db
+        .select({ id: vehicles.id })
+        .from(vehicles)
+        .where(
+          and(
+            eq(vehicles.visitorId, visitorProfileId),
+            eq(vehicles.registrationNumber, vehiclePlate)
+          )
+        )
+        .limit(1);
 
       if (!existingVehicle) {
-        const { error: vehicleError } = await supabaseAdmin.from("vehicles").insert({
-          visitor_id: visitorProfileId,
-          registration_number: vehiclePlate,
-        });
-        if (vehicleError) console.error("Vehicle error:", vehicleError);
-      }
-    }
-
-    // Update invitation if exists
-    if (invitationId) {
-      const { data: invitation } = await supabaseAdmin
-        .from("invitations")
-        .select("*, room:rooms(id)")
-        .eq("id", invitationId)
-        .single();
-
-      if (invitation) {
-        // Update invitation with visitor info
-        await supabaseAdmin
-          .from("invitations")
-          .update({
-            visitor_id: visitorProfileId,
-            visitor_name: fullName,
-            status: "accepted",
-          })
-          .eq("id", invitationId);
-
-        // Create visit record
-        const room = invitation.room as { id: string } | null;
-        if (room) {
-          const { error: visitError } = await supabaseAdmin.from("visits").insert({
-            invitation_id: invitationId,
-            visit_code: invitation.visit_code,
-            visitor_id: visitorProfileId,
-            resident_id: invitation.resident_id,
-            room_id: room.id,
-            status: "authorized",
+        try {
+          await db.insert(vehicles).values({
+            visitorId: visitorProfileId,
+            registrationNumber: vehiclePlate,
           });
-          if (visitError) {
-            console.error("Visit create error:", visitError);
-            return NextResponse.json({ error: "Failed to create visit record: " + visitError.message }, { status: 400 });
-          }
-
-          // Notify resident that visitor accepted their invitation
-          invitationAccepted({
-            residentId: invitation.resident_id,
-            visitorName: fullName,
-            invitationId,
-          });
+        } catch (err) {
+          console.error("Vehicle error:", err);
         }
       }
     }
 
+    // Link the invitation + create the authorized visit in one transaction
+    if (invitationId && linkedInvitation) {
+      const linkedInvitationId: string = invitationId;
+      const invitation = linkedInvitation;
+
+      await db.transaction(async (tx) => {
+        await tx
+          .update(invitations)
+          .set({
+            visitorId: visitorProfileId,
+            visitorName: fullName,
+            status: "accepted",
+            updatedAt: new Date(),
+          })
+          .where(eq(invitations.id, linkedInvitationId));
+
+        await tx.insert(visits).values({
+          invitationId: linkedInvitationId,
+          visitCode: invitation.visitCode,
+          visitorId: visitorProfileId!,
+          residentId: invitation.residentId,
+          roomId: invitation.roomId,
+          hostelId: invitation.hostelId,
+          status: "authorized",
+        });
+      });
+
+      // Notify resident that visitor accepted their invitation
+      invitationAccepted({
+        residentId: invitation.residentId,
+        visitorName: fullName,
+        invitationId: linkedInvitationId,
+      });
+    }
+
     return NextResponse.json({ success: true, visitorProfileId, invitationId });
   } catch (error) {
+    // Unique violation: another request created the same visit row
+    if (pgErrorCode(error) === "23505") {
+      return NextResponse.json({ success: true, invitationId });
+    }
     console.error("Visitor registration error:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }

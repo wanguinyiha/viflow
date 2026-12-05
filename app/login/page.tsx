@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import AuthShell from "@/components/AuthShell";
 import { signIn } from "@/lib/auth";
-import { supabase } from "@/lib/supabaseClient";
 
 export default function Login() {
   const router = useRouter();
@@ -20,29 +19,25 @@ export default function Login() {
     const email = formData.get("email") as string;
     const password = formData.get("password") as string;
 
-    const { data, error: signInError } = await signIn(email, password);
+    const result = await signIn(email, password);
 
-    if (signInError) {
-      setError(signInError.message);
+    if (result?.error) {
+      setError("Invalid email or password.");
       setLoading(false);
       return;
     }
 
-    const userId = data.user?.id;
-    if (!userId) {
+    // Fetch the role fresh so we land on the right dashboard
+    try {
+      const res = await fetch("/api/me", { cache: "no-store" });
+      const profile = res.ok ? await res.json() : null;
+      const role = (profile?.role as string) ?? "visitor";
+      router.push(`/dashboard/${role}`);
+      router.refresh();
+    } catch {
       setError("Login failed. Please try again.");
       setLoading(false);
-      return;
     }
-
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", userId)
-      .single();
-
-    const role = (profile?.role as string) ?? "visitor";
-    router.push(`/dashboard/${role}`);
   }
 
   return (

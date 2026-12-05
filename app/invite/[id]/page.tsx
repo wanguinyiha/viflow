@@ -27,20 +27,24 @@ export default function InvitePage() {
 
   useEffect(() => {
     async function load() {
-      const { supabase } = await import("@/lib/supabaseClient");
-      const { data } = await supabase
-        .from("invitations")
-        .select("*, resident:profiles!invitations_resident_id_fkey(full_name), room:rooms(room_number, block), visitor:visitor_profiles(full_name, email)")
-        .eq("id", params.id)
-        .single();
+      const res = await fetch(
+        `/api/public/invitation?id=${encodeURIComponent(String(params.id))}`
+      );
 
-      if (!data) {
+      if (!res.ok) {
         setError("Invalid invitation. This link may be incorrect or expired.");
         setLoading(false);
         return;
       }
 
-      setInvitation(data as InvitationData);
+      const json = await res.json();
+      if (!json.data) {
+        setError("Invalid invitation. This link may be incorrect or expired.");
+        setLoading(false);
+        return;
+      }
+
+      setInvitation(json.data as InvitationData);
       setLoading(false);
     }
     load();

@@ -6,9 +6,6 @@ import DashboardShell from "@/components/DashboardShell";
 import PageHeader from "@/components/ui/PageHeader";
 import FormField, { Input, Textarea } from "@/components/ui/FormField";
 import { useAuth } from "@/lib/context/AuthContext";
-import { createInvitation, getActiveVisitCount } from "@/lib/api/invitations";
-import { getFavouriteVisitors } from "@/lib/api/favourites";
-import { supabase } from "@/lib/supabaseClient";
 import type { FavouriteVisitor } from "@/lib/types";
 
 function CreateInvitationContent() {
@@ -35,40 +32,31 @@ function CreateInvitationContent() {
       if (!profile) return;
 
       // Get resident's room from resident_profiles
-      const { data: residentProfile } = await supabase
-        .from("resident_profiles")
-        .select("room_id")
-        .eq("user_id", profile.id)
-        .single();
+      const roomRes = await fetch("/api/resident/data?type=room");
+      const roomJson = await roomRes.json();
 
-      if (residentProfile) {
-        setResidentRoomId(residentProfile.room_id);
+      if (roomJson.room_id) {
+        setResidentRoomId(roomJson.room_id);
       }
 
       // Check active visit count
-      const count = await getActiveVisitCount(profile.id);
-      setActiveVisits(count);
+      const activeRes = await fetch("/api/resident/data?type=active");
+      const activeJson = await activeRes.json();
+      setActiveVisits((activeJson.data ?? []).length);
 
       // Load favourites
-      const { data: favs } = await getFavouriteVisitors(profile.id);
+      const favRes = await fetch("/api/resident/data?type=favourites");
+      const favJson = await favRes.json();
+      const favs = (favJson.data ?? []) as FavouriteVisitor[];
       setFavourites(favs);
 
       // If prefilling from favourite, load visitor info
       if (prefillVisitorId) {
-        const { data: visitor } = await supabase
-          .from("visitor_profiles")
-          .select("email, full_name")
-          .eq("id", prefillVisitorId)
-          .single();
-
-        if (visitor) {
-          setEmail(visitor.email);
-          setVisitorName(visitor.full_name);
-        }
-
         // Check if this visitor is a favourite and select it
         const matchedFav = favs.find((f) => f.visitor_id === prefillVisitorId);
         if (matchedFav) {
+          setEmail(matchedFav.visitor?.email || matchedFav.visitor_email || "");
+          setVisitorName(matchedFav.visitor?.full_name || matchedFav.visitor_name || "");
           setSelectedFavId(matchedFav.id);
         }
       }
@@ -115,27 +103,35 @@ function CreateInvitationContent() {
     // Check if visitor already exists
     let visitorId = prefillVisitorId ?? undefined;
     if (!visitorId && email) {
-      const { data: existingVisitor } = await supabase
-        .from("visitor_profiles")
-        .select("id")
-        .eq("email", email)
-        .single();
-      visitorId = existingVisitor?.id;
+      const searchRes = await fetch(
+        `/api/resident/data?type=search_visitors&q=${encodeURIComponent(email)}`
+      );
+      const searchJson = await searchRes.json();
+      const match = (searchJson.data ?? []).find(
+        (v: { id: string; email: string }) => v.email === email
+      );
+      visitorId = match?.id;
     }
 
-    const { data: invitation, error: insertError } = await createInvitation({
-      resident_id: profile.id,
-      visitor_email: email,
-      visitor_name: visitorName || undefined,
-      visitor_id: visitorId || undefined,
-      room_id: residentRoomId,
-      visit_start: arrivalDate,
-      reason: reason || undefined,
-      vehicle_registration: vehiclePlate || undefined,
+    const res = await fetch("/api/resident/crud", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "create_invitation",
+        visitorEmail: email,
+        visitorName: visitorName || undefined,
+        visitorId: visitorId || undefined,
+        roomId: residentRoomId,
+        visitStart: arrivalDate,
+        reason: reason || undefined,
+        vehicleRegistration: vehiclePlate || undefined,
+      }),
     });
+    const json = await res.json();
+    const invitation = res.ok ? json.invitation : null;
 
-    if (insertError) {
-      setError(insertError.message);
+    if (!res.ok) {
+      setError(json.error ?? "Failed to create invitation.");
       setSending(false);
       return;
     }

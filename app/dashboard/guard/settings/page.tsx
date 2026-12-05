@@ -2,7 +2,6 @@
 
 import DashboardShell from "@/components/DashboardShell";
 import PageHeader from "@/components/ui/PageHeader";
-import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/context/AuthContext";
 import {useRouter} from "next/navigation";
 
@@ -30,7 +29,11 @@ export default function GuardSettingsPage() {
             <button
               onClick={async () => {
                 if (profile?.email) {
-                  await supabase.auth.resetPasswordForEmail(profile.email, { redirectTo: `${window.location.origin}/reset-password` });
+                  await fetch("/api/auth/forgot-password", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ email: profile.email }),
+                  });
                 }
               }}
               className="focus-ring mt-4 rounded-card border border-ink/20 px-4 py-2 text-sm text-ink hover:border-ink/40"
@@ -45,7 +48,8 @@ export default function GuardSettingsPage() {
           <div className="mt-4 rounded-card border border-ink/15 bg-parchment-dim p-5">
             <button
               onClick={async () => {
-                await supabase.auth.signOut();
+                const { signOut } = await import("@/lib/auth");
+                await signOut();
                 router.push("/login");
               }}
               className="focus-ring rounded-card border border-red-300 px-4 py-2 text-sm text-red-700 hover:bg-red-50"

@@ -1,59 +1,63 @@
 import { NextResponse } from "next/server";
+import { eq } from "drizzle-orm";
 import { sendInvitationEmail } from "@/lib/email";
-import { getSupabaseAdmin } from "@/lib/supabaseServer";
 import { requireUser } from "@/lib/api-auth";
+import { db } from "@/lib/db";
+import { invitations, profiles, rooms } from "@/lib/db/schema";
 
 export async function POST(request: Request) {
   const auth = await requireUser(["resident", "admin"]);
   if (!auth.ok) return auth.response;
 
-  const supabaseAdmin = getSupabaseAdmin();
   try {
     const body = await request.json();
-    const { invitationId } = body;
+    const { invitationId } = body as { invitationId?: string };
 
     if (!invitationId) {
       return NextResponse.json({ error: "Missing invitationId" }, { status: 400 });
     }
 
-    // Fetch invitation with all related data
-    const { data: invitation, error: fetchError } = await supabaseAdmin
-      .from("invitations")
-      .select(`
-        *,
-        resident:profiles!invitations_resident_id_fkey(full_name, email),
-        room:rooms(room_number, block),
-        visitor:visitor_profiles(full_name, email)
-      `)
-      .eq("id", invitationId)
-      .single();
+    const [invitation] = await db
+      .select()
+      .from(invitations)
+      .where(eq(invitations.id, invitationId))
+      .limit(1);
 
-    if (fetchError || !invitation) {
+    if (!invitation) {
       return NextResponse.json({ error: "Invitation not found" }, { status: 404 });
     }
 
-    if (auth.role !== "admin" && invitation.resident_id !== auth.userId) {
+    if (auth.role !== "admin" && invitation.residentId !== auth.userId) {
       return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 });
     }
 
-    const resident = invitation.resident as { full_name: string } | null;
-    const room = invitation.room as { room_number: string; block: string } | null;
+    const [resident, room] = await Promise.all([
+      db
+        .select({ fullName: profiles.fullName })
+        .from(profiles)
+        .where(eq(profiles.id, invitation.residentId))
+        .limit(1)
+        .then((r) => r[0]),
+      db
+        .select({ roomNumber: rooms.roomNumber, block: rooms.block })
+        .from(rooms)
+        .where(eq(rooms.id, invitation.roomId))
+        .limit(1)
+        .then((r) => r[0]),
+    ]);
 
     if (!resident || !room) {
       return NextResponse.json({ error: "Incomplete invitation data" }, { status: 400 });
     }
 
-    const visitorEmail = invitation.visitor_email;
-    const visitorName = invitation.visitor_name || "Visitor";
-
     const { error } = await sendInvitationEmail({
-      visitorEmail,
-      visitorName,
-      residentName: resident.full_name,
-      roomNumber: room.room_number,
+      visitorEmail: invitation.visitorEmail,
+      visitorName: invitation.visitorName || "Visitor",
+      residentName: resident.fullName,
+      roomNumber: room.roomNumber,
       block: room.block,
-      visitStart: invitation.visit_start,
-      visitEnd: invitation.visit_end,
+      visitStart: invitation.visitStart.toISOString(),
+      visitEnd: invitation.visitEnd ? invitation.visitEnd.toISOString() : "",
       invitationId: invitation.id,
     });
 

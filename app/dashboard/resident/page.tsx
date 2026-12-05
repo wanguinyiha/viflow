@@ -5,7 +5,6 @@ import Link from "next/link";
 import DashboardShell from "@/components/DashboardShell";
 import StatCard from "@/components/ui/StatCard";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/context/AuthContext";
 
 interface RecentVisit {
@@ -38,32 +37,20 @@ export default function ResidentDashboard() {
     async function load() {
       if (!profile) return;
 
-      // Fetch room assignment from resident_profiles
-      const { data: residentProfile } = await supabase
-        .from("resident_profiles")
-        .select("room:rooms(room_number, block, floor)")
-        .eq("user_id", profile.id)
-        .single();
+      // Fetch room assignment, stats and recent visits
+      const res = await fetch("/api/resident/data?type=stats");
+      const json = await res.json();
 
-      if (residentProfile) {
-        setRoomAssignment(residentProfile as RoomAssignment);
-      }
-
-      const [active, pending, total, recent] = await Promise.all([
-        supabase.from("visits").select("*", { count: "exact", head: true }).eq("resident_id", profile.id).in("status", ["checked_in"]),
-        supabase.from("invitations").select("*", { count: "exact", head: true }).eq("resident_id", profile.id).eq("status", "pending"),
-        supabase.from("visits").select("*", { count: "exact", head: true }).eq("resident_id", profile.id),
-        supabase.from("visits").select("*, visitor:visitor_profiles(full_name), room:rooms(room_number, block)").eq("resident_id", profile.id).order("created_at", { ascending: false }).limit(5),
-      ]);
+      setRoomAssignment(json.room ? { room: json.room } : null);
 
       setStats({
-        activeVisitors: active.count ?? 0,
+        activeVisitors: json.stats.active,
         maxActiveVisitors: 4,
-        pendingInvitations: pending.count ?? 0,
-        totalVisits: total.count ?? 0,
+        pendingInvitations: json.stats.pending,
+        totalVisits: json.stats.total,
       });
 
-      setRecentVisits((recent.data ?? []) as RecentVisit[]);
+      setRecentVisits((json.recent_visits ?? []) as RecentVisit[]);
       setLoading(false);
     }
     load();

@@ -1,4 +1,9 @@
-export type UserRole = "visitor" | "resident" | "guard" | "admin";
+export type UserRole =
+  | "super_admin"
+  | "admin"
+  | "resident"
+  | "guard"
+  | "visitor";
 
 export type InvitationStatus = "pending" | "accepted" | "declined" | "expired" | "cancelled";
 

@@ -3,7 +3,6 @@
 import { useState, useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/context/AuthContext";
 
 type NavItem = { label: string; href: string };
@@ -156,22 +155,21 @@ export default function DashboardShell({
     const userId = authUser.id;
 
     async function fetchCount() {
-      const { count } = await supabase
-        .from("notifications")
-        .select("*", { count: "exact", head: true })
-        .eq("user_id", userId)
-        .eq("read", false);
-      setUnreadCount(count ?? 0);
+      const res = await fetch(
+        `/api/notifications?userId=${encodeURIComponent(userId)}&limit=15`
+      );
+      if (!res.ok) return;
+      const json = await res.json();
+      setUnreadCount(json.unread_count ?? 0);
     }
 
     async function fetchNotifications() {
-      const { data } = await supabase
-        .from("notifications")
-        .select("id, title, message, kind, read, link, created_at")
-        .eq("user_id", userId)
-        .order("created_at", { ascending: false })
-        .limit(15);
-      setNotifications(data ?? []);
+      const res = await fetch(
+        `/api/notifications?userId=${encodeURIComponent(userId)}&limit=15`
+      );
+      if (!res.ok) return;
+      const json = await res.json();
+      setNotifications(json.data ?? []);
     }
 
     fetchCount();
@@ -188,35 +186,34 @@ export default function DashboardShell({
   useEffect(() => {
     if (!panelOpen || !authUser?.id) return;
     async function load() {
-      const { data } = await supabase
-        .from("notifications")
-        .select("id, title, message, kind, read, link, created_at")
-        .eq("user_id", authUser!.id)
-        .order("created_at", { ascending: false })
-        .limit(15);
-      setNotifications(data ?? []);
+      const res = await fetch(
+        `/api/notifications?userId=${encodeURIComponent(authUser!.id)}&limit=15`
+      );
+      if (!res.ok) return;
+      const json = await res.json();
+      setNotifications(json.data ?? []);
     }
     load();
   }, [panelOpen, authUser]);
 
   async function markRead(id: string) {
     if (!authUser?.id) return;
-    await supabase
-      .from("notifications")
-      .update({ read: true })
-      .eq("id", id)
-      .eq("user_id", authUser.id);
+    await fetch("/api/notifications", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids: [id], userId: authUser.id }),
+    });
     setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
     setUnreadCount((prev) => Math.max(0, prev - 1));
   }
 
   async function markAllRead() {
     if (!authUser?.id) return;
-    await supabase
-      .from("notifications")
-      .update({ read: true })
-      .eq("user_id", authUser.id)
-      .eq("read", false);
+    await fetch("/api/notifications", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId: authUser.id }),
+    });
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
     setUnreadCount(0);
   }

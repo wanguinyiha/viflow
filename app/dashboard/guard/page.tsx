@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import DashboardShell from "@/components/DashboardShell";
 import StatCard from "@/components/ui/StatCard";
-import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/context/AuthContext";
 
 interface TodayLog {
@@ -28,30 +27,17 @@ export default function GuardDashboard() {
     if (authLoading || !profile) return;
 
     async function load() {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-
-      const [inside, todayCount, pending, flagged, logs] = await Promise.all([
-        supabase.from("visits").select("*", { count: "exact", head: true }).in("status", ["checked_in"]),
-        supabase.from("visits").select("*", { count: "exact", head: true }).gte("created_at", today.toISOString()),
-        supabase.from("visits").select("*", { count: "exact", head: true }).eq("status", "authorized"),
-        supabase.from("activity_reviews").select("*", { count: "exact", head: true }).eq("status", "pending"),
-        supabase
-          .from("visit_logs")
-          .select("*, visit:visits(visitor:visitor_profiles(full_name), room:rooms(room_number, block))")
-          .gte("created_at", today.toISOString())
-          .order("created_at", { ascending: false })
-          .limit(10),
-      ]);
+      const res = await fetch("/api/guard/data?type=stats");
+      const json = await res.json();
 
       setStats({
-        visitorsToday: todayCount.count ?? 0,
-        currentlyInside: inside.count ?? 0,
-        pendingVerification: pending.count ?? 0,
-        flaggedActivity: flagged.count ?? 0,
+        visitorsToday: json.visitors_today ?? 0,
+        currentlyInside: json.currently_inside ?? 0,
+        pendingVerification: json.pending_verification ?? 0,
+        flaggedActivity: json.flagged_activity ?? 0,
       });
 
-      setLog((logs ?? []) as TodayLog[]);
+      setLog((json.logs ?? []) as TodayLog[]);
       setLoading(false);
     }
     load();

@@ -4,7 +4,6 @@ import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import FormField, { Input, Select } from "@/components/ui/FormField";
-import { supabase } from "@/lib/supabaseClient";
 
 interface FormData {
   fullName: string;
@@ -38,12 +37,19 @@ function RegisterContent() {
     if (!invitationId) return;
 
     async function load() {
-      // Fetch invitation with room and visitor data
-      const { data: invitation } = await supabase
-        .from("invitations")
-        .select("visitor_name, visitor_email, vehicle_registration, visitor_id, resident:profiles!invitations_resident_id_fkey(full_name), room:rooms(room_number, block)")
-        .eq("id", invitationId)
-        .single();
+      // Fetch invitation with room/visitor + saved ID/phone/vehicle details
+      const res = await fetch(
+        `/api/public/invitation?id=${encodeURIComponent(invitationId!)}&details=1`
+      );
+
+      if (!res.ok) {
+        setLoadingInvite(false);
+        return;
+      }
+
+      const json = await res.json();
+      const invitation = json.data;
+      const details = json.details;
 
       if (!invitation) {
         setLoadingInvite(false);
@@ -58,55 +64,14 @@ function RegisterContent() {
         roomLabel: room ? `Block ${room.block} — Room ${room.room_number.replace(/^[AB]-/, "")}` : "",
       });
 
-      let phone = "";
-      let idNumber = "";
-      let vehiclePlate = invitation.vehicle_registration || "";
-
-      // If visitor has registered before, fetch their profile for id_number and phone
-      if (invitation.visitor_id) {
-        const { data: visitorProfile } = await supabase
-          .from("visitor_profiles")
-          .select("id_number, phone")
-          .eq("id", invitation.visitor_id)
-          .single();
-
-        if (visitorProfile) {
-          idNumber = visitorProfile.id_number || "";
-          phone = visitorProfile.phone || "";
-        }
-
-        // Fetch vehicle registration from vehicles table
-        const { data: vehicle } = await supabase
-          .from("vehicles")
-          .select("registration_number")
-          .eq("visitor_id", invitation.visitor_id)
-          .eq("is_active", true)
-          .limit(1)
-          .maybeSingle();
-
-        if (vehicle?.registration_number && !vehiclePlate) {
-          vehiclePlate = vehicle.registration_number;
-        }
-
-        // Also check favourite_visitors for phone (resident may have updated it)
-        const { data: fav } = await supabase
-          .from("favourite_visitors")
-          .select("visitor_phone")
-          .eq("visitor_id", invitation.visitor_id)
-          .maybeSingle();
-
-        if (fav?.visitor_phone) {
-          phone = fav.visitor_phone;
-        }
-      }
-
       setData((prev) => ({
         ...prev,
         fullName: invitation.visitor_name || prev.fullName,
         email: invitation.visitor_email || prev.email,
-        phone: phone || prev.phone,
-        idNumber: idNumber || prev.idNumber,
-        vehiclePlate: vehiclePlate || prev.vehiclePlate,
+        phone: details?.phone || prev.phone,
+        idNumber: details?.id_number || prev.idNumber,
+        vehiclePlate:
+          invitation.vehicle_registration || details?.vehicle_plate || prev.vehiclePlate,
       }));
 
       setLoadingInvite(false);

@@ -9,15 +9,15 @@ import {
   maxActiveVisitorsReached,
 } from "@/lib/notifications";
 
-const { insertMock } = vi.hoisted(() => ({
-  insertMock: vi.fn().mockResolvedValue({ error: null }),
+const { valuesMock } = vi.hoisted(() => ({
+  valuesMock: vi.fn(() => Promise.resolve([])),
 }));
 
-vi.mock("@/lib/supabaseServer", () => ({
-  getSupabaseAdmin: () => ({ from: () => ({ insert: insertMock }) }),
+vi.mock("@/lib/db", () => ({
+  db: { insert: () => ({ values: valuesMock }) },
 }));
 
-beforeEach(() => insertMock.mockClear());
+beforeEach(() => valuesMock.mockClear());
 
 describe("notification builders", () => {
   it("invitationAccepted notifies the resident about their invitation", async () => {
@@ -26,14 +26,15 @@ describe("notification builders", () => {
       visitorName: "Jane Doe",
       invitationId: "inv9",
     });
-    expect(insertMock).toHaveBeenCalledWith(
+    expect(valuesMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        user_id: "r1",
+        userId: "r1",
         title: "Invitation Accepted",
         message: "Jane Doe has accepted your invitation and registered.",
+        type: "general",
         kind: "notification",
-        entity_type: "invitation",
-        entity_id: "inv9",
+        entityType: "invitation",
+        entityId: "inv9",
         link: "/dashboard/resident/invitations/inv9",
       })
     );
@@ -45,13 +46,14 @@ describe("notification builders", () => {
       visitorName: "Sam Otieno",
       visitId: "v1",
     });
-    expect(insertMock).toHaveBeenCalledWith(
+    expect(valuesMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        user_id: "r1",
+        userId: "r1",
         title: "Visitor Checked In",
+        type: "general",
         kind: "notification",
-        entity_type: "visit",
-        entity_id: "v1",
+        entityType: "visit",
+        entityId: "v1",
         link: "/dashboard/resident/active",
         message: expect.stringContaining("Sam Otieno has been checked in"),
       })
@@ -64,12 +66,14 @@ describe("notification builders", () => {
       visitorName: "Sam Otieno",
       visitId: "v1",
     });
-    expect(insertMock).toHaveBeenCalledWith(
+    expect(valuesMock).toHaveBeenCalledWith(
       expect.objectContaining({
+        userId: "r1",
         title: "Visitor Denied",
+        type: "general",
         kind: "alert",
-        entity_type: "visit",
-        entity_id: "v1",
+        entityType: "visit",
+        entityId: "v1",
         message: expect.stringContaining("denied entry"),
       })
     );
@@ -77,12 +81,14 @@ describe("notification builders", () => {
 
   it("invalidAccessCode embeds the code and has no entity", async () => {
     await invalidAccessCode({ guardUserId: "g1", code: "VF-ABC23" });
-    expect(insertMock).toHaveBeenCalledWith(
+    expect(valuesMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        user_id: "g1",
+        userId: "g1",
         title: "Invalid Access Code",
+        type: "general",
         kind: "alert",
-        entity_type: null,
+        entityType: null,
+        entityId: null,
         message: expect.stringContaining("VF-ABC23"),
         link: "/dashboard/guard/verify",
       })
@@ -96,7 +102,7 @@ describe("notification builders", () => {
       invitationId: "i1",
     });
     expect(result).toEqual({ error: null });
-    expect(insertMock).not.toHaveBeenCalled();
+    expect(valuesMock).not.toHaveBeenCalled();
   });
 
   it("roomChanged message contains both old and new room", async () => {
@@ -107,13 +113,14 @@ describe("notification builders", () => {
       newRoom: "A-02",
       residentId: "p1",
     });
-    expect(insertMock).toHaveBeenCalledWith(
+    expect(valuesMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        user_id: "a1",
+        userId: "a1",
         title: "Room Assignment Changed",
+        type: "general",
         kind: "notification",
-        entity_type: "profile",
-        entity_id: "p1",
+        entityType: "profile",
+        entityId: "p1",
         message: expect.stringMatching(/A-01.*A-02/),
         link: "/dashboard/admin/residents",
       })
@@ -126,12 +133,14 @@ describe("notification builders", () => {
       residentName: "Ben Kiprop",
       roomLabel: "A-04",
     });
-    expect(insertMock).toHaveBeenCalledWith(
+    expect(valuesMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        user_id: "g1",
+        userId: "g1",
         title: "Max Active Visitors",
+        type: "general",
         kind: "alert",
-        entity_type: "room",
+        entityType: "room",
+        entityId: null,
         message: expect.stringContaining("maximum of 4 active visitors"),
         link: "/dashboard/guard/verify",
       })

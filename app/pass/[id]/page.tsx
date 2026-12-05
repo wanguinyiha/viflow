@@ -22,14 +22,16 @@ export default function PassPage() {
 
   useEffect(() => {
     async function load() {
-      const { supabase } = await import("@/lib/supabaseClient");
-      const { data } = await supabase
-        .from("invitations")
-        .select("*, resident:profiles!invitations_resident_id_fkey(full_name), room:rooms(room_number, block), visitor:visitor_profiles(full_name)")
-        .eq("id", params.id)
-        .single();
+      const res = await fetch(
+        `/api/public/invitation?id=${encodeURIComponent(String(params.id))}`
+      );
 
-      setInvitation(data as InvitationData | null);
+      if (res.ok) {
+        const json = await res.json();
+        setInvitation((json.data as InvitationData | null) ?? null);
+      } else {
+        setInvitation(null);
+      }
       setLoading(false);
     }
     load();

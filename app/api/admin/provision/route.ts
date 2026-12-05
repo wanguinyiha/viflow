@@ -1,49 +1,66 @@
 import { NextResponse } from "next/server";
-import { getSupabaseAdmin } from "@/lib/supabaseServer";
+import bcrypt from "bcryptjs";
+import { sql } from "drizzle-orm";
+import { z } from "zod";
 import { requireUser } from "@/lib/api-auth";
+import { pgErrorCode } from "@/lib/api-response";
+import { db } from "@/lib/db";
+import { profiles } from "@/lib/db/schema";
+
+const provisionSchema = z.object({
+  email: z.email().max(254),
+  password: z.string().min(6).max(200),
+  fullName: z.string().trim().min(2).max(120),
+  role: z.enum(["guard", "admin"]),
+});
 
 export async function POST(request: Request) {
   const auth = await requireUser(["admin"]);
   if (!auth.ok) return auth.response;
 
-  const supabaseAdmin = getSupabaseAdmin();
   try {
-    const { email, password, fullName, role } = await request.json();
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
 
-    if (!email || !password || !fullName || !role) {
+    const parsed = provisionSchema.safeParse(body);
+    if (!parsed.success) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
-    if (role !== "guard" && role !== "admin") {
-      return NextResponse.json({ error: "Only guard and admin accounts can be provisioned" }, { status: 400 });
+    const { email, password, fullName, role } = parsed.data;
+
+    const [existing] = await db
+      .select({ id: profiles.id })
+      .from(profiles)
+      .where(sql`lower(${profiles.email}) = lower(${email})`)
+      .limit(1);
+
+    if (existing) {
+      return NextResponse.json(
+        { error: "An account with this email already exists." },
+        { status: 400 }
+      );
     }
 
-    const { data, error } = await supabaseAdmin.auth.admin.createUser({
-      email,
-      password,
-      email_confirm: true,
-      user_metadata: { full_name: fullName, role },
-    });
+    const passwordHash = await bcrypt.hash(password, 10);
 
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
-    }
+    const [profile] = await db
+      .insert(profiles)
+      .values({ fullName, email, passwordHash, role, hostelId: auth.hostelId })
+      .returning({ id: profiles.id });
 
-    // Manually create profile (triggers removed)
-    const userId = data.user.id;
-    const { error: profileError } = await supabaseAdmin.from("profiles").upsert({
-      id: userId,
-      full_name: fullName,
-      email,
-      role,
-    }, { onConflict: "id" });
-
-    if (profileError) {
-      return NextResponse.json({ user: data.user, warning: `Profile: ${profileError.message}` }, { status: 201 });
-    }
-
-    return NextResponse.json({ user: data.user }, { status: 201 });
+    return NextResponse.json({ user: { id: profile.id, email } }, { status: 201 });
   } catch (error) {
+    if (pgErrorCode(error) === "23505") {
+      return NextResponse.json(
+        { error: "An account with this email already exists." },
+        { status: 400 }
+      );
+    }
     console.error("Provision error:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
