@@ -1,24 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextResponse } from "next/server";
 import { GET } from "@/app/api/admin/data/route";
-import { createFakeSupabase } from "../helpers/fake-supabase";
+import { db } from "@/lib/db";
+import { profiles } from "@/lib/db/schema";
+import { createUser, resetDb } from "../helpers/db";
 
-const { requireUserMock, dbMock } = vi.hoisted(() => ({
+const { requireUserMock } = vi.hoisted(() => ({
   requireUserMock: vi.fn(),
-  dbMock: vi.fn(),
 }));
 
 vi.mock("@/lib/api-auth", () => ({ requireUser: requireUserMock }));
-vi.mock("@/lib/supabaseServer", () => ({ getSupabaseAdmin: dbMock }));
 
 function get(query: string) {
   return new Request(`http://localhost/api/admin/data${query}`);
-}
-
-function db(scripts: Parameters<typeof createFakeSupabase>[0] = {}) {
-  const fake = createFakeSupabase(scripts);
-  dbMock.mockReturnValue(fake);
-  return fake;
 }
 
 function deny(status: number, error: string) {
@@ -32,14 +26,13 @@ function allow(role: string, userId = "u1") {
   requireUserMock.mockResolvedValue({ ok: true, userId, role });
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   requireUserMock.mockReset();
-  dbMock.mockReset();
+  await resetDb();
 });
 
 describe("GET /api/admin/data", () => {
   it("passes through the 403 when a non-admin calls it", async () => {
-    db();
     deny(403, "Insufficient permissions");
     const res = await GET(get("?type=stats"));
     expect(res.status).toBe(403);
@@ -47,7 +40,6 @@ describe("GET /api/admin/data", () => {
   });
 
   it("rejects an unknown type with 400", async () => {
-    db();
     allow("admin");
     const res = await GET(get("?type=dragons"));
     expect(res.status).toBe(400);
@@ -55,7 +47,6 @@ describe("GET /api/admin/data", () => {
   });
 
   it("returns a zeroed stats payload when the database is empty", async () => {
-    db();
     allow("admin");
     const res = await GET(get("?type=stats"));
     expect(res.status).toBe(200);
@@ -74,26 +65,30 @@ describe("GET /api/admin/data", () => {
   });
 
   it("clamps limit above 200 down to 200", async () => {
-    const fake = db();
+    await db.insert(profiles).values(
+      Array.from({ length: 201 }, (_, i) => ({
+        fullName: `Bulk User ${i}`,
+        email: `bulk-${i}@test.local`,
+      }))
+    );
     allow("admin");
     const res = await GET(get("?type=users&limit=500"));
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body).toEqual({ users: [], total: 0 });
-    const range = fake.callsFor("profiles", "range")[0];
-    expect(range).toBeDefined();
-    expect(range.args).toEqual([0, 199]);
+    expect(body.users).toHaveLength(200);
+    expect(body.total).toBe(201);
   });
 
   it("returns users filtered by role", async () => {
-    const fake = db();
+    await createUser({ role: "resident" });
+    await createUser({ role: "guard" });
     allow("admin");
     const res = await GET(get("?type=users&role=resident"));
     expect(res.status).toBe(200);
-    const roleFilter = fake
-      .callsFor("profiles", "eq")
-      .find((call) => call.args[0] === "role");
-    expect(roleFilter).toBeDefined();
-    expect(roleFilter?.args[1]).toBe("resident");
+    const body = await res.json();
+    expect(body.total).toBe(1);
+    expect(body.users).toHaveLength(1);
+    expect(body.users[0].role).toBe("resident");
+    expect(body.users[0].password_hash).toBeUndefined();
   });
 });

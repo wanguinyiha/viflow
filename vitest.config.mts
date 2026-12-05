@@ -11,6 +11,9 @@ export default defineConfig(({ mode }) => ({
     exclude: ["tests/e2e/**", "node_modules/**"],
     environment: "jsdom",
     env: loadEnv(mode, process.cwd(), ""),
+    setupFiles: ["tests/setup-env.ts"],
+    // One shared test database — files must not truncate concurrently.
+    fileParallelism: false,
     passWithNoTests: true,
     coverage: {
       provider: "v8",

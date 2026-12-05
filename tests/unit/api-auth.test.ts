@@ -1,42 +1,38 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { requireUser } from "@/lib/api-auth";
 
-const { getUserMock, singleMock, cookiesMock } = vi.hoisted(() => ({
-  getUserMock: vi.fn(),
-  singleMock: vi.fn(),
-  cookiesMock: vi.fn(),
+const { getSessionUserMock } = vi.hoisted(() => ({
+  getSessionUserMock: vi.fn(),
 }));
 
-vi.mock("next/headers", () => ({
-  cookies: cookiesMock,
-}));
+vi.mock("@/lib/session", () => ({ getSessionUser: getSessionUserMock }));
 
-vi.mock("@supabase/ssr", () => ({
-  createServerClient: () => ({
-    auth: { getUser: getUserMock },
-    from: () => ({
-      select: () => ({
-        eq: () => ({ single: singleMock }),
-      }),
-    }),
-  }),
-}));
-
-const savedUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+function sessionUser(
+  overrides: Partial<{
+    userId: string;
+    role: string;
+    fullName: string;
+    email: string;
+    hostelId: string | null;
+  }> = {}
+) {
+  return {
+    userId: "u1",
+    role: "admin",
+    fullName: "Test User",
+    email: "u1@test.local",
+    hostelId: null as string | null,
+    ...overrides,
+  };
+}
 
 beforeEach(() => {
-  cookiesMock.mockResolvedValue({ getAll: () => [], set: () => {} });
-  getUserMock.mockReset();
-  singleMock.mockReset();
-});
-
-afterEach(() => {
-  process.env.NEXT_PUBLIC_SUPABASE_URL = savedUrl;
+  getSessionUserMock.mockReset();
 });
 
 describe("requireUser", () => {
-  it("returns 500 when the server config is missing", async () => {
-    delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+  it("returns 500 when the session lookup throws", async () => {
+    getSessionUserMock.mockRejectedValue(new Error("auth misconfigured"));
     const result = await requireUser();
     expect(result.ok).toBe(false);
     if (!result.ok) {
@@ -48,10 +44,7 @@ describe("requireUser", () => {
   });
 
   it("returns 401 when there is no session", async () => {
-    getUserMock.mockResolvedValue({
-      data: { user: null },
-      error: { message: "no session" },
-    });
+    getSessionUserMock.mockResolvedValue(null);
     const result = await requireUser();
     expect(result.ok).toBe(false);
     if (!result.ok) {
@@ -63,11 +56,7 @@ describe("requireUser", () => {
   });
 
   it("returns 403 when the role is not allowed", async () => {
-    getUserMock.mockResolvedValue({
-      data: { user: { id: "u1" } },
-      error: null,
-    });
-    singleMock.mockResolvedValue({ data: { role: "visitor" }, error: null });
+    getSessionUserMock.mockResolvedValue(sessionUser({ role: "visitor" }));
     const result = await requireUser(["admin"]);
     expect(result.ok).toBe(false);
     if (!result.ok) {
@@ -78,23 +67,29 @@ describe("requireUser", () => {
     }
   });
 
-  it("returns ok with the matching role", async () => {
-    getUserMock.mockResolvedValue({
-      data: { user: { id: "u1" } },
-      error: null,
-    });
-    singleMock.mockResolvedValue({ data: { role: "admin" }, error: null });
+  it("returns ok with the full session user when the role matches", async () => {
+    getSessionUserMock.mockResolvedValue(sessionUser());
     const result = await requireUser(["admin"]);
-    expect(result).toEqual({ ok: true, userId: "u1", role: "admin" });
+    expect(result).toEqual({
+      ok: true,
+      userId: "u1",
+      role: "admin",
+      fullName: "Test User",
+      email: "u1@test.local",
+      hostelId: null,
+    });
   });
 
-  it("falls back to the visitor role when the profile row is missing", async () => {
-    getUserMock.mockResolvedValue({
-      data: { user: { id: "u1" } },
-      error: null,
+  it("allows any role when no roles argument is given", async () => {
+    getSessionUserMock.mockResolvedValue(sessionUser({ role: "guard" }));
+    const result = await requireUser();
+    expect(result).toEqual({
+      ok: true,
+      userId: "u1",
+      role: "guard",
+      fullName: "Test User",
+      email: "u1@test.local",
+      hostelId: null,
     });
-    singleMock.mockResolvedValue({ data: null, error: { message: "no row" } });
-    const result = await requireUser(["visitor"]);
-    expect(result).toEqual({ ok: true, userId: "u1", role: "visitor" });
   });
 });
