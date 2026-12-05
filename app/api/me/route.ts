@@ -34,3 +34,32 @@ export async function GET() {
 
   return NextResponse.json(profile);
 }
+
+/** Update the caller's own name/phone (guard + resident profile pages). */
+export async function PATCH(request: Request) {
+  const user = await getSessionUser();
+  if (!user) {
+    return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  }
+
+  let body: { fullName?: string; phone?: string };
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
+
+  const updates: Partial<typeof profiles.$inferInsert> = {};
+  if (typeof body.fullName === "string" && body.fullName.trim()) {
+    updates.fullName = body.fullName.trim();
+  }
+  if (typeof body.phone === "string") {
+    updates.phone = body.phone.trim() || null;
+  }
+  if (Object.keys(updates).length === 0) {
+    return NextResponse.json({ error: "Nothing to update" }, { status: 400 });
+  }
+
+  await db.update(profiles).set(updates).where(eq(profiles.id, user.userId));
+  return NextResponse.json({ success: true });
+}

@@ -16,6 +16,7 @@ export interface CreateNotificationOptions {
   userId: string;
   title: string;
   message: string;
+  type?: string;
   kind?: NotificationKind;
   entityType?: NotificationEntityType;
   entityId?: string;
@@ -32,7 +33,7 @@ export async function createNotification(opts: CreateNotificationOptions) {
       userId: opts.userId,
       title: opts.title,
       message: opts.message,
-      type: "general",
+      type: opts.type ?? "general",
       kind: opts.kind ?? "notification",
       entityType: opts.entityType ?? null,
       entityId: opts.entityId ?? null,
@@ -59,7 +60,7 @@ export async function createNotifications(
         userId: opts.userId,
         title: opts.title,
         message: opts.message,
-        type: "general",
+        type: opts.type ?? "general",
         kind: opts.kind ?? "notification",
         entityType: opts.entityType ?? null,
         entityId: opts.entityId ?? null,
