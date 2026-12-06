@@ -4,6 +4,7 @@ import { json } from "@/lib/api-response";
 import { db } from "@/lib/db";
 import {
   favouriteVisitors,
+  hostels,
   invitations,
   profiles,
   rooms,
@@ -29,6 +30,7 @@ export async function GET(request: NextRequest) {
       .leftJoin(profiles, eq(invitations.residentId, profiles.id))
       .leftJoin(rooms, eq(invitations.roomId, rooms.id))
       .leftJoin(visitorProfiles, eq(invitations.visitorId, visitorProfiles.id))
+      .leftJoin(hostels, eq(invitations.hostelId, hostels.id))
       .where(eq(invitations.id, id))
       .limit(1);
 
@@ -41,6 +43,7 @@ export async function GET(request: NextRequest) {
       room: r.rooms
         ? { room_number: r.rooms.roomNumber, block: r.rooms.block }
         : null,
+      hostel: r.hostels ? { name: r.hostels.name } : null,
       visitor: r.visitor_profiles
         ? {
             full_name: r.visitor_profiles.fullName,

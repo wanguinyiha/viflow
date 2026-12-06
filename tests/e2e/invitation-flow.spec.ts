@@ -1,4 +1,5 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type BrowserContext, type Page } from "@playwright/test";
+import { fillStable } from "./helpers";
 
 async function login(page: Page, email: string, password: string) {
   await page.goto("/login");
@@ -8,30 +9,43 @@ async function login(page: Page, email: string, password: string) {
   await page.waitForURL("**/dashboard/**");
 }
 
-async function logout(page: Page) {
-  await page.getByRole("button", { name: "Log out" }).click();
-  await page.waitForURL("**/login");
+async function logout(page: Page, context: BrowserContext) {
+  try {
+    const logoutButton = page.getByRole("button", { name: "Log out" });
+    if (!(await logoutButton.isVisible())) {
+      // Mobile viewports hide the sidebar behind the menu drawer.
+      await page.getByRole("button", { name: "Open menu" }).click();
+    }
+    await logoutButton.click({ timeout: 5000 });
+    await page.waitForURL("**/login", { timeout: 10000 });
+    return;
+  } catch {
+    // The mobile drawer can leave the button out of the viewport; drop the
+    // session directly instead.
+  }
+  await context.clearCookies();
+  await page.goto("/login");
 }
 
 test.describe("resident invitation creation", () => {
-  test("resident creates an invitation and is redirected to the list", async ({ page }) => {
+  test("resident creates an invitation and is redirected to the list", async ({ page, context }) => {
     test.setTimeout(180000);
     await login(page, "admin@viflow.com", "admin123");
     const seedResponse = await page.request.post("/api/seed", { timeout: 180000 });
     expect(seedResponse.status()).toBe(200);
-    await logout(page);
+    await logout(page, context);
 
     await login(page, "resident@viflow.com", "resident123");
     await page.goto("/dashboard/resident/invitations/new");
 
-    await page.locator("#email").fill("e2e-visitor-9@example.com");
-    await page.locator("#name").fill("E2E Visitor Nine");
-    await page.locator("#arrival").fill("2030-12-25");
-    await page.locator("#reason").fill("E2E test visit");
-    await page.locator("#plate").fill("N/A");
+    await fillStable(page, "#email", "e2e-visitor-9@example.com");
+    await fillStable(page, "#name", "E2E Visitor Nine");
+    await fillStable(page, "#arrival", "2030-12-25");
+    await fillStable(page, "#reason", "E2E test visit");
+    await fillStable(page, "#plate", "N/A");
 
     await page.getByRole("button", { name: "Send Invitation" }).click();
 
-    await expect(page).toHaveURL("**/dashboard/resident/invitations");
+    await expect(page).toHaveURL("/dashboard/resident/invitations", { timeout: 30000 });
   });
 });

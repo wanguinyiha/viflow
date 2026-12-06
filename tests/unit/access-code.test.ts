@@ -1,0 +1,110 @@
+// @vitest-environment node
+import { describe, it, expect } from "vitest";
+import {
+  generateAccessKeyPair,
+  signSnapshot,
+  verifySnapshot,
+  lookupSnapshot,
+  type SnapshotEntry,
+} from "@/lib/access-code";
+
+function entry(over: Partial<SnapshotEntry> = {}): SnapshotEntry {
+  return {
+    kind: "visit",
+    id: "visit-1",
+    code: "VF-TEST1",
+    status: "authorized",
+    name: "Vis Test",
+    resident: "Res Test",
+    room: "A-101",
+    block: "A",
+    exp: Math.floor(Date.now() / 1000) + 3600,
+    ...over,
+  };
+}
+
+describe("access-code snapshots (Ed25519)", () => {
+  it("signs and verifies a snapshot round-trip", async () => {
+    const keys = await generateAccessKeyPair();
+    const signed = await signSnapshot(keys.privateKey, { codes: [entry()] });
+
+    expect(signed.sig).toBeTypeOf("string");
+    expect(signed.codes).toHaveLength(1);
+
+    const verified = await verifySnapshot(keys.publicKey, signed);
+    expect(verified.ok).toBe(true);
+    if (verified.ok) {
+      expect(verified.snapshot.codes[0].code).toBe("VF-TEST1");
+      expect(verified.snapshot.issued_at).toBeGreaterThan(0);
+    }
+  });
+
+  it("rejects a tampered code", async () => {
+    const keys = await generateAccessKeyPair();
+    const signed = await signSnapshot(keys.privateKey, { codes: [entry()] });
+    signed.codes[0].code = "VF-EVIL1";
+
+    const verified = await verifySnapshot(keys.publicKey, signed);
+    expect(verified).toEqual({ ok: false, error: "invalid_signature" });
+  });
+
+  it("rejects a tampered signature", async () => {
+    const keys = await generateAccessKeyPair();
+    const signed = await signSnapshot(keys.privateKey, { codes: [entry()] });
+    signed.sig = signed.sig.slice(0, -2) + "AA";
+
+    const verified = await verifySnapshot(keys.publicKey, signed);
+    expect(verified.ok).toBe(false);
+  });
+
+  it("rejects a signature made with a different key", async () => {
+    const author = await generateAccessKeyPair();
+    const other = await generateAccessKeyPair();
+    const signed = await signSnapshot(author.privateKey, { codes: [entry()] });
+
+    const verified = await verifySnapshot(other.publicKey, signed);
+    expect(verified).toEqual({ ok: false, error: "invalid_signature" });
+  });
+
+  it("rejects malformed snapshots", async () => {
+    const keys = await generateAccessKeyPair();
+    const verified = await verifySnapshot(keys.publicKey, {} as never);
+    expect(verified).toEqual({ ok: false, error: "invalid_snapshot" });
+  });
+
+  it("finds a code case-insensitively", async () => {
+    const keys = await generateAccessKeyPair();
+    const signed = await signSnapshot(keys.privateKey, { codes: [entry()] });
+
+    const lookup = await lookupSnapshot(keys.publicKey, signed, "  vf-test1 ");
+    expect(lookup.ok).toBe(true);
+    if (lookup.ok) expect(lookup.entry.id).toBe("visit-1");
+  });
+
+  it("returns not_found for an unknown code", async () => {
+    const keys = await generateAccessKeyPair();
+    const signed = await signSnapshot(keys.privateKey, { codes: [entry()] });
+
+    const lookup = await lookupSnapshot(keys.publicKey, signed, "VF-NOPE1");
+    expect(lookup).toEqual({ ok: false, error: "not_found" });
+  });
+
+  it("returns expired for a past-expiry entry", async () => {
+    const keys = await generateAccessKeyPair();
+    const signed = await signSnapshot(keys.privateKey, {
+      codes: [entry({ exp: Math.floor(Date.now() / 1000) - 10 })],
+    });
+
+    const lookup = await lookupSnapshot(keys.publicKey, signed, "VF-TEST1");
+    expect(lookup).toEqual({ ok: false, error: "expired" });
+  });
+
+  it("propagates an invalid signature through lookup", async () => {
+    const author = await generateAccessKeyPair();
+    const other = await generateAccessKeyPair();
+    const signed = await signSnapshot(author.privateKey, { codes: [entry()] });
+
+    const lookup = await lookupSnapshot(other.publicKey, signed, "VF-TEST1");
+    expect(lookup).toEqual({ ok: false, error: "invalid_signature" });
+  });
+});
