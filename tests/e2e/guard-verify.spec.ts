@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { fillStable } from "./helpers";
 
 async function login(page: Page, email: string, password: string) {
   await page.goto("/login");
@@ -13,9 +14,37 @@ test.describe("guard visitor verification", () => {
     await login(page, "guard@viflow.com", "guard123");
     await page.goto("/dashboard/guard/verify");
 
-    await page.getByPlaceholder("VF-A1B2").fill("VF-QQQQQ");
+    await fillStable(page, page.getByPlaceholder("VF-A1B2"), "VF-QQQQQ");
     await page.getByRole("button", { name: "Verify" }).click();
 
     await expect(page.getByText("No visit found with that code.")).toBeVisible();
+  });
+
+  test("guard verifies a visit code offline from the signed snapshot", async ({ page, context }) => {
+    await login(page, "guard@viflow.com", "guard123");
+    await page.goto("/dashboard/guard/verify");
+
+    await page.waitForFunction(
+      () => !!window.localStorage.getItem("viflow_access_snapshot"),
+      undefined,
+      { timeout: 20000 }
+    );
+
+    const code = await page.evaluate(() => {
+      const raw = window.localStorage.getItem("viflow_access_snapshot");
+      if (!raw) return null;
+      const blob = JSON.parse(raw) as { snapshot: { codes: Array<{ code: string }> } };
+      return blob.snapshot.codes[0]?.code ?? null;
+    });
+    test.skip(!code, "snapshot is empty — seed the demo data first");
+
+    await context.setOffline(true);
+    await fillStable(page, page.getByPlaceholder("VF-A1B2"), code!);
+    await page.getByRole("button", { name: "Verify" }).click();
+
+    await expect(page.getByText("Signature verified offline")).toBeVisible();
+    await expect(page.getByText("Offline", { exact: true })).toBeVisible();
+
+    await context.setOffline(false);
   });
 });

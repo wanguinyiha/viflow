@@ -1,7 +1,8 @@
 import { NextRequest } from "next/server";
-import { and, desc, eq, gte, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, notExists, sql, type SQL } from "drizzle-orm";
 import { requireUser } from "@/lib/api-auth";
 import { json } from "@/lib/api-response";
+import { signSnapshot, type SnapshotEntry } from "@/lib/access-code";
 import { db } from "@/lib/db";
 import { hostelScope } from "@/lib/tenancy";
 import {
@@ -191,6 +192,17 @@ export async function GET(request: NextRequest) {
         return json({ data });
       }
 
+      case "access_snapshot": {
+        const privateKey = process.env.ACCESS_CODE_PRIVATE_KEY;
+        if (!privateKey) {
+          return json({ error: "Access codes not configured" }, { status: 503 });
+        }
+
+        const codes = await buildSnapshotCodes(auth.hostelId);
+        const signed = await signSnapshot(privateKey, { codes });
+        return json({ snapshot: signed });
+      }
+
       default:
         return json({ error: "Unknown type" }, { status: 400 });
     }
@@ -343,4 +355,105 @@ async function enrichVehicle<
 
   if (vehicle) result.vehicle = vehicle;
   return result;
+}
+
+/**
+ * Payload for the offline access snapshot: every still-actionable visit
+ * plus every not-yet-visited invitation, capped and freshness-filtered
+ * so guards can verify codes without a server round-trip.
+ */
+async function buildSnapshotCodes(actorHostelId: string | null): Promise<SnapshotEntry[]> {
+  const now = Math.floor(Date.now() / 1000);
+  const expireAt = (start: Date, end: Date | null) =>
+    Math.floor(
+      (end ?? new Date(start.getTime() + 24 * 60 * 60 * 1000)).getTime() / 1000
+    );
+
+  const visitRows = await db
+    .select({
+      id: visits.id,
+      code: visits.visitCode,
+      status: visits.status,
+      visitorName: visitorProfiles.fullName,
+      inviteeName: invitations.visitorName,
+      residentName: profiles.fullName,
+      roomNumber: rooms.roomNumber,
+      block: rooms.block,
+      visitStart: invitations.visitStart,
+      visitEnd: invitations.visitEnd,
+    })
+    .from(visits)
+    .innerJoin(invitations, eq(visits.invitationId, invitations.id))
+    .leftJoin(visitorProfiles, eq(visits.visitorId, visitorProfiles.id))
+    .leftJoin(profiles, eq(visits.residentId, profiles.id))
+    .leftJoin(rooms, eq(visits.roomId, rooms.id))
+    .where(
+      and(
+        inArray(visits.status, ["pending", "authorized", "checked_in"]),
+        hostelScope(actorHostelId, visits.hostelId)
+      )
+    )
+    .orderBy(desc(visits.createdAt))
+    .limit(500);
+
+  const invitationRows = await db
+    .select({
+      id: invitations.id,
+      code: invitations.visitCode,
+      visitorName: visitorProfiles.fullName,
+      inviteeName: invitations.visitorName,
+      residentName: profiles.fullName,
+      roomNumber: rooms.roomNumber,
+      block: rooms.block,
+      visitStart: invitations.visitStart,
+      visitEnd: invitations.visitEnd,
+    })
+    .from(invitations)
+    .leftJoin(visitorProfiles, eq(invitations.visitorId, visitorProfiles.id))
+    .leftJoin(profiles, eq(invitations.residentId, profiles.id))
+    .leftJoin(rooms, eq(invitations.roomId, rooms.id))
+    .where(
+      and(
+        inArray(invitations.status, ["pending", "accepted"]),
+        notExists(
+          db
+            .select({ one: sql`1` })
+            .from(visits)
+            .where(eq(visits.invitationId, invitations.id))
+        ),
+        hostelScope(actorHostelId, invitations.hostelId)
+      )
+    )
+    .orderBy(desc(invitations.createdAt))
+    .limit(500);
+
+  const visitCodes: SnapshotEntry[] = visitRows
+    .map((r) => ({
+      kind: "visit" as const,
+      id: r.id,
+      code: r.code,
+      status: r.status,
+      name: r.visitorName ?? r.inviteeName ?? "Visitor",
+      resident: r.residentName,
+      room: r.roomNumber,
+      block: r.block,
+      exp: expireAt(r.visitStart, r.visitEnd),
+    }))
+    .filter((e) => e.status === "checked_in" || e.exp > now);
+
+  const invitationCodes: SnapshotEntry[] = invitationRows
+    .map((r) => ({
+      kind: "invitation" as const,
+      id: r.id,
+      code: r.code,
+      status: "authorized",
+      name: r.visitorName ?? r.inviteeName ?? "Visitor",
+      resident: r.residentName,
+      room: r.roomNumber,
+      block: r.block,
+      exp: expireAt(r.visitStart, r.visitEnd),
+    }))
+    .filter((e) => e.exp > now);
+
+  return [...visitCodes, ...invitationCodes];
 }
