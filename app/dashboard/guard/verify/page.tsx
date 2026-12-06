@@ -1,12 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import DashboardShell from "@/components/DashboardShell";
 import PageHeader from "@/components/ui/PageHeader";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { showToast } from "@/components/ui/Toast";
 import { useAuth } from "@/lib/context/AuthContext";
+import { lookupSnapshot, verifySnapshot, type SignedSnapshot, type SnapshotEntry } from "@/lib/access-code";
 import Image from "next/image";
+
+const SNAPSHOT_STORAGE_KEY = "viflow_access_snapshot";
+
+interface CachedSnapshot {
+  publicKey: string;
+  snapshot: SignedSnapshot;
+  cachedAt: number;
+}
 
 interface VisitResult {
   id: string;
@@ -24,37 +33,125 @@ interface VisitResult {
   vehicle?: { registration_number: string; make: string | null; model: string | null; color: string | null } | null;
 }
 
+const OFFLINE_ERRORS: Record<string, string> = {
+  invalid_snapshot: "The cached offline snapshot is malformed. Reconnect to refresh it.",
+  invalid_signature: "The cached offline snapshot failed signature verification. Reconnect to refresh it.",
+  not_found: "Code not found in the offline snapshot.",
+  expired: "This code's validity window has passed.",
+  offline_no_snapshot: "No offline snapshot cached yet — connect once to enable offline checks.",
+};
+
 export default function VerifyVisitorPage() {
   const { user: profile } = useAuth();
   const [code, setCode] = useState("");
   const [result, setResult] = useState<VisitResult | null>(null);
+  const [offline, setOffline] = useState<{ entry: SnapshotEntry; issuedAt: number; cachedAt: number } | null>(null);
+  const [offlineError, setOfflineError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [notFound, setNotFound] = useState(false);
   const [actionDone, setActionDone] = useState<string | null>(null);
   const [denyDialogOpen, setDenyDialogOpen] = useState(false);
   const [idVerified, setIdVerified] = useState(false);
+  const snapshotRef = useRef<CachedSnapshot | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadSnapshot() {
+      try {
+        const [keyRes, snapRes] = await Promise.all([
+          fetch("/api/public/access-key"),
+          fetch("/api/guard/data?type=access_snapshot"),
+        ]);
+        if (keyRes.ok && snapRes.ok) {
+          const publicKey = ((await keyRes.json()).public_key ?? "") as string;
+          const signed = (await snapRes.json()).snapshot as SignedSnapshot;
+          const verified = await verifySnapshot(publicKey, signed);
+          if (verified.ok) {
+            const blob: CachedSnapshot = { publicKey, snapshot: signed, cachedAt: Date.now() };
+            localStorage.setItem(SNAPSHOT_STORAGE_KEY, JSON.stringify(blob));
+            if (!cancelled) snapshotRef.current = blob;
+          }
+        }
+      } catch {
+        // Offline — fall through to the cached snapshot below.
+      }
+
+      if (!snapshotRef.current) {
+        try {
+          const raw = localStorage.getItem(SNAPSHOT_STORAGE_KEY);
+          if (raw) snapshotRef.current = JSON.parse(raw) as CachedSnapshot;
+        } catch {
+          // Corrupt cache — ignore; offline lookups will report it.
+        }
+      }
+    }
+
+    loadSnapshot();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function verifyOffline(trimmedCode: string) {
+    const blob = snapshotRef.current;
+    if (!blob) {
+      setOfflineError("offline_no_snapshot");
+      setLoading(false);
+      return;
+    }
+
+    const lookup = await lookupSnapshot(blob.publicKey, blob.snapshot, trimmedCode);
+    if (!lookup.ok) {
+      setOfflineError(lookup.error);
+      setLoading(false);
+      return;
+    }
+
+    setOffline({ entry: lookup.entry, issuedAt: lookup.issued_at, cachedAt: blob.cachedAt });
+    setLoading(false);
+  }
+
+  async function runSearch(trimmedCode: string) {
+    try {
+      const res = await fetch(`/api/guard/data?type=search&code=${encodeURIComponent(trimmedCode)}`);
+      const json = await res.json();
+      const data = (json.data ?? null) as VisitResult | null;
+
+      if (!data) {
+        setNotFound(true);
+        setLoading(false);
+        return;
+      }
+
+      setResult(data);
+      setLoading(false);
+    } catch {
+      await verifyOffline(trimmedCode);
+    }
+  }
 
   async function handleSearch(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     setNotFound(false);
     setResult(null);
+    setOffline(null);
+    setOfflineError(null);
     setActionDone(null);
 
-    const trimmedCode = code.trim().toUpperCase();
+    await runSearch(code.trim().toUpperCase());
+  }
 
-    const res = await fetch(`/api/guard/data?type=search&code=${encodeURIComponent(trimmedCode)}`);
-    const json = await res.json();
-    const data = (json.data ?? null) as VisitResult | null;
-
-    if (!data) {
-      setNotFound(true);
-      setLoading(false);
-      return;
-    }
-
-    setResult(data);
-    setLoading(false);
+  async function retryOnline() {
+    const target = offline?.entry.code;
+    if (!target) return;
+    setLoading(true);
+    setNotFound(false);
+    setOfflineError(null);
+    setOffline(null);
+    setResult(null);
+    await runSearch(target);
   }
 
   async function handleAction(action: "approve" | "check_out" | "deny") {
@@ -162,7 +259,7 @@ export default function VerifyVisitorPage() {
         {/* Search */}
         <div className="rounded-card border border-ink/15 bg-ink p-6 text-parchment">
           <h2 className="font-display text-xl italic">Enter visit code</h2>
-          <p className="mt-2 text-sm text-parchment/60">Ask the visitor for their visit code (e.g., VF-A1B2)</p>
+          <p className="mt-2 text-sm text-parchment/60">Ask the visitor for their visit code (e.g., VF-A1B2). Offline verification works from the cached signed snapshot.</p>
           <form onSubmit={handleSearch} className="mt-5">
             <input
               type="text"
@@ -181,6 +278,9 @@ export default function VerifyVisitorPage() {
           </form>
           {notFound && (
             <p className="mt-3 text-sm text-red-300">No visit found with that code.</p>
+          )}
+          {offlineError && (
+            <p className="mt-3 text-sm text-red-300">{OFFLINE_ERRORS[offlineError] ?? offlineError}</p>
           )}
           {actionDone && (
             <p className="mt-3 text-sm text-sage-light">Last action: {actionDone}</p>
@@ -301,6 +401,61 @@ export default function VerifyVisitorPage() {
                   </button>
                 )}
               </div>
+            </div>
+          ) : offline ? (
+            <div className="rounded-card border border-brass/40 bg-parchment-dim p-6">
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="font-display text-lg text-ink">{offline.entry.name}</p>
+                  <p className="text-sm text-ink/60">Visit Code: {offline.entry.code}</p>
+                </div>
+                <span className="rounded-sm border border-brass/20 bg-brass/10 px-2.5 py-1 font-mono text-xs uppercase text-brass-dark">
+                  Offline
+                </span>
+              </div>
+
+              <div className="mt-5 space-y-3 border-t border-ink/10 pt-4">
+                <div className="flex justify-between text-sm">
+                  <span className="text-ink/60">Type</span>
+                  <span className="font-medium text-ink">
+                    {offline.entry.kind === "visit" ? "Registered visit" : "Invitation (pre-registered)"}
+                  </span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-ink/60">Status at snapshot</span>
+                  <span className="font-medium text-ink">{offline.entry.status.replace(/_/g, " ")}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-ink/60">Resident</span>
+                  <span className="font-medium text-ink">{offline.entry.resident ?? "—"}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-ink/60">Room</span>
+                  <span className="font-medium text-ink">
+                    {offline.entry.room
+                      ? `Block ${offline.entry.block} — Room ${offline.entry.room.replace(/^[AB]-/, "")}`
+                      : "—"}
+                  </span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-ink/60">Valid until</span>
+                  <span className="text-ink">{new Date(offline.entry.exp * 1000).toLocaleString()}</span>
+                </div>
+              </div>
+
+              <div className="mt-4 rounded-sm border border-brass/30 bg-brass/10 px-4 py-3 text-sm text-brass-dark">
+                Signature verified offline against a snapshot from{" "}
+                {new Date(offline.issuedAt * 1000).toLocaleTimeString()}. Check-in and check-out
+                require a connection.
+              </div>
+
+              <button
+                onClick={retryOnline}
+                disabled={loading}
+                className="focus-ring mt-4 rounded-card bg-ink px-4 py-2.5 text-sm font-medium text-parchment hover:bg-ink-light disabled:opacity-60"
+              >
+                {loading ? "Retrying…" : "Retry online lookup"}
+              </button>
             </div>
           ) : (
             <div className="rounded-card border border-ink/15 bg-parchment-dim p-6">
