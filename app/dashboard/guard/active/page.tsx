@@ -69,7 +69,7 @@ export default function ActiveVisitorsPage() {
   if (authLoading || loading || !profile) {
     return (
       <DashboardShell role="guard" roleLabel="Guard" personName="Loading…">
-        <div className="h-96 animate-pulse rounded-card border border-ink/10 bg-parchment-dim" />
+        <div className="h-96 animate-pulse rounded-card border border-ink/10 bg-paper-dim" />
       </DashboardShell>
     );
   }
@@ -87,7 +87,7 @@ export default function ActiveVisitorsPage() {
           <div className="overflow-hidden rounded-card border border-ink/15">
             <table className="w-full min-w-[600px] border-collapse text-left">
               <thead>
-                <tr className="border-b border-ink/15 bg-parchment-dim text-sm text-ink/60">
+                <tr className="border-b border-ink/15 bg-paper-dim text-sm text-ink/60">
                   <th className="px-4 py-3 font-medium">Visitor</th>
                   <th className="px-4 py-3 font-medium">Resident</th>
                   <th className="px-4 py-3 font-medium">Room</th>
@@ -123,7 +123,7 @@ export default function ActiveVisitorsPage() {
                     <td className="px-4 py-3">
                       <button
                         onClick={() => handleCheckOut(v.id)}
-                        className="focus-ring rounded-card bg-ink px-3 py-1.5 text-xs font-medium text-parchment hover:bg-ink-light"
+                        className="focus-ring rounded-card bg-ink px-3 py-1.5 text-xs font-medium text-paper hover:bg-ink-light"
                       >
                         Check Out
                       </button>

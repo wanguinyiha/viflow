@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import DashboardShell from "@/components/DashboardShell";
@@ -95,7 +95,7 @@ export default function RoomsPage() {
   if (authLoading || loading || !profile) {
     return (
       <DashboardShell role="admin" roleLabel="Administrator" personName="Loading…">
-        <div className="space-y-3">{[1, 2, 3, 4, 5].map((i) => <div key={i} className="h-14 animate-pulse rounded-card border border-ink/10 bg-parchment-dim" />)}</div>
+        <div className="space-y-3">{[1, 2, 3, 4, 5].map((i) => <div key={i} className="h-14 animate-pulse rounded-card border border-ink/10 bg-paper-dim" />)}</div>
       </DashboardShell>
     );
   }
@@ -111,14 +111,14 @@ export default function RoomsPage() {
 
       <div className="mt-6 flex flex-wrap gap-3">
         <input type="text" placeholder="Search rooms or residents…" value={search} onChange={(e) => setSearch(e.target.value)}
-          className="focus-ring rounded-card border border-ink/15 bg-parchment px-4 py-2 text-sm text-ink placeholder:text-ink/40 w-64" />
+          className="focus-ring rounded-card border border-ink/15 bg-paper px-4 py-2 text-sm text-ink placeholder:text-ink/40 w-64" />
         <select value={blockFilter} onChange={(e) => setBlockFilter(e.target.value)}
-          className="focus-ring rounded-card border border-ink/15 bg-parchment px-4 py-2 text-sm">
+          className="focus-ring rounded-card border border-ink/15 bg-paper px-4 py-2 text-sm">
           <option value="">All blocks</option>
           {BLOCKS.map((b) => <option key={b} value={b}>Block {b}</option>)}
         </select>
         <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}
-          className="focus-ring rounded-card border border-ink/15 bg-parchment px-4 py-2 text-sm">
+          className="focus-ring rounded-card border border-ink/15 bg-paper px-4 py-2 text-sm">
           <option value="">All rooms</option>
           <option value="occupied">Occupied</option>
           <option value="vacant">Vacant</option>
@@ -132,7 +132,7 @@ export default function RoomsPage() {
             key={room.id}
             onClick={() => setSelectedRoom(room)}
             className={`focus-ring rounded-card border p-4 text-left transition-colors hover:border-ink/25 ${
-              room.is_occupied ? "border-sage/30 bg-sage/5" : "border-ink/15 bg-parchment-dim"
+              room.is_occupied ? "border-sage/30 bg-sage/5" : "border-ink/15 bg-paper-dim"
             }`}
           >
             <div className="flex items-center justify-between">

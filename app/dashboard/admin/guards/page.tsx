@@ -112,7 +112,7 @@ export default function GuardsPage() {
       <DashboardShell role="admin" roleLabel="Administrator" personName="Loading...">
         <div className="space-y-3">
           {[1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="h-14 animate-pulse rounded-card border border-ink/10 bg-parchment-dim" />
+            <div key={i} className="h-14 animate-pulse rounded-card border border-ink/10 bg-paper-dim" />
           ))}
         </div>
       </DashboardShell>
@@ -128,7 +128,7 @@ export default function GuardsPage() {
         </div>
         <button
           onClick={() => setShowCreate(true)}
-          className="focus-ring rounded-card bg-ink px-4 py-2 text-sm font-medium text-parchment hover:bg-ink-light transition-colors"
+          className="focus-ring rounded-card bg-ink px-4 py-2 text-sm font-medium text-paper hover:bg-ink-light transition-colors"
         >
           + Create Guard
         </button>
@@ -140,13 +140,13 @@ export default function GuardsPage() {
           placeholder="Search by name or email..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="focus-ring rounded-card border border-ink/15 bg-parchment px-4 py-2 text-sm text-ink placeholder:text-ink/40 w-64"
+          className="focus-ring rounded-card border border-ink/15 bg-paper px-4 py-2 text-sm text-ink placeholder:text-ink/40 w-64"
         />
       </div>
 
       <div className="mt-4 rounded-card border border-ink/10 overflow-hidden">
         <table className="w-full text-left text-sm">
-          <thead className="border-b border-ink/10 bg-parchment-dim">
+          <thead className="border-b border-ink/10 bg-paper-dim">
             <tr>
               <th className="px-4 py-3 font-medium text-ink/70">Name</th>
               <th className="px-4 py-3 font-medium text-ink/70">Email</th>
@@ -157,7 +157,7 @@ export default function GuardsPage() {
           </thead>
           <tbody className="divide-y divide-ink/5">
             {filtered.map((g) => (
-              <tr key={g.id} className="hover:bg-parchment-dim/50">
+              <tr key={g.id} className="hover:bg-paper-dim/50">
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-3">
                     <div className="flex h-8 w-8 items-center justify-center rounded-full bg-sage/20 text-xs font-medium text-ink">
@@ -207,7 +207,7 @@ export default function GuardsPage() {
               required
               value={form.fullName}
               onChange={(e) => setForm({ ...form, fullName: e.target.value })}
-              className="focus-ring w-full rounded-card border border-ink/15 bg-parchment px-3 py-2 text-sm"
+              className="focus-ring w-full rounded-card border border-ink/15 bg-paper px-3 py-2 text-sm"
             />
           </div>
           <div>
@@ -217,7 +217,7 @@ export default function GuardsPage() {
               type="email"
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
-              className="focus-ring w-full rounded-card border border-ink/15 bg-parchment px-3 py-2 text-sm"
+              className="focus-ring w-full rounded-card border border-ink/15 bg-paper px-3 py-2 text-sm"
             />
           </div>
           <div>
@@ -225,7 +225,7 @@ export default function GuardsPage() {
             <input
               value={form.phone}
               onChange={(e) => setForm({ ...form, phone: e.target.value })}
-              className="focus-ring w-full rounded-card border border-ink/15 bg-parchment px-3 py-2 text-sm"
+              className="focus-ring w-full rounded-card border border-ink/15 bg-paper px-3 py-2 text-sm"
             />
           </div>
           <div>
@@ -236,7 +236,7 @@ export default function GuardsPage() {
               minLength={8}
               value={form.password}
               onChange={(e) => setForm({ ...form, password: e.target.value })}
-              className="focus-ring w-full rounded-card border border-ink/15 bg-parchment px-3 py-2 text-sm"
+              className="focus-ring w-full rounded-card border border-ink/15 bg-paper px-3 py-2 text-sm"
               placeholder="Minimum 8 characters"
             />
           </div>
@@ -251,7 +251,7 @@ export default function GuardsPage() {
             <button
               type="submit"
               disabled={creating}
-              className="focus-ring rounded-card bg-ink px-4 py-2 text-sm font-medium text-parchment hover:bg-ink-light disabled:opacity-50"
+              className="focus-ring rounded-card bg-ink px-4 py-2 text-sm font-medium text-paper hover:bg-ink-light disabled:opacity-50"
             >
               {creating ? "Creating..." : "Create Guard"}
             </button>

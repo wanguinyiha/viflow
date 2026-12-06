@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -14,7 +14,7 @@ interface SystemInfo {
 
 function Toggle({ label, enabled }: { label: string; enabled: boolean }) {
   return (
-    <div className="flex items-center justify-between rounded-card border border-ink/10 bg-parchment-dim px-4 py-3">
+    <div className="flex items-center justify-between rounded-card border border-ink/10 bg-paper-dim px-4 py-3">
       <span className="text-sm text-ink">{label}</span>
       <button
         type="button"
@@ -71,7 +71,7 @@ export default function AdminSettingsPage() {
   if (authLoading || loading || !profile) {
     return (
       <DashboardShell role="admin" roleLabel="Administrator" personName="Loading...">
-        <div className="h-96 animate-pulse rounded-card border border-ink/10 bg-parchment-dim" />
+        <div className="h-96 animate-pulse rounded-card border border-ink/10 bg-paper-dim" />
       </DashboardShell>
     );
   }
@@ -86,16 +86,16 @@ export default function AdminSettingsPage() {
           <h2 className="font-display text-xl text-ink">System Information</h2>
           <p className="mt-1 text-sm text-ink/50">Read-only overview of the system configuration.</p>
           <div className="mt-4 grid gap-4 sm:grid-cols-3">
-            <div className="rounded-card border border-ink/15 bg-parchment-dim p-5">
+            <div className="rounded-card border border-ink/15 bg-paper-dim p-5">
               <p className="font-mono text-2xl text-ink">4</p>
               <p className="mt-1 text-sm text-ink/60">Active Visitor Limit</p>
               <p className="mt-1 text-xs text-ink/40">Enforced by DB trigger</p>
             </div>
-            <div className="rounded-card border border-ink/15 bg-parchment-dim p-5">
+            <div className="rounded-card border border-ink/15 bg-paper-dim p-5">
               <p className="font-mono text-2xl text-ink">{systemInfo.totalHostels}</p>
               <p className="mt-1 text-sm text-ink/60">Hostel Count</p>
             </div>
-            <div className="rounded-card border border-ink/15 bg-parchment-dim p-5">
+            <div className="rounded-card border border-ink/15 bg-paper-dim p-5">
               <p className="font-mono text-2xl text-ink">{systemInfo.totalRooms}</p>
               <p className="mt-1 text-sm text-ink/60">Room Count</p>
             </div>
@@ -119,7 +119,7 @@ export default function AdminSettingsPage() {
         <section>
           <h2 className="font-display text-xl text-ink">Account</h2>
           <div className="mt-4 space-y-3">
-            <div className="rounded-card border border-ink/15 bg-parchment-dim p-5">
+            <div className="rounded-card border border-ink/15 bg-paper-dim p-5">
               <p className="text-sm text-ink/70">Change your account password.</p>
               <button
                 onClick={() => router.push("/reset-password")}

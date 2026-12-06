@@ -124,17 +124,17 @@ function RegisterContent() {
   }
 
   return (
-    <div className="min-h-screen bg-parchment">
+    <div className="min-h-screen bg-paper">
       <div className="mx-auto max-w-2xl px-6 py-12">
         <div className="mb-8 text-center">
           <Link href="/" className="inline-flex items-center gap-2">
             <svg width="24" height="24" viewBox="0 0 26 26" fill="none" aria-hidden="true">
-              <rect x="1" y="1" width="24" height="24" rx="3" stroke="#16233B" strokeWidth="1.5" />
-              <path d="M6 9.5L13 17L20 6" stroke="#B8863B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              <rect x="1" y="1" width="24" height="24" rx="3" stroke="#12294A" strokeWidth="1.5" />
+              <path d="M6 9.5L13 17L20 6" stroke="#2563EB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             <span className="font-display text-xl italic text-ink">ViFlow</span>
           </Link>
-          <p className="mt-4 font-mono text-[13px] text-brass-dark">Visitor Registration</p>
+          <p className="mt-4 font-mono text-[13px] text-azure-dark">Visitor Registration</p>
           {inviteInfo && (
             <p className="mt-2 text-sm text-ink/50">
               You&apos;ve been invited by <span className="font-medium text-ink">{inviteInfo.residentName}</span>
@@ -160,7 +160,7 @@ function RegisterContent() {
         ) : (
           <form onSubmit={handleSubmit} className="space-y-8">
             {/* Personal Info */}
-            <div className="rounded-card border border-ink/15 bg-parchment-dim p-6">
+            <div className="rounded-card border border-ink/15 bg-paper-dim p-6">
               <h2 className="font-display text-xl text-ink">Personal Information</h2>
               <p className="mt-1 text-sm text-ink/50">Your name, email, and phone number.</p>
               <div className="mt-5 space-y-4">
@@ -198,7 +198,7 @@ function RegisterContent() {
             </div>
 
             {/* Identity */}
-            <div className="rounded-card border border-ink/15 bg-parchment-dim p-6">
+            <div className="rounded-card border border-ink/15 bg-paper-dim p-6">
               <h2 className="font-display text-xl text-ink">Identity</h2>
               <p className="mt-1 text-sm text-ink/50">Your identification details for verification at the gate.</p>
               <div className="mt-5 space-y-4">
@@ -227,7 +227,7 @@ function RegisterContent() {
             </div>
 
             {/* Vehicle */}
-            <div className="rounded-card border border-ink/15 bg-parchment-dim p-6">
+            <div className="rounded-card border border-ink/15 bg-paper-dim p-6">
               <h2 className="font-display text-xl text-ink">Vehicle</h2>
               <p className="mt-1 text-sm text-ink/50">If you will be arriving by vehicle. Write N/A if you have no vehicle.</p>
               <div className="mt-5">
@@ -245,7 +245,7 @@ function RegisterContent() {
             </div>
 
             {/* Review */}
-            <div className="rounded-card border border-ink/15 bg-parchment-dim p-6">
+            <div className="rounded-card border border-ink/15 bg-paper-dim p-6">
               <h2 className="font-display text-xl text-ink">Review</h2>
               <p className="mt-1 text-sm text-ink/50">Confirm your details before submitting.</p>
               <div className="mt-5 space-y-3">
@@ -282,7 +282,7 @@ function RegisterContent() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="focus-ring rounded-card bg-ink px-5 py-2.5 text-sm font-medium text-parchment hover:bg-ink-light disabled:opacity-60"
+                className="focus-ring rounded-card bg-ink px-5 py-2.5 text-sm font-medium text-paper hover:bg-ink-light disabled:opacity-60"
               >
                 {submitting ? "Submitting…" : "Complete Registration"}
               </button>
@@ -300,7 +300,7 @@ function RegisterContent() {
 export default function RegisterPage() {
   return (
     <Suspense fallback={
-      <div className="flex min-h-screen items-center justify-center bg-parchment">
+      <div className="flex min-h-screen items-center justify-center bg-paper">
         <p className="font-mono text-sm text-ink/50">Loading…</p>
       </div>
     }>

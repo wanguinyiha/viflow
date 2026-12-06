@@ -102,10 +102,10 @@ async function fetchUserRows(): Promise<UserRow[]> {
 
 const ROLE_TABS = ["all", "resident", "visitor", "guard", "admin"] as const;
 const ROLE_COLORS: Record<string, string> = {
-  admin: "bg-brass/20 text-ink",
+  admin: "bg-azure/20 text-ink",
   guard: "bg-sage/20 text-ink",
   resident: "bg-ink/10 text-ink",
-  visitor: "bg-parchment-dim text-ink/60",
+  visitor: "bg-paper-dim text-ink/60",
 };
 
 export default function UsersPage() {
@@ -231,7 +231,7 @@ export default function UsersPage() {
   if (authLoading || loading || !profile) {
     return (
       <DashboardShell role="admin" roleLabel="Administrator" personName="Loading…">
-        <div className="space-y-3">{[1, 2, 3, 4, 5].map((i) => <div key={i} className="h-14 animate-pulse rounded-card border border-ink/10 bg-parchment-dim" />)}</div>
+        <div className="space-y-3">{[1, 2, 3, 4, 5].map((i) => <div key={i} className="h-14 animate-pulse rounded-card border border-ink/10 bg-paper-dim" />)}</div>
       </DashboardShell>
     );
   }
@@ -248,20 +248,20 @@ export default function UsersPage() {
             setShowCreate(true);
             loadAvailableRooms();
           }}
-          className="focus-ring rounded-card bg-ink px-4 py-2 text-sm font-medium text-parchment hover:bg-ink-light transition-colors"
+          className="focus-ring rounded-card bg-ink px-4 py-2 text-sm font-medium text-paper hover:bg-ink-light transition-colors"
         >
           + Create Account
         </button>
       </div>
 
       {/* Role Tabs */}
-      <div className="mt-6 flex gap-1 rounded-card border border-ink/10 bg-parchment-dim p-1">
+      <div className="mt-6 flex gap-1 rounded-card border border-ink/10 bg-paper-dim p-1">
         {ROLE_TABS.map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
             className={`focus-ring flex-1 rounded-sm px-4 py-2 text-sm font-medium transition-colors ${
-              activeTab === tab ? "bg-ink text-parchment" : "text-ink/60 hover:text-ink"
+              activeTab === tab ? "bg-ink text-paper" : "text-ink/60 hover:text-ink"
             }`}
           >
             {tab === "all" ? "All" : tab.charAt(0).toUpperCase() + tab.slice(1)}
@@ -276,13 +276,13 @@ export default function UsersPage() {
           placeholder="Search by name or email…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="focus-ring rounded-card border border-ink/15 bg-parchment px-4 py-2 text-sm text-ink placeholder:text-ink/40 w-full max-w-sm"
+          className="focus-ring rounded-card border border-ink/15 bg-paper px-4 py-2 text-sm text-ink placeholder:text-ink/40 w-full max-w-sm"
         />
       </div>
 
       <div className="mt-4 rounded-card border border-ink/10 overflow-hidden">
         <table className="w-full text-left text-sm">
-          <thead className="border-b border-ink/10 bg-parchment-dim">
+          <thead className="border-b border-ink/10 bg-paper-dim">
             <tr>
               <th className="px-4 py-3 font-medium text-ink/70">Name</th>
               <th className="px-4 py-3 font-medium text-ink/70">Role</th>
@@ -295,7 +295,7 @@ export default function UsersPage() {
           </thead>
           <tbody className="divide-y divide-ink/5">
             {filtered.map((u) => (
-              <tr key={u.id} className="hover:bg-parchment-dim/50">
+              <tr key={u.id} className="hover:bg-paper-dim/50">
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-3">
                     <div className="flex h-8 w-8 items-center justify-center rounded-full bg-ink/10 text-xs font-medium text-ink">{u.full_name.charAt(0)}</div>
@@ -310,7 +310,7 @@ export default function UsersPage() {
                 </td>
                 <td className="px-4 py-3 text-ink/60">
                   {u.role === "resident" && u.rooms ? `Block ${u.rooms.block} — Room ${u.rooms.room_number.replace(/^[AB]-/, "")}` :
-                   u.role === "resident" ? <span className="text-brass text-xs font-medium">Unassigned</span> :
+                   u.role === "resident" ? <span className="text-azure text-xs font-medium">Unassigned</span> :
                    u.role === "visitor" ? (
                     <span className={`text-xs font-medium ${u.id_verified ? "text-sage" : "text-ink/40"}`}>
                       {u.id_verified ? "✓ Verified" : "Pending"}
@@ -341,7 +341,7 @@ export default function UsersPage() {
             <select
               value={form.role}
               onChange={(e) => setForm({ ...form, role: e.target.value, roomId: "", studentNumber: "" })}
-              className="focus-ring w-full rounded-card border border-ink/15 bg-parchment px-3 py-2 text-sm"
+              className="focus-ring w-full rounded-card border border-ink/15 bg-paper px-3 py-2 text-sm"
             >
               <option value="resident">Resident</option>
               <option value="guard">Guard</option>
@@ -350,15 +350,15 @@ export default function UsersPage() {
           </div>
           <div>
             <label className="block text-sm font-medium text-ink mb-1">Full Name</label>
-            <input required value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} className="focus-ring w-full rounded-card border border-ink/15 bg-parchment px-3 py-2 text-sm" />
+            <input required value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} className="focus-ring w-full rounded-card border border-ink/15 bg-paper px-3 py-2 text-sm" />
           </div>
           <div>
             <label className="block text-sm font-medium text-ink mb-1">Email</label>
-            <input required type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="focus-ring w-full rounded-card border border-ink/15 bg-parchment px-3 py-2 text-sm" />
+            <input required type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="focus-ring w-full rounded-card border border-ink/15 bg-paper px-3 py-2 text-sm" />
           </div>
           <div>
             <label className="block text-sm font-medium text-ink mb-1">Phone</label>
-            <input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="focus-ring w-full rounded-card border border-ink/15 bg-parchment px-3 py-2 text-sm" />
+            <input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="focus-ring w-full rounded-card border border-ink/15 bg-paper px-3 py-2 text-sm" />
           </div>
 
           {form.role === "resident" && (
@@ -369,7 +369,7 @@ export default function UsersPage() {
                   required
                   value={form.roomId}
                   onChange={(e) => setForm({ ...form, roomId: e.target.value })}
-                  className="focus-ring w-full rounded-card border border-ink/15 bg-parchment px-3 py-2 text-sm"
+                  className="focus-ring w-full rounded-card border border-ink/15 bg-paper px-3 py-2 text-sm"
                 >
                   <option value="">Select a room…</option>
                   {["A", "B"].map((block) => (
@@ -385,12 +385,12 @@ export default function UsersPage() {
                   ))}
                 </select>
                 {availableRooms.length === 0 && (
-                  <p className="mt-1 text-xs text-brass">No unoccupied rooms available. Assign rooms from the Rooms page first.</p>
+                  <p className="mt-1 text-xs text-azure">No unoccupied rooms available. Assign rooms from the Rooms page first.</p>
                 )}
               </div>
               <div>
                 <label className="block text-sm font-medium text-ink mb-1">Student Number (optional)</label>
-                <input value={form.studentNumber} onChange={(e) => setForm({ ...form, studentNumber: e.target.value })} className="focus-ring w-full rounded-card border border-ink/15 bg-parchment px-3 py-2 text-sm" />
+                <input value={form.studentNumber} onChange={(e) => setForm({ ...form, studentNumber: e.target.value })} className="focus-ring w-full rounded-card border border-ink/15 bg-paper px-3 py-2 text-sm" />
               </div>
             </>
           )}
@@ -403,13 +403,13 @@ export default function UsersPage() {
               minLength={8}
               value={form.password}
               onChange={(e) => setForm({ ...form, password: e.target.value })}
-              className="focus-ring w-full rounded-card border border-ink/15 bg-parchment px-3 py-2 text-sm"
+              className="focus-ring w-full rounded-card border border-ink/15 bg-paper px-3 py-2 text-sm"
               placeholder="Minimum 8 characters"
             />
           </div>
           <div className="flex justify-end gap-3 pt-2">
             <button type="button" onClick={() => setShowCreate(false)} className="focus-ring rounded-card border border-ink/15 px-4 py-2 text-sm font-medium text-ink hover:bg-ink/5">Cancel</button>
-            <button type="submit" disabled={creating} className="focus-ring rounded-card bg-ink px-4 py-2 text-sm font-medium text-parchment hover:bg-ink-light disabled:opacity-50">
+            <button type="submit" disabled={creating} className="focus-ring rounded-card bg-ink px-4 py-2 text-sm font-medium text-paper hover:bg-ink-light disabled:opacity-50">
               {creating ? "Creating…" : "Create Account"}
             </button>
           </div>

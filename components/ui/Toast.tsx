@@ -43,7 +43,7 @@ export default function ToastContainer() {
           className={`rounded-card border px-4 py-3 text-sm font-medium shadow-lg ${
             t.type === "success" ? "border-sage/30 bg-sage/10 text-ink" :
             t.type === "error" ? "border-red-200 bg-red-50 text-red-800" :
-            "border-ink/15 bg-parchment text-ink"
+            "border-ink/15 bg-paper text-ink"
           }`}
         >
           {t.message}

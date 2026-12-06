@@ -15,7 +15,7 @@ export default function CtaFooter() {
           <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
             <Link
               href="/login"
-              className="focus-ring rounded-card bg-ink px-6 py-3.5 font-body text-[15px] font-medium text-parchment transition-colors hover:bg-ink-light"
+              className="focus-ring rounded-card bg-ink px-6 py-3.5 font-body text-[15px] font-medium text-paper transition-colors hover:bg-ink-light"
             >
               Log in
             </Link>
@@ -23,25 +23,25 @@ export default function CtaFooter() {
         </div>
       </section>
 
-      <footer className="border-t border-ink/10 bg-ink text-parchment/70">
+      <footer className="border-t border-ink/10 bg-ink text-paper/70">
         <div className="mx-auto flex max-w-6xl flex-col gap-8 px-6 py-12 md:flex-row md:items-start md:justify-between md:px-10">
           <div>
-            <span className="font-display text-xl italic text-parchment">ViFlow</span>
+            <span className="font-display text-xl italic text-paper">ViFlow</span>
             <p className="mt-3 max-w-[36ch] text-sm">
               Reusable visitor profiles. Per-visit authorization. One QR pass
               at the hostel gate.
             </p>
           </div>
           <div className="grid grid-cols-2 gap-x-12 gap-y-2 text-sm sm:grid-cols-3">
-            <Link href="/#how-it-works" className="focus-ring rounded-sm hover:text-parchment">How it works</Link>
-            <Link href="/#roles" className="focus-ring rounded-sm hover:text-parchment">Who it&apos;s for</Link>
-            <Link href="/#faq" className="focus-ring rounded-sm hover:text-parchment">Questions</Link>
-            <Link href="/dashboard/admin" className="focus-ring rounded-sm hover:text-parchment">Admin</Link>
-            <Link href="/dashboard/resident" className="focus-ring rounded-sm hover:text-parchment">Resident</Link>
-            <Link href="/dashboard/guard" className="focus-ring rounded-sm hover:text-parchment">Guard</Link>
+            <Link href="/#how-it-works" className="focus-ring rounded-sm hover:text-paper">How it works</Link>
+            <Link href="/#roles" className="focus-ring rounded-sm hover:text-paper">Who it&apos;s for</Link>
+            <Link href="/#faq" className="focus-ring rounded-sm hover:text-paper">Questions</Link>
+            <Link href="/dashboard/admin" className="focus-ring rounded-sm hover:text-paper">Admin</Link>
+            <Link href="/dashboard/resident" className="focus-ring rounded-sm hover:text-paper">Resident</Link>
+            <Link href="/dashboard/guard" className="focus-ring rounded-sm hover:text-paper">Guard</Link>
           </div>
         </div>
-        <div className="border-t border-parchment/10 px-6 py-5 text-xs text-parchment/50 md:px-10">
+        <div className="border-t border-paper/10 px-6 py-5 text-xs text-paper/50 md:px-10">
           &copy; {new Date().getFullYear()} ViFlow.
         </div>
       </footer>

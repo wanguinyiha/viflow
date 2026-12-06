@@ -36,7 +36,7 @@ export default function ActivityReviewPage() {
   if (authLoading || loading || !profile) {
     return (
       <DashboardShell role="guard" roleLabel="Guard" personName="Loading…">
-        <div className="h-96 animate-pulse rounded-card border border-ink/10 bg-parchment-dim" />
+        <div className="h-96 animate-pulse rounded-card border border-ink/10 bg-paper-dim" />
       </DashboardShell>
     );
   }
@@ -55,7 +55,7 @@ export default function ActivityReviewPage() {
           <div className="overflow-hidden rounded-card border border-ink/15">
             <table className="w-full border-collapse text-left">
               <thead>
-                <tr className="border-b border-ink/15 bg-parchment-dim text-sm text-ink/60">
+                <tr className="border-b border-ink/15 bg-paper-dim text-sm text-ink/60">
                   <th className="px-4 py-3 font-medium">Visitor</th>
                   <th className="px-4 py-3 font-medium">Reason</th>
                   <th className="px-4 py-3 font-medium">Status</th>

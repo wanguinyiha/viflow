@@ -60,7 +60,7 @@ export default function ActiveVisitsPage() {
   if (authLoading || loading || !profile) {
     return (
       <DashboardShell role="resident" roleLabel="Resident" personName="Loading…">
-        <div className="h-96 animate-pulse rounded-card border border-ink/10 bg-parchment-dim" />
+        <div className="h-96 animate-pulse rounded-card border border-ink/10 bg-paper-dim" />
       </DashboardShell>
     );
   }
@@ -75,7 +75,7 @@ export default function ActiveVisitsPage() {
         ) : (
           <div className="space-y-4">
             {visits.map((visit) => (
-              <div key={visit.id} className="rounded-card border border-ink/15 bg-parchment-dim p-5">
+              <div key={visit.id} className="rounded-card border border-ink/15 bg-paper-dim p-5">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div className="flex items-center gap-4">
                     <div className="h-12 w-12 rounded-full bg-ink/10 text-ink/40 flex items-center justify-center text-lg font-medium">
@@ -100,7 +100,7 @@ export default function ActiveVisitsPage() {
                       <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-xs uppercase ${
                         visit.status === "checked_in"
                           ? "border-blue-200 bg-blue-50 text-blue-700"
-                          : "border-brass/20 bg-brass/10 text-brass-dark"
+                          : "border-azure/20 bg-azure/10 text-azure-dark"
                       }`}>
                         {visit.status === "checked_in" ? "Checked In" : "Awaiting Check-in"}
                       </span>

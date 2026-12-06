@@ -26,7 +26,7 @@ export default function SlideOver({ open, onClose, title, children }: SlideOverP
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
       <div className="absolute inset-0 bg-ink/30" onClick={onClose} />
-      <div ref={panelRef} className="relative ml-auto flex h-full w-full max-w-lg flex-col bg-parchment shadow-xl">
+      <div ref={panelRef} className="relative ml-auto flex h-full w-full max-w-lg flex-col bg-paper shadow-xl">
         <div className="flex items-center justify-between border-b border-ink/10 px-6 py-4">
           <h2 className="font-display text-xl text-ink">{title}</h2>
           <button onClick={onClose} className="focus-ring rounded-sm p-1 text-ink/40 hover:text-ink" aria-label="Close">

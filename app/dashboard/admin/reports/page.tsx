@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useMemo, useState } from "react";
 import DashboardShell from "@/components/DashboardShell";
@@ -28,7 +28,7 @@ interface StatsData {
 const barColors: Record<string, string> = {
   checked_in: "bg-blue-500",
   checked_out: "bg-ink/30",
-  pending: "bg-brass",
+  pending: "bg-amber-400",
   authorized: "bg-sage",
   denied: "bg-red-400",
   cancelled: "bg-red-300",
@@ -123,7 +123,7 @@ export default function ReportsPage() {
   if (authLoading || loading || !profile) {
     return (
       <DashboardShell role="admin" roleLabel="Administrator" personName="Loading...">
-        <div className="h-96 animate-pulse rounded-card border border-ink/10 bg-parchment-dim" />
+        <div className="h-96 animate-pulse rounded-card border border-ink/10 bg-paper-dim" />
       </DashboardShell>
     );
   }
@@ -150,7 +150,7 @@ export default function ReportsPage() {
       {/* Visit Status Breakdown */}
       <div className="mt-10">
         <h2 className="font-display text-xl text-ink">Visit Status Breakdown</h2>
-        <div className="mt-4 rounded-card border border-ink/10 bg-parchment-dim p-5">
+        <div className="mt-4 rounded-card border border-ink/10 bg-paper-dim p-5">
           {visitBreakdown.length === 0 ? (
             <p className="text-sm text-ink/40">No visit data available.</p>
           ) : (
@@ -172,7 +172,7 @@ export default function ReportsPage() {
       {/* Invitation Status Breakdown */}
       <div className="mt-10">
         <h2 className="font-display text-xl text-ink">Invitation Status Breakdown</h2>
-        <div className="mt-4 rounded-card border border-ink/10 bg-parchment-dim p-5">
+        <div className="mt-4 rounded-card border border-ink/10 bg-paper-dim p-5">
           {invitationBreakdown.length === 0 ? (
             <p className="text-sm text-ink/40">No invitation data available.</p>
           ) : (

@@ -43,6 +43,13 @@ test.describe("resident invitation creation", () => {
     await fillStable(page, "#arrival", "2030-12-25");
     await fillStable(page, "#reason", "E2E test visit");
     await fillStable(page, "#plate", "N/A");
+    // Late hydration can reset an earlier field while later ones are being
+    // filled — re-check everything right before submitting.
+    await fillStable(page, "#email", "e2e-visitor-9@example.com");
+    await fillStable(page, "#name", "E2E Visitor Nine");
+    await fillStable(page, "#arrival", "2030-12-25");
+    await fillStable(page, "#reason", "E2E test visit");
+    await fillStable(page, "#plate", "N/A");
 
     await page.getByRole("button", { name: "Send Invitation" }).click();
 

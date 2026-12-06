@@ -50,7 +50,7 @@ export default function InvitationsPage() {
   if (authLoading || loading || !profile) {
     return (
       <DashboardShell role="resident" roleLabel="Resident" personName="Loading…">
-        <div className="h-96 animate-pulse rounded-card border border-ink/10 bg-parchment-dim" />
+        <div className="h-96 animate-pulse rounded-card border border-ink/10 bg-paper-dim" />
       </DashboardShell>
     );
   }
@@ -61,7 +61,7 @@ export default function InvitationsPage() {
         title="Invitations"
         description="All invitations you have created."
         action={
-          <Link href="/dashboard/resident/invitations/new" className="focus-ring rounded-card bg-ink px-4 py-2 text-sm font-medium text-parchment hover:bg-ink-light">
+          <Link href="/dashboard/resident/invitations/new" className="focus-ring rounded-card bg-ink px-4 py-2 text-sm font-medium text-paper hover:bg-ink-light">
             New Invitation
           </Link>
         }
@@ -91,7 +91,7 @@ export default function InvitationsPage() {
             title="No invitations yet"
             description="Create your first invitation to get started."
             action={
-              <Link href="/dashboard/resident/invitations/new" className="focus-ring rounded-card bg-ink px-4 py-2 text-sm font-medium text-parchment hover:bg-ink-light">
+              <Link href="/dashboard/resident/invitations/new" className="focus-ring rounded-card bg-ink px-4 py-2 text-sm font-medium text-paper hover:bg-ink-light">
                 Create Invitation
               </Link>
             }

@@ -46,7 +46,7 @@ export default function InvitationDetailPage() {
   if (authLoading || loading || !profile || !invitation) {
     return (
       <DashboardShell role="resident" roleLabel="Resident" personName="Loading…">
-        <div className="h-96 animate-pulse rounded-card border border-ink/10 bg-parchment-dim" />
+        <div className="h-96 animate-pulse rounded-card border border-ink/10 bg-paper-dim" />
       </DashboardShell>
     );
   }
@@ -65,7 +65,7 @@ export default function InvitationDetailPage() {
       />
 
       <div className="mt-8 max-w-lg">
-        <div className="rounded-card border border-ink/15 bg-parchment-dim p-6 space-y-4">
+        <div className="rounded-card border border-ink/15 bg-paper-dim p-6 space-y-4">
           <div className="flex justify-between border-b border-ink/10 pb-3">
             <span className="text-sm text-ink/60">Visitor</span>
             <span className="text-sm font-medium text-ink">{invitation.visitor?.full_name || invitation.visitor_email}</span>

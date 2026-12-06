@@ -41,7 +41,7 @@ export default function ResidentProfilePage() {
   if (authLoading || loading || !profile) {
     return (
       <DashboardShell role="resident" roleLabel="Resident" personName="Loading…">
-        <div className="h-96 animate-pulse rounded-card border border-ink/10 bg-parchment-dim" />
+        <div className="h-96 animate-pulse rounded-card border border-ink/10 bg-paper-dim" />
       </DashboardShell>
     );
   }
@@ -65,7 +65,7 @@ export default function ResidentProfilePage() {
           <FormField label="Role" htmlFor="role">
             <Input id="role" type="text" value="Resident" disabled className="opacity-60 capitalize" />
           </FormField>
-          <button type="submit" disabled={saving} className="focus-ring rounded-card bg-ink px-5 py-2.5 text-sm font-medium text-parchment hover:bg-ink-light disabled:opacity-60">
+          <button type="submit" disabled={saving} className="focus-ring rounded-card bg-ink px-5 py-2.5 text-sm font-medium text-paper hover:bg-ink-light disabled:opacity-60">
             {saving ? "Saving…" : "Save Changes"}
           </button>
         </form>

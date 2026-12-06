@@ -52,7 +52,7 @@ export default function InvitePage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-parchment">
+      <div className="flex min-h-screen items-center justify-center bg-paper">
         <p className="font-mono text-sm text-ink/50">Loading invitation…</p>
       </div>
     );
@@ -60,11 +60,11 @@ export default function InvitePage() {
 
   if (error || !invitation) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-parchment px-6">
+      <div className="flex min-h-screen items-center justify-center bg-paper px-6">
         <div className="text-center">
           <h1 className="font-display text-3xl italic text-ink">Invalid Invitation</h1>
           <p className="mt-4 text-ink/60">{error}</p>
-          <Link href="/" className="focus-ring mt-6 inline-block rounded-card bg-ink px-5 py-2.5 text-sm text-parchment hover:bg-ink-light">
+          <Link href="/" className="focus-ring mt-6 inline-block rounded-card bg-ink px-5 py-2.5 text-sm text-paper hover:bg-ink-light">
             Go Home
           </Link>
         </div>
@@ -76,7 +76,7 @@ export default function InvitePage() {
 
   if (invitation.status === "expired") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-parchment px-6">
+      <div className="flex min-h-screen items-center justify-center bg-paper px-6">
         <div className="max-w-md text-center">
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-red-50 text-red-600">
             <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -87,7 +87,7 @@ export default function InvitePage() {
           <p className="mt-4 text-ink/60">
             This invitation is no longer valid. Please ask {invitation.resident?.full_name} to send a new invitation.
           </p>
-          <Link href="/" className="focus-ring mt-6 inline-block rounded-card bg-ink px-5 py-2.5 text-sm text-parchment hover:bg-ink-light">
+          <Link href="/" className="focus-ring mt-6 inline-block rounded-card bg-ink px-5 py-2.5 text-sm text-paper hover:bg-ink-light">
             Go Home
           </Link>
         </div>
@@ -97,7 +97,7 @@ export default function InvitePage() {
 
   if (invitation.status === "cancelled") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-parchment px-6">
+      <div className="flex min-h-screen items-center justify-center bg-paper px-6">
         <div className="max-w-md text-center">
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-red-50 text-red-600">
             <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -108,7 +108,7 @@ export default function InvitePage() {
           <p className="mt-4 text-ink/60">
             This invitation has been cancelled by the resident.
           </p>
-          <Link href="/" className="focus-ring mt-6 inline-block rounded-card bg-ink px-5 py-2.5 text-sm text-parchment hover:bg-ink-light">
+          <Link href="/" className="focus-ring mt-6 inline-block rounded-card bg-ink px-5 py-2.5 text-sm text-paper hover:bg-ink-light">
             Go Home
           </Link>
         </div>
@@ -118,13 +118,13 @@ export default function InvitePage() {
 
   if (invitation.status === "declined") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-parchment px-6">
+      <div className="flex min-h-screen items-center justify-center bg-paper px-6">
         <div className="max-w-md text-center">
           <h1 className="font-display text-3xl italic text-ink">Invitation Declined</h1>
           <p className="mt-4 text-ink/60">
             This invitation has been declined.
           </p>
-          <Link href="/" className="focus-ring mt-6 inline-block rounded-card bg-ink px-5 py-2.5 text-sm text-parchment hover:bg-ink-light">
+          <Link href="/" className="focus-ring mt-6 inline-block rounded-card bg-ink px-5 py-2.5 text-sm text-paper hover:bg-ink-light">
             Go Home
           </Link>
         </div>
@@ -134,7 +134,7 @@ export default function InvitePage() {
 
   if (invitation.status === "accepted") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-parchment px-6">
+      <div className="flex min-h-screen items-center justify-center bg-paper px-6">
         <div className="max-w-md text-center">
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-sage/10 text-sage">
             <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -145,7 +145,7 @@ export default function InvitePage() {
           <p className="mt-4 text-ink/60">
             This invitation has been accepted. Present your visit code to the guard when you arrive.
           </p>
-          <div className="mt-6 rounded-card border border-ink/15 bg-parchment-dim p-6">
+          <div className="mt-6 rounded-card border border-ink/15 bg-paper-dim p-6">
             <p className="text-sm text-ink/60">Your Visit Code</p>
             <p className="mt-2 font-mono text-2xl font-bold text-ink">{invitation.visit_code}</p>
           </div>
@@ -156,20 +156,20 @@ export default function InvitePage() {
 
   // Pending invitation — show details
   return (
-    <div className="flex min-h-screen items-center justify-center bg-parchment px-6">
+    <div className="flex min-h-screen items-center justify-center bg-paper px-6">
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
           <Link href="/" className="inline-flex items-center gap-2">
             <svg width="24" height="24" viewBox="0 0 26 26" fill="none" aria-hidden="true">
-              <rect x="1" y="1" width="24" height="24" rx="3" stroke="#16233B" strokeWidth="1.5" />
-              <path d="M6 9.5L13 17L20 6" stroke="#B8863B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              <rect x="1" y="1" width="24" height="24" rx="3" stroke="#12294A" strokeWidth="1.5" />
+              <path d="M6 9.5L13 17L20 6" stroke="#2563EB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             <span className="font-display text-xl italic text-ink">ViFlow</span>
           </Link>
         </div>
 
-        <div className="rounded-card border border-ink/15 bg-parchment-dim p-8">
-          <p className="font-mono text-[13px] text-brass-dark">You have been invited</p>
+        <div className="rounded-card border border-ink/15 bg-paper-dim p-8">
+          <p className="font-mono text-[13px] text-azure-dark">You have been invited</p>
           <h1 className="mt-3 font-display text-2xl italic text-ink">
             Visit {invitation.resident?.full_name}
           </h1>
@@ -208,7 +208,7 @@ export default function InvitePage() {
           <div className="mt-8 space-y-3">
             <Link
               href={`/register?invitation=${invitation.id}`}
-              className="focus-ring block w-full rounded-card bg-ink px-5 py-3 text-center text-sm font-medium text-parchment transition-colors hover:bg-ink-light"
+              className="focus-ring block w-full rounded-card bg-ink px-5 py-3 text-center text-sm font-medium text-paper transition-colors hover:bg-ink-light"
             >
               Accept Invitation
             </Link>

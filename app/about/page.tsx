@@ -8,7 +8,7 @@ export default function About() {
       <main>
         <section className="border-b border-ink/10">
           <div className="mx-auto max-w-3xl px-6 py-20 md:px-10 md:py-28">
-            <p className="font-mono text-[13px] text-brass-dark">About ViFlow</p>
+            <p className="font-mono text-[13px] text-azure-dark">About ViFlow</p>
             <h1 className="mt-4 font-display text-4xl italic text-ink sm:text-5xl">
               Visitor access, rethought for modern hostels.
             </h1>
@@ -21,7 +21,7 @@ export default function About() {
           </div>
         </section>
 
-        <section className="border-b border-ink/10 bg-parchment-dim">
+        <section className="border-b border-ink/10 bg-paper-dim">
           <div className="mx-auto max-w-3xl px-6 py-20 md:px-10 md:py-28">
             <h2 className="font-display text-3xl italic text-ink">The problem</h2>
             <div className="mt-8 space-y-6 text-ink/70">
@@ -65,7 +65,7 @@ export default function About() {
           </div>
         </section>
 
-        <section className="border-b border-ink/10 bg-parchment-dim">
+        <section className="border-b border-ink/10 bg-paper-dim">
           <div className="mx-auto max-w-3xl px-6 py-20 md:px-10 md:py-28">
             <h2 className="font-display text-3xl italic text-ink">Security and accountability</h2>
             <div className="mt-8 space-y-6 text-ink/70">
@@ -99,7 +99,7 @@ export default function About() {
                 { title: "Guards", text: "Scan a code, get a clear verdict. Visitor, visit, resident, and room are checked together. No more guessing or flipping through a paper book." },
                 { title: "Administrators", text: "Manage residents, rooms, guards, and policies in one place. Pull up any visit, any visitor, any time. Replace scattered paper records with a searchable system." },
               ].map((role) => (
-                <div key={role.title} className="border-l-2 border-brass pl-6">
+                <div key={role.title} className="border-l-2 border-azure pl-6">
                   <h3 className="font-display text-2xl text-ink">{role.title}</h3>
                   <p className="mt-2 text-ink/70">{role.text}</p>
                 </div>

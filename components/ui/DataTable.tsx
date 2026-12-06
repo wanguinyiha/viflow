@@ -67,7 +67,7 @@ export default function DataTable<T extends { id: string }>({
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left">
           <thead>
-            <tr className="border-b border-ink/15 bg-parchment-dim text-sm text-ink/60">
+            <tr className="border-b border-ink/15 bg-paper-dim text-sm text-ink/60">
               {columns.map((col) => (
                 <th
                   key={col.key}
@@ -98,7 +98,7 @@ export default function DataTable<T extends { id: string }>({
                 <tr
                   key={row.id}
                   className={`border-b border-ink/5 last:border-b-0 ${
-                    onRowClick ? "cursor-pointer hover:bg-parchment-dim/50" : ""
+                    onRowClick ? "cursor-pointer hover:bg-paper-dim/50" : ""
                   } ${i !== paged.length - 1 ? "border-b border-ink/10" : ""}`}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
                 >
@@ -116,7 +116,7 @@ export default function DataTable<T extends { id: string }>({
         </table>
       </div>
       {totalPages > 1 && (
-        <div className="border-t border-ink/10 bg-parchment-dim px-4 py-3">
+        <div className="border-t border-ink/10 bg-paper-dim px-4 py-3">
           <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
         </div>
       )}

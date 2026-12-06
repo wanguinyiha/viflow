@@ -8,13 +8,13 @@ export default function Privacy() {
       <main>
         <section className="border-b border-ink/10">
           <div className="mx-auto max-w-3xl px-6 py-20 md:px-10 md:py-28">
-            <p className="font-mono text-[13px] text-brass-dark">Legal</p>
+            <p className="font-mono text-[13px] text-azure-dark">Legal</p>
             <h1 className="mt-4 font-display text-4xl italic text-ink">Privacy Policy</h1>
             <p className="mt-4 text-sm text-ink/50">Last updated: September 2026</p>
           </div>
         </section>
 
-        <section className="border-b border-ink/10 bg-parchment-dim">
+        <section className="border-b border-ink/10 bg-paper-dim">
           <div className="mx-auto max-w-3xl px-6 py-16 md:px-10 md:py-20">
             <div className="space-y-8 text-ink/70">
               <div>

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState, useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
@@ -245,8 +245,8 @@ export default function DashboardShell({
             depth > 0 ? "pl-6 text-[14px]" : ""
           } ${
             isActive(entry.href)
-              ? "bg-ink-light text-parchment"
-              : "text-parchment/70 hover:bg-ink-light/60"
+              ? "bg-ink-light text-paper"
+              : "text-paper/70 hover:bg-ink-light/60"
           }`}
         >
           {entry.label}
@@ -264,8 +264,8 @@ export default function DashboardShell({
           onClick={() => toggleGroup(entry.label)}
           className={`focus-ring flex w-full items-center justify-between rounded-sm px-3 py-2 text-[15px] transition-colors ${
             hasActiveChild && !isExpanded
-              ? "text-parchment"
-              : "text-parchment/50 hover:text-parchment/70"
+              ? "text-paper"
+              : "text-paper/50 hover:text-paper/70"
           }`}
         >
           <span className="font-medium uppercase tracking-wider text-[11px]">{entry.label}</span>
@@ -289,8 +289,8 @@ export default function DashboardShell({
                 href={child.href}
                 className={`focus-ring block rounded-sm px-3 py-1.5 text-[14px] transition-colors ${
                   isActive(child.href)
-                    ? "bg-ink-light text-parchment"
-                    : "text-parchment/60 hover:bg-ink-light/60"
+                    ? "bg-ink-light text-paper"
+                    : "text-paper/60 hover:bg-ink-light/60"
                 }`}
               >
                 {child.label}
@@ -303,9 +303,9 @@ export default function DashboardShell({
   }
 
   return (
-    <div className="min-h-screen bg-parchment">
+    <div className="min-h-screen bg-paper">
       {/* Mobile header */}
-      <div className="flex items-center justify-between border-b border-ink/10 bg-ink px-4 py-3 text-parchment md:hidden">
+      <div className="flex items-center justify-between border-b border-ink/10 bg-ink px-4 py-3 text-paper md:hidden">
         <button
           onClick={() => setSidebarOpen(true)}
           className="focus-ring rounded-sm p-1"
@@ -317,8 +317,8 @@ export default function DashboardShell({
         </button>
         <Link href="/" className="flex items-center gap-2">
           <svg width="20" height="20" viewBox="0 0 26 26" fill="none" aria-hidden="true">
-            <rect x="1" y="1" width="24" height="24" rx="3" stroke="#F4EEDF" strokeWidth="1.5" />
-            <path d="M6 9.5L13 17L20 6" stroke="#D3A65C" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            <rect x="1" y="1" width="24" height="24" rx="3" stroke="#F6F9FE" strokeWidth="1.5" />
+            <path d="M6 9.5L13 17L20 6" stroke="#60A5FA" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
           <span className="font-display text-lg italic">ViFlow</span>
         </Link>
@@ -336,21 +336,21 @@ export default function DashboardShell({
       <div className="grid md:grid-cols-[240px_1fr]">
         {/* Sidebar */}
         <aside
-          className={`fixed inset-y-0 left-0 z-50 w-[240px] flex flex-col border-r border-ink/10 bg-ink text-parchment transition-transform duration-200 md:static md:translate-x-0 ${
+          className={`fixed inset-y-0 left-0 z-50 w-[240px] flex flex-col border-r border-ink/10 bg-ink text-paper transition-transform duration-200 md:static md:translate-x-0 ${
             sidebarOpen ? "translate-x-0" : "-translate-x-full"
           }`}
         >
           <div className="flex items-center justify-between px-6 py-6">
             <Link href="/" className="flex items-center gap-2 focus-ring w-fit rounded-sm">
               <svg width="22" height="22" viewBox="0 0 26 26" fill="none" aria-hidden="true">
-                <rect x="1" y="1" width="24" height="24" rx="3" stroke="#F4EEDF" strokeWidth="1.5" />
-                <path d="M6 9.5L13 17L20 6" stroke="#D3A65C" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                <rect x="1" y="1" width="24" height="24" rx="3" stroke="#F6F9FE" strokeWidth="1.5" />
+                <path d="M6 9.5L13 17L20 6" stroke="#60A5FA" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
               <span className="font-display text-lg italic">ViFlow</span>
             </Link>
             <button
               onClick={() => setSidebarOpen(false)}
-              className="focus-ring rounded-sm p-1 text-parchment/50 hover:text-parchment md:hidden"
+              className="focus-ring rounded-sm p-1 text-paper/50 hover:text-paper md:hidden"
               aria-label="Close menu"
             >
               <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -363,16 +363,16 @@ export default function DashboardShell({
             {items.map((entry) => renderItem(entry))}
           </nav>
 
-          <div className="border-t border-parchment/10 px-6 py-5">
-            <p className="font-mono text-[11px] uppercase text-brass-light">{roleLabel}</p>
-            <p className="mt-1 truncate text-sm text-parchment/80">{personName}</p>
+          <div className="border-t border-paper/10 px-6 py-5">
+            <p className="font-mono text-[11px] uppercase text-azure-light">{roleLabel}</p>
+            <p className="mt-1 truncate text-sm text-paper/80">{personName}</p>
             <button
               onClick={async () => {
                 const { signOut } = await import("@/lib/auth");
                 await signOut();
                 router.push("/login");
               }}
-              className="focus-ring mt-3 inline-block rounded-sm text-sm text-parchment/50 hover:text-parchment/80"
+              className="focus-ring mt-3 inline-block rounded-sm text-sm text-paper/50 hover:text-paper/80"
             >
               Log out
             </button>
@@ -382,7 +382,7 @@ export default function DashboardShell({
         {/* Main content */}
         <div className="min-h-screen">
           {/* Top header bar */}
-          <header className="hidden border-b border-ink/10 bg-parchment-dim/50 px-6 py-3 md:block">
+          <header className="hidden border-b border-ink/10 bg-paper-dim/50 px-6 py-3 md:block">
             <div className="flex items-center justify-between">
               <div />
               <div className="flex items-center gap-4">
@@ -399,7 +399,7 @@ export default function DashboardShell({
                       <path d="M8 14a2 2 0 004 0" />
                     </svg>
                     {unreadCount > 0 && (
-                      <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-brass text-[10px] font-bold text-ink">
+                      <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-azure text-[10px] font-bold text-paper">
                         {unreadCount > 9 ? "9+" : unreadCount}
                       </span>
                     )}
@@ -408,14 +408,14 @@ export default function DashboardShell({
                   {panelOpen && (
                     <div
                       ref={panelRef}
-                      className="absolute right-0 top-full z-50 mt-2 w-[380px] rounded-card border border-ink/15 bg-parchment shadow-lg"
+                      className="absolute right-0 top-full z-50 mt-2 w-[380px] rounded-card border border-ink/15 bg-paper shadow-lg"
                     >
                       <div className="flex items-center justify-between border-b border-ink/10 px-4 py-3">
                         <p className="font-display text-sm italic text-ink">Notifications</p>
                         {unreadCount > 0 && (
                           <button
                             onClick={markAllRead}
-                            className="text-xs text-brass-dark hover:text-brass"
+                            className="text-xs text-azure-dark hover:text-azure"
                           >
                             Mark all as read
                           </button>
@@ -437,7 +437,7 @@ export default function DashboardShell({
                             >
                               <div className="flex items-start gap-3">
                                 {!n.read && (
-                                  <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brass" />
+                                  <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-azure" />
                                 )}
                                 <div className="min-w-0 flex-1">
                                   <p className={`text-[13px] ${n.read ? "text-ink/60" : "font-medium text-ink"}`}>

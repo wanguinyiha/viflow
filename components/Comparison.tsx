@@ -20,7 +20,7 @@ export default function Comparison() {
         <div className="mt-12 overflow-x-auto rounded-card border border-ink/15">
           <table className="w-full min-w-[560px] border-collapse text-left">
             <thead>
-              <tr className="border-b border-ink/15 bg-parchment-dim">
+              <tr className="border-b border-ink/15 bg-paper-dim">
                 <th className="px-6 py-4 font-body text-sm font-medium text-ink/60">Gate operations</th>
                 <th className="px-6 py-4 font-body text-sm font-medium text-ink/60">Sign-in book</th>
                 <th className="px-6 py-4 font-body text-sm font-medium text-ink">ViFlow</th>

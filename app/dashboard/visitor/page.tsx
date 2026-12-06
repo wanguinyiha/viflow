@@ -61,7 +61,7 @@ export default function VisitorDashboard() {
   if (authLoading || loading || !profile) {
     return (
       <DashboardShell role="visitor" roleLabel="Visitor" personName="Loading…">
-        <p className="font-mono text-[13px] text-brass-dark">Loading…</p>
+        <p className="font-mono text-[13px] text-azure-dark">Loading…</p>
       </DashboardShell>
     );
   }
@@ -71,10 +71,10 @@ export default function VisitorDashboard() {
       <h1 className="font-display text-3xl italic text-ink">Welcome back, {profile.full_name.split(" ")[0]}.</h1>
 
       <div className="mt-10 grid gap-6 lg:grid-cols-[1fr_1.1fr]">
-        <div className="perf-edge-bottom rounded-card border border-ink/15 bg-ink px-6 pb-7 pt-6 text-parchment">
-          <p className="font-mono text-[11px] uppercase text-brass-light">Visitor pass</p>
+        <div className="perf-edge-bottom rounded-card border border-ink/15 bg-ink px-6 pb-7 pt-6 text-paper">
+          <p className="font-mono text-[11px] uppercase text-azure-light">Visitor pass</p>
           <h2 className="mt-2 font-display text-xl italic">{profile.full_name}</h2>
-          <p className="mt-1 text-sm text-parchment/70">Visitor profile active</p>
+          <p className="mt-1 text-sm text-paper/70">Visitor profile active</p>
           <div className="mt-5 flex items-end justify-between">
             <div className="grid grid-cols-5 gap-[3px]" aria-hidden="true">
               {Array.from({ length: 25 }).map((_, i) => (
@@ -82,7 +82,7 @@ export default function VisitorDashboard() {
                   key={i}
                   className={`h-[6px] w-[6px] ${
                     [0, 2, 4, 5, 9, 10, 14, 15, 19, 20, 22, 24, 12, 6, 8, 16, 18].includes(i)
-                      ? "bg-parchment"
+                      ? "bg-paper"
                       : "bg-transparent"
                   }`}
                 />
@@ -94,7 +94,7 @@ export default function VisitorDashboard() {
           </div>
         </div>
 
-        <div className="rounded-card border border-ink/15 bg-parchment-dim p-6">
+        <div className="rounded-card border border-ink/15 bg-paper-dim p-6">
           <h2 className="font-display text-xl text-ink">Your profile</h2>
           <dl className="mt-4 space-y-3 text-[15px]">
             <div className="flex justify-between border-b border-ink/10 pb-2">
@@ -125,7 +125,7 @@ export default function VisitorDashboard() {
         {invitations.length === 0 ? (
           <p className="mt-4 text-sm text-ink/50">No invitations yet.</p>
         ) : (
-          <div className="mt-4 divide-y divide-ink/10 rounded-card border border-ink/15 bg-parchment-dim">
+          <div className="mt-4 divide-y divide-ink/10 rounded-card border border-ink/15 bg-paper-dim">
             {invitations.map((inv) => (
               <div key={inv.id} className="flex flex-wrap items-center justify-between gap-3 px-6 py-4">
                 <div>
@@ -136,9 +136,9 @@ export default function VisitorDashboard() {
                   </p>
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="font-mono text-xs text-brass-dark capitalize">{inv.status}</span>
+                  <span className="font-mono text-xs text-azure-dark capitalize">{inv.status}</span>
                   {inv.status === "pending" && (
-                    <button className="focus-ring rounded-card bg-ink px-4 py-2 text-sm text-parchment hover:bg-ink-light">
+                    <button className="focus-ring rounded-card bg-ink px-4 py-2 text-sm text-paper hover:bg-ink-light">
                       Respond
                     </button>
                   )}
@@ -157,7 +157,7 @@ export default function VisitorDashboard() {
           <div className="mt-4 overflow-hidden rounded-card border border-ink/15">
             <table className="w-full min-w-[420px] border-collapse text-left">
               <thead>
-                <tr className="border-b border-ink/15 bg-parchment-dim text-sm text-ink/60">
+                <tr className="border-b border-ink/15 bg-paper-dim text-sm text-ink/60">
                   <th className="px-6 py-3 font-medium">Date</th>
                   <th className="px-6 py-3 font-medium">Host</th>
                   <th className="px-6 py-3 font-medium">Room</th>
