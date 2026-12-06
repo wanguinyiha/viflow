@@ -51,11 +51,17 @@ test.describe("visitor invitation acceptance", () => {
     await login(page, "visitor@viflow.com", "visitor123");
     await page.goto(`/register?invitation=${invitation.id}`);
 
-    await fillStable(page, "#fullName", "E2E Visitor Accept");
-    await fillStable(page, "#email", "e2e-visitor-accept@example.com");
-    await fillStable(page, "#phone", "+254700000002");
-    await fillStable(page, "#idNumber", "87654322");
-    await fillStable(page, "#plate", "N/A");
+    const fields: Array<[string, string]> = [
+      ["#fullName", "E2E Visitor Accept"],
+      ["#email", "e2e-visitor-accept@example.com"],
+      ["#phone", "+254700000002"],
+      ["#idNumber", "87654322"],
+      ["#plate", "N/A"],
+    ];
+    for (const [selector, value] of fields) await fillStable(page, selector, value);
+    // Late hydration can reset an earlier field while later ones are being
+    // filled — re-check everything right before submitting.
+    for (const [selector, value] of fields) await fillStable(page, selector, value);
 
     await page.getByRole("button", { name: "Complete Registration" }).click();
 
