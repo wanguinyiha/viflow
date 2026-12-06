@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useMemo, useState } from "react";
 import DashboardShell from "@/components/DashboardShell";
@@ -93,7 +93,7 @@ export default function ActivityReviewPage() {
   if (authLoading || loading || !profile) {
     return (
       <DashboardShell role="admin" roleLabel="Administrator" personName="Loading...">
-        <div className="h-96 animate-pulse rounded-card border border-ink/10 bg-parchment-dim" />
+        <div className="h-96 animate-pulse rounded-card border border-ink/10 bg-paper-dim" />
       </DashboardShell>
     );
   }
@@ -138,7 +138,7 @@ export default function ActivityReviewPage() {
       >
         {selectedLog && (
           <div className="space-y-6">
-            <div className="rounded-card border border-ink/10 bg-parchment-dim p-4">
+            <div className="rounded-card border border-ink/10 bg-paper-dim p-4">
               <h3 className="font-display text-sm text-ink/50 uppercase tracking-wide">Action</h3>
               <p className="mt-1 font-mono text-lg text-ink">{formatAction(selectedLog.action)}</p>
             </div>

@@ -1,7 +1,7 @@
 import type { InvitationStatus, VisitStatus, VerificationStatus } from "@/lib/types";
 
 const invitationStyles: Record<InvitationStatus, string> = {
-  pending: "bg-brass/10 text-brass-dark border-brass/20",
+  pending: "bg-azure/10 text-azure-dark border-azure/20",
   accepted: "bg-sage/10 text-sage-dim border-sage/20",
   declined: "bg-red-50 text-red-700 border-red-200",
   expired: "bg-ink/5 text-ink/50 border-ink/10",
@@ -9,8 +9,8 @@ const invitationStyles: Record<InvitationStatus, string> = {
 };
 
 const visitStyles: Record<VisitStatus, string> = {
-  pending: "bg-brass/10 text-brass-dark border-brass/20",
-  authorized: "bg-brass/10 text-brass-dark border-brass/20",
+  pending: "bg-azure/10 text-azure-dark border-azure/20",
+  authorized: "bg-azure/10 text-azure-dark border-azure/20",
   checked_in: "bg-blue-50 text-blue-700 border-blue-200",
   checked_out: "bg-ink/5 text-ink/50 border-ink/10",
   cancelled: "bg-red-50 text-red-600 border-red-200",
@@ -25,13 +25,13 @@ const visitLabels: Partial<Record<VisitStatus, string>> = {
 };
 
 const verificationStyles: Record<VerificationStatus, string> = {
-  pending: "bg-brass/10 text-brass-dark border-brass/20",
+  pending: "bg-azure/10 text-azure-dark border-azure/20",
   verified: "bg-sage/10 text-sage-dim border-sage/20",
   rejected: "bg-red-50 text-red-700 border-red-200",
 };
 
 const roleStyles: Record<string, string> = {
-  visitor: "bg-brass/10 text-brass-dark border-brass/20",
+  visitor: "bg-azure/10 text-azure-dark border-azure/20",
   resident: "bg-sage/10 text-sage-dim border-sage/20",
   guard: "bg-blue-50 text-blue-700 border-blue-200",
   admin: "bg-purple-50 text-purple-700 border-purple-200",

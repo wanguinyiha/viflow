@@ -73,7 +73,7 @@ export default function Signup() {
             onClick={() => setRole(r.id)}
             className={`focus-ring rounded-full border px-4 py-2 text-sm transition-colors ${
               role === r.id
-                ? "border-ink bg-ink text-parchment"
+                ? "border-ink bg-ink text-paper"
                 : "border-ink/20 text-ink/70 hover:border-ink/40"
             }`}
           >
@@ -97,7 +97,7 @@ export default function Signup() {
             name="name"
             type="text"
             required
-            className="focus-ring w-full rounded-sm border border-ink/20 bg-parchment px-3.5 py-2.5 text-[15px] text-ink outline-none placeholder:text-ink/40"
+            className="focus-ring w-full rounded-sm border border-ink/20 bg-paper px-3.5 py-2.5 text-[15px] text-ink outline-none placeholder:text-ink/40"
           />
         </div>
         <div>
@@ -109,7 +109,7 @@ export default function Signup() {
             name="email"
             type="email"
             required
-            className="focus-ring w-full rounded-sm border border-ink/20 bg-parchment px-3.5 py-2.5 text-[15px] text-ink outline-none placeholder:text-ink/40"
+            className="focus-ring w-full rounded-sm border border-ink/20 bg-paper px-3.5 py-2.5 text-[15px] text-ink outline-none placeholder:text-ink/40"
           />
         </div>
         <div>
@@ -122,14 +122,14 @@ export default function Signup() {
             type="password"
             required
             minLength={6}
-            className="focus-ring w-full rounded-sm border border-ink/20 bg-parchment px-3.5 py-2.5 text-[15px] text-ink outline-none placeholder:text-ink/40"
+            className="focus-ring w-full rounded-sm border border-ink/20 bg-paper px-3.5 py-2.5 text-[15px] text-ink outline-none placeholder:text-ink/40"
             placeholder="••••••••"
           />
         </div>
         <button
           type="submit"
           disabled={loading}
-          className="focus-ring w-full rounded-card bg-ink px-6 py-3.5 font-body text-[15px] font-medium text-parchment transition-colors hover:bg-ink-light disabled:opacity-60"
+          className="focus-ring w-full rounded-card bg-ink px-6 py-3.5 font-body text-[15px] font-medium text-paper transition-colors hover:bg-ink-light disabled:opacity-60"
         >
           {loading ? "Creating account…" : "Create account"}
         </button>

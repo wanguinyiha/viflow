@@ -57,22 +57,22 @@ export async function sendInvitationEmail({
 
   const html = `
     <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff;">
-      <div style="background: #16233B; padding: 30px; text-align: center;">
-        <h1 style="color: #F4EEDF; margin: 0; font-size: 24px;">ViFlow Invitation</h1>
+      <div style="background: #12294A; padding: 30px; text-align: center;">
+        <h1 style="color: #F6F9FE; margin: 0; font-size: 24px;">ViFlow Invitation</h1>
       </div>
       <div style="padding: 30px;">
         <p style="color: #333; font-size: 16px;">Hi <strong>${visitorName}</strong>,</p>
         <p style="color: #333; font-size: 16px;">
           <strong>${residentName}</strong> has invited you to visit them at their hostel.
         </p>
-        <div style="background: #F4EEDF; padding: 20px; border-radius: 8px; margin: 20px 0;">
-          <p style="margin: 8px 0; color: #16233B;"><strong>Room:</strong> Block ${block} — Room ${roomNumber}</p>
-          <p style="margin: 8px 0; color: #16233B;"><strong>Valid From:</strong> ${new Date(visitStart).toLocaleDateString()}</p>
-          ${visitEnd ? `<p style="margin: 8px 0; color: #16233B;"><strong>Valid Until:</strong> ${new Date(visitEnd).toLocaleDateString()}</p>` : ""}
+        <div style="background: #F6F9FE; padding: 20px; border-radius: 8px; margin: 20px 0;">
+          <p style="margin: 8px 0; color: #12294A;"><strong>Room:</strong> Block ${block} — Room ${roomNumber}</p>
+          <p style="margin: 8px 0; color: #12294A;"><strong>Valid From:</strong> ${new Date(visitStart).toLocaleDateString()}</p>
+          ${visitEnd ? `<p style="margin: 8px 0; color: #12294A;"><strong>Valid Until:</strong> ${new Date(visitEnd).toLocaleDateString()}</p>` : ""}
         </div>
         <p style="color: #666; font-size: 14px;">Click the button below to accept the invitation and complete your details. You will receive your visit code after registration.</p>
         <div style="text-align: center; margin: 30px 0;">
-          <a href="${inviteUrl}" style="display: inline-block; background: #16233B; color: #F4EEDF; padding: 14px 28px; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 14px;">
+          <a href="${inviteUrl}" style="display: inline-block; background: #12294A; color: #F6F9FE; padding: 14px 28px; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 14px;">
             Accept Invitation
           </a>
         </div>
@@ -138,15 +138,15 @@ export async function sendVisitUpdateEmail({
       subject: `ViFlow: ${subjectMap[type]}`,
       html: `
         <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto;">
-          <div style="background: #16233B; padding: 20px; text-align: center;">
-            <h1 style="color: #F4EEDF; margin: 0; font-size: 20px;">ViFlow</h1>
+          <div style="background: #12294A; padding: 20px; text-align: center;">
+            <h1 style="color: #F6F9FE; margin: 0; font-size: 20px;">ViFlow</h1>
           </div>
           <div style="padding: 30px;">
-            <h2 style="color: #16233B;">${subjectMap[type]}</h2>
+            <h2 style="color: #12294A;">${subjectMap[type]}</h2>
             <p style="color: #333;">Hi ${visitorName},</p>
             <p style="color: #333;">${messageMap[type]}</p>
-            <div style="background: #F4EEDF; padding: 15px; border-radius: 8px; margin: 20px 0;">
-              <p style="margin: 5px 0; color: #16233B;"><strong>Visit Code:</strong> ${visitCode}</p>
+            <div style="background: #F6F9FE; padding: 15px; border-radius: 8px; margin: 20px 0;">
+              <p style="margin: 5px 0; color: #12294A;"><strong>Visit Code:</strong> ${visitCode}</p>
             </div>
           </div>
         </div>
@@ -173,15 +173,15 @@ export async function sendPasswordResetEmail(to: string, resetUrl: string) {
       subject: "Reset your ViFlow password",
       html: `
         <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto;">
-          <div style="background: #16233B; padding: 20px; text-align: center;">
-            <h1 style="color: #F4EEDF; margin: 0; font-size: 20px;">ViFlow</h1>
+          <div style="background: #12294A; padding: 20px; text-align: center;">
+            <h1 style="color: #F6F9FE; margin: 0; font-size: 20px;">ViFlow</h1>
           </div>
           <div style="padding: 30px;">
-            <h2 style="color: #16233B;">Password reset</h2>
+            <h2 style="color: #12294A;">Password reset</h2>
             <p style="color: #333;">Hi,</p>
             <p style="color: #333;">We received a request to reset your password. The link below is valid for 1 hour and can be used once.</p>
             <div style="text-align: center; margin: 30px 0;">
-              <a href="${resetUrl}" style="display: inline-block; background: #16233B; color: #F4EEDF; padding: 14px 28px; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 14px;">
+              <a href="${resetUrl}" style="display: inline-block; background: #12294A; color: #F6F9FE; padding: 14px 28px; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 14px;">
                 Set a new password
               </a>
             </div>
@@ -220,21 +220,21 @@ export async function sendAccountCreatedEmail({
       subject: `Your ViFlow ${role} account has been created`,
       html: `
         <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto;">
-          <div style="background: #16233B; padding: 20px; text-align: center;">
-            <h1 style="color: #F4EEDF; margin: 0; font-size: 20px;">ViFlow</h1>
+          <div style="background: #12294A; padding: 20px; text-align: center;">
+            <h1 style="color: #F6F9FE; margin: 0; font-size: 20px;">ViFlow</h1>
           </div>
           <div style="padding: 30px;">
-            <h2 style="color: #16233B;">Account Created</h2>
+            <h2 style="color: #12294A;">Account Created</h2>
             <p style="color: #333;">Hi ${fullName},</p>
             <p style="color: #333;">Your ${role} account has been created by an administrator.</p>
-            <div style="background: #F4EEDF; padding: 20px; border-radius: 8px; margin: 20px 0;">
-              <p style="margin: 8px 0; color: #16233B;"><strong>Email:</strong> ${email}</p>
-              <p style="margin: 8px 0; color: #16233B;"><strong>Password:</strong> <code style="background: #fff; padding: 2px 6px; border-radius: 3px;">${tempPassword}</code></p>
-              <p style="margin: 8px 0; color: #16233B;"><strong>Role:</strong> ${role.charAt(0).toUpperCase() + role.slice(1)}</p>
+            <div style="background: #F6F9FE; padding: 20px; border-radius: 8px; margin: 20px 0;">
+              <p style="margin: 8px 0; color: #12294A;"><strong>Email:</strong> ${email}</p>
+              <p style="margin: 8px 0; color: #12294A;"><strong>Password:</strong> <code style="background: #fff; padding: 2px 6px; border-radius: 3px;">${tempPassword}</code></p>
+              <p style="margin: 8px 0; color: #12294A;"><strong>Role:</strong> ${role.charAt(0).toUpperCase() + role.slice(1)}</p>
             </div>
             <p style="color: #666; font-size: 14px;">Please log in using the credentials above. You may change your password after logging in.</p>
             <div style="text-align: center; margin: 30px 0;">
-              <a href="${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/login" style="display: inline-block; background: #16233B; color: #F4EEDF; padding: 14px 28px; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 14px;">
+              <a href="${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/login" style="display: inline-block; background: #12294A; color: #F6F9FE; padding: 14px 28px; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 14px;">
                 Log In
               </a>
             </div>

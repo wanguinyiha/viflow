@@ -6,7 +6,7 @@ export function SkeletonLine({ className = "" }: { className?: string }) {
 
 export function SkeletonCard() {
   return (
-    <div className="rounded-card border border-ink/10 bg-parchment-dim p-6">
+    <div className="rounded-card border border-ink/10 bg-paper-dim p-6">
       <SkeletonLine className="h-4 w-1/3" />
       <SkeletonLine className="mt-3 h-8 w-1/2" />
       <SkeletonLine className="mt-3 h-3 w-2/3" />
@@ -17,7 +17,7 @@ export function SkeletonCard() {
 export function SkeletonTable({ rows = 5, cols = 4 }: { rows?: number; cols?: number }) {
   return (
     <div className="overflow-hidden rounded-card border border-ink/10">
-      <div className="border-b border-ink/10 bg-parchment-dim px-6 py-3">
+      <div className="border-b border-ink/10 bg-paper-dim px-6 py-3">
         <div className="flex gap-6">
           {Array.from({ length: cols }).map((_, i) => (
             <SkeletonLine key={i} className="h-3 flex-1" />

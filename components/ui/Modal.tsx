@@ -24,7 +24,7 @@ export default function Modal({ open, onClose, title, children, wide }: ModalPro
     <dialog
       ref={dialogRef}
       onClose={onClose}
-      className={`rounded-card border border-ink/15 bg-parchment p-0 shadow-lg backdrop:bg-ink/30 ${wide ? "w-full max-w-2xl" : "w-full max-w-lg"}`}
+      className={`rounded-card border border-ink/15 bg-paper p-0 shadow-lg backdrop:bg-ink/30 ${wide ? "w-full max-w-2xl" : "w-full max-w-lg"}`}
     >
       <div className="flex items-center justify-between border-b border-ink/10 px-6 py-4">
         <h2 className="font-display text-xl text-ink">{title}</h2>

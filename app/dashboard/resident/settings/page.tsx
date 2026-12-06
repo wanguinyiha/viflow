@@ -32,7 +32,7 @@ export default function ResidentSettingsPage() {
   if (authLoading || loading || !profile) {
     return (
       <DashboardShell role="resident" roleLabel="Resident" personName="Loading…">
-        <div className="h-96 animate-pulse rounded-card border border-ink/10 bg-parchment-dim" />
+        <div className="h-96 animate-pulse rounded-card border border-ink/10 bg-paper-dim" />
       </DashboardShell>
     );
   }
@@ -44,7 +44,7 @@ export default function ResidentSettingsPage() {
       <div className="mt-8 max-w-lg space-y-8">
         <div>
           <h2 className="font-display text-xl text-ink">Security</h2>
-          <div className="mt-4 rounded-card border border-ink/15 bg-parchment-dim p-5">
+          <div className="mt-4 rounded-card border border-ink/15 bg-paper-dim p-5">
             <p className="text-sm text-ink/70">Change your password. You will receive a reset link by email.</p>
             <button onClick={handlePasswordChange} className="focus-ring mt-4 rounded-card border border-ink/20 px-4 py-2 text-sm text-ink hover:border-ink/40">
               Change Password
@@ -54,7 +54,7 @@ export default function ResidentSettingsPage() {
 
         <div>
           <h2 className="font-display text-xl text-ink">Notifications</h2>
-          <div className="mt-4 rounded-card border border-ink/15 bg-parchment-dim p-5 space-y-4">
+          <div className="mt-4 rounded-card border border-ink/15 bg-paper-dim p-5 space-y-4">
             {[
               { label: "Invitation sent", description: "When you create a new invitation" },
               { label: "Visitor checked in", description: "When a visitor arrives" },
@@ -68,7 +68,7 @@ export default function ResidentSettingsPage() {
                 </div>
                 <label className="relative inline-flex cursor-pointer items-center">
                   <input type="checkbox" defaultChecked className="peer sr-only" />
-                  <div className="h-5 w-9 rounded-full bg-ink/20 after:absolute after:left-[2px] after:top-[2px] after:h-4 after:w-4 after:rounded-full after:bg-parchment after:transition-all peer-checked:bg-sage peer-checked:after:translate-x-full" />
+                  <div className="h-5 w-9 rounded-full bg-ink/20 after:absolute after:left-[2px] after:top-[2px] after:h-4 after:w-4 after:rounded-full after:bg-paper after:transition-all peer-checked:bg-sage peer-checked:after:translate-x-full" />
                 </label>
               </div>
             ))}
@@ -77,7 +77,7 @@ export default function ResidentSettingsPage() {
 
         <div>
           <h2 className="font-display text-xl text-ink">Account</h2>
-          <div className="mt-4 rounded-card border border-ink/15 bg-parchment-dim p-5">
+          <div className="mt-4 rounded-card border border-ink/15 bg-paper-dim p-5">
             <p className="text-sm text-ink/70">Sign out of your account on this device.</p>
             <button
               onClick={async () => {

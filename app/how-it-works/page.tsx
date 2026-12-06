@@ -89,7 +89,7 @@ export default function HowItWorksPage() {
       <main>
         <section className="border-b border-ink/10">
           <div className="mx-auto max-w-3xl px-6 py-20 md:px-10 md:py-28">
-            <p className="font-mono text-[13px] text-brass-dark">How it works</p>
+            <p className="font-mono text-[13px] text-azure-dark">How it works</p>
             <h1 className="mt-4 font-display text-4xl italic text-ink sm:text-5xl">
               From invitation to check-in, step by step.
             </h1>
@@ -100,13 +100,13 @@ export default function HowItWorksPage() {
           </div>
         </section>
 
-        <section className="border-b border-ink/10 bg-parchment-dim">
+        <section className="border-b border-ink/10 bg-paper-dim">
           <div className="mx-auto max-w-4xl px-6 py-20 md:px-10 md:py-28">
             <h2 className="font-display text-3xl italic text-ink">The visit lifecycle</h2>
             <div className="mt-12 space-y-8">
               {steps.map((step, i) => (
                 <div key={i} className="flex gap-6">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink font-mono text-sm text-parchment">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink font-mono text-sm text-paper">
                     {String(i + 1).padStart(2, "0")}
                   </div>
                   <div>
@@ -114,7 +114,7 @@ export default function HowItWorksPage() {
                     <p className="mt-2 text-ink/70">{step.description}</p>
                     <div className="mt-2 flex gap-2">
                       {step.roles.map((r) => (
-                        <span key={r} className="rounded-full bg-brass/10 border border-brass/20 px-2.5 py-0.5 text-xs text-brass-dark">
+                        <span key={r} className="rounded-full bg-azure/10 border border-azure/20 px-2.5 py-0.5 text-xs text-azure-dark">
                           {r}
                         </span>
                       ))}
@@ -131,12 +131,12 @@ export default function HowItWorksPage() {
             <h2 className="font-display text-3xl italic text-ink">What each role does</h2>
             <div className="mt-12 grid gap-8 sm:grid-cols-2">
               {roleExplanations.map((r) => (
-                <div key={r.role} className="rounded-card border border-ink/15 bg-parchment-dim p-6">
+                <div key={r.role} className="rounded-card border border-ink/15 bg-paper-dim p-6">
                   <h3 className="font-display text-2xl text-ink">{r.role}</h3>
                   <ul className="mt-4 space-y-3 text-ink/70">
                     {r.items.map((item) => (
                       <li key={item} className="flex items-start gap-2">
-                        <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brass" />
+                        <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-azure" />
                         {item}
                       </li>
                     ))}
@@ -147,7 +147,7 @@ export default function HowItWorksPage() {
           </div>
         </section>
 
-        <section className="border-b border-ink/10 bg-parchment-dim">
+        <section className="border-b border-ink/10 bg-paper-dim">
           <div className="mx-auto max-w-3xl px-6 py-20 md:px-10 md:py-28">
             <h2 className="font-display text-3xl italic text-ink">Important rules</h2>
             <div className="mt-8 space-y-4 text-ink/70">

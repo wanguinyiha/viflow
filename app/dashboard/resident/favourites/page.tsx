@@ -182,7 +182,7 @@ export default function FavouritesPage() {
   if (loading || !profile) {
     return (
       <DashboardShell role="resident" roleLabel="Resident" personName="Loading…">
-        <div className="h-96 animate-pulse rounded-card border border-ink/10 bg-parchment-dim" />
+        <div className="h-96 animate-pulse rounded-card border border-ink/10 bg-paper-dim" />
       </DashboardShell>
     );
   }
@@ -195,7 +195,7 @@ export default function FavouritesPage() {
         action={
           <button
             onClick={() => setShowSearch(true)}
-            className="focus-ring rounded-card bg-ink px-4 py-2 text-sm font-medium text-parchment hover:bg-ink-light"
+            className="focus-ring rounded-card bg-ink px-4 py-2 text-sm font-medium text-paper hover:bg-ink-light"
           >
             Add Favourite
           </button>
@@ -211,7 +211,7 @@ export default function FavouritesPage() {
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {favourites.map((fav) => (
-              <div key={fav.id} className="rounded-card border border-ink/15 bg-parchment-dim p-5">
+              <div key={fav.id} className="rounded-card border border-ink/15 bg-paper-dim p-5">
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3">
                     <div className="h-10 w-10 rounded-full bg-ink/10 text-ink/40 flex items-center justify-center text-sm font-medium">
@@ -236,7 +236,7 @@ export default function FavouritesPage() {
                 <div className="mt-4 flex gap-2">
                   <a
                     href={`/dashboard/resident/invitations/new?visitor=${fav.visitor_id}`}
-                    className="focus-ring rounded-card bg-ink px-3 py-1.5 text-xs font-medium text-parchment hover:bg-ink-light"
+                    className="focus-ring rounded-card bg-ink px-3 py-1.5 text-xs font-medium text-paper hover:bg-ink-light"
                   >
                     Invite
                   </a>
@@ -297,7 +297,7 @@ export default function FavouritesPage() {
                     ) : (
                       <button
                         onClick={() => handleAddFavourite(visitor)}
-                        className="focus-ring rounded-card bg-sage px-3 py-1.5 text-xs font-medium text-parchment hover:bg-sage-dim"
+                        className="focus-ring rounded-card bg-sage px-3 py-1.5 text-xs font-medium text-paper hover:bg-sage-dim"
                       >
                         Add
                       </button>
@@ -334,7 +334,7 @@ export default function FavouritesPage() {
               <button
                 onClick={handleSaveEdit}
                 disabled={saving}
-                className="focus-ring rounded-card bg-ink px-5 py-2.5 text-sm font-medium text-parchment hover:bg-ink-light disabled:opacity-60"
+                className="focus-ring rounded-card bg-ink px-5 py-2.5 text-sm font-medium text-paper hover:bg-ink-light disabled:opacity-60"
               >
                 {saving ? "Saving…" : "Save Changes"}
               </button>

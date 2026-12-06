@@ -12,7 +12,7 @@ export default function StatCard({
   className?: string;
 }) {
   return (
-    <div className={`rounded-card border border-ink/15 bg-parchment-dim px-5 py-4 ${className}`}>
+    <div className={`rounded-card border border-ink/15 bg-paper-dim px-5 py-4 ${className}`}>
       <div className="flex items-start justify-between">
         <div>
           <p className="font-mono text-2xl text-ink">{value}</p>

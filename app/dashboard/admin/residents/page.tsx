@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState, useCallback } from "react";
 import DashboardShell from "@/components/DashboardShell";
@@ -174,7 +174,7 @@ export default function ResidentsPage() {
   if (authLoading || loading || !profile) {
     return (
       <DashboardShell role="admin" roleLabel="Administrator" personName="Loading…">
-        <div className="space-y-3">{[1, 2, 3, 4, 5].map((i) => <div key={i} className="h-14 animate-pulse rounded-card border border-ink/10 bg-parchment-dim" />)}</div>
+        <div className="space-y-3">{[1, 2, 3, 4, 5].map((i) => <div key={i} className="h-14 animate-pulse rounded-card border border-ink/10 bg-paper-dim" />)}</div>
       </DashboardShell>
     );
   }
@@ -190,9 +190,9 @@ export default function ResidentsPage() {
 
       <div className="mt-6 flex flex-wrap gap-3">
         <input type="text" placeholder="Search by name, email, or room…" value={search} onChange={(e) => setSearch(e.target.value)}
-          className="focus-ring rounded-card border border-ink/15 bg-parchment px-4 py-2 text-sm text-ink placeholder:text-ink/40 w-64" />
+          className="focus-ring rounded-card border border-ink/15 bg-paper px-4 py-2 text-sm text-ink placeholder:text-ink/40 w-64" />
         <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}
-          className="focus-ring rounded-card border border-ink/15 bg-parchment px-4 py-2 text-sm">
+          className="focus-ring rounded-card border border-ink/15 bg-paper px-4 py-2 text-sm">
           <option value="">All statuses</option>
           <option value="active">Active</option>
           <option value="inactive">Inactive</option>
@@ -201,7 +201,7 @@ export default function ResidentsPage() {
 
       <div className="mt-4 rounded-card border border-ink/10 overflow-hidden">
         <table className="w-full text-left text-sm">
-          <thead className="border-b border-ink/10 bg-parchment-dim">
+          <thead className="border-b border-ink/10 bg-paper-dim">
             <tr>
               <th className="px-4 py-3 font-medium text-ink/70">Name</th>
               <th className="px-4 py-3 font-medium text-ink/70">Room</th>
@@ -212,7 +212,7 @@ export default function ResidentsPage() {
           </thead>
           <tbody className="divide-y divide-ink/5">
             {filtered.map((r) => (
-              <tr key={r.id} className="hover:bg-parchment-dim/50">
+              <tr key={r.id} className="hover:bg-paper-dim/50">
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-3">
                     <div className="flex h-8 w-8 items-center justify-center rounded-full bg-ink/10 text-xs font-medium text-ink">
@@ -242,7 +242,7 @@ export default function ResidentsPage() {
                 <td className="px-4 py-3 text-right space-x-2">
                   <button onClick={() => setSelectedResident(r)} className="text-xs text-ink/50 hover:text-ink">View</button>
                   {!r.room && (
-                    <button onClick={() => openAssignRoom(r)} className="text-xs text-brass hover:text-brass-light">Assign Room</button>
+                    <button onClick={() => openAssignRoom(r)} className="text-xs text-azure hover:text-azure-dark">Assign Room</button>
                   )}
                   {r.room && (
                     <button onClick={() => openChangeRoom(r)} className="text-xs text-ink/50 hover:text-ink">Change Room</button>
@@ -286,14 +286,14 @@ export default function ResidentsPage() {
               <div className="flex items-center justify-between">
                 <h3 className="font-display text-lg text-ink">Room Assignment</h3>
                 {!selectedResident.room && (
-                  <button onClick={() => openAssignRoom(selectedResident)} className="focus-ring rounded-card bg-ink px-3 py-1.5 text-xs font-medium text-parchment hover:bg-ink-light transition-colors">
+                  <button onClick={() => openAssignRoom(selectedResident)} className="focus-ring rounded-card bg-ink px-3 py-1.5 text-xs font-medium text-paper hover:bg-ink-light transition-colors">
                     Assign Room
                   </button>
                 )}
               </div>
 
               {selectedResident.room ? (
-                <div className="mt-3 rounded-card border border-ink/10 bg-parchment-dim/50 p-4">
+                <div className="mt-3 rounded-card border border-ink/10 bg-paper-dim/50 p-4">
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="font-medium text-ink">Block {selectedResident.room.block} — Room {selectedResident.room.room_number.replace(/^[AB]-/, "")}</p>
@@ -320,7 +320,7 @@ export default function ResidentsPage() {
           <div>
             <label className="block text-sm font-medium text-ink mb-1">Room</label>
             <select value={selectedRoomId} onChange={(e) => setSelectedRoomId(e.target.value)}
-              className="focus-ring w-full rounded-card border border-ink/15 bg-parchment px-3 py-2 text-sm">
+              className="focus-ring w-full rounded-card border border-ink/15 bg-paper px-3 py-2 text-sm">
               <option value="">Select a room…</option>
               {["A", "B"].map((block) => (
                 <optgroup key={block} label={`Block ${block}`}>
@@ -339,7 +339,7 @@ export default function ResidentsPage() {
             <button type="button" onClick={() => { setShowAssign(false); setAssignTarget(null); setSelectedRoomId(""); }}
               className="focus-ring rounded-card border border-ink/15 px-4 py-2 text-sm font-medium text-ink hover:bg-ink/5">Cancel</button>
             <button onClick={handleAssignRoom} disabled={!selectedRoomId || assigning}
-              className="focus-ring rounded-card bg-ink px-4 py-2 text-sm font-medium text-parchment hover:bg-ink-light disabled:opacity-50">
+              className="focus-ring rounded-card bg-ink px-4 py-2 text-sm font-medium text-paper hover:bg-ink-light disabled:opacity-50">
               {assigning ? "Assigning…" : "Assign Room"}
             </button>
           </div>
@@ -356,7 +356,7 @@ export default function ResidentsPage() {
           <div>
             <label className="block text-sm font-medium text-ink mb-1">New Room</label>
             <select value={newRoomId} onChange={(e) => setNewRoomId(e.target.value)}
-              className="focus-ring w-full rounded-card border border-ink/15 bg-parchment px-3 py-2 text-sm">
+              className="focus-ring w-full rounded-card border border-ink/15 bg-paper px-3 py-2 text-sm">
               <option value="">Select a room…</option>
               {["A", "B"].map((block) => (
                 <optgroup key={block} label={`Block ${block}`}>
@@ -375,7 +375,7 @@ export default function ResidentsPage() {
             <button type="button" onClick={() => { setShowChangeRoom(false); setChangeTarget(null); setNewRoomId(""); }}
               className="focus-ring rounded-card border border-ink/15 px-4 py-2 text-sm font-medium text-ink hover:bg-ink/5">Cancel</button>
             <button onClick={handleChangeRoom} disabled={!newRoomId || changing}
-              className="focus-ring rounded-card bg-ink px-4 py-2 text-sm font-medium text-parchment hover:bg-ink-light disabled:opacity-50">
+              className="focus-ring rounded-card bg-ink px-4 py-2 text-sm font-medium text-paper hover:bg-ink-light disabled:opacity-50">
               {changing ? "Changing…" : "Change Room"}
             </button>
           </div>

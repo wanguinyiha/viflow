@@ -26,11 +26,11 @@ function StatusShell({
   variant?: "error" | "info";
 }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-parchment px-6">
+    <div className="flex min-h-screen items-center justify-center bg-paper px-6">
       <div className="max-w-md text-center">
         <div
           className={`mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full ${
-            variant === "error" ? "bg-red-50 text-red-600" : "bg-brass/10 text-brass-dark"
+            variant === "error" ? "bg-red-50 text-red-600" : "bg-azure/10 text-azure-dark"
           }`}
         >
           <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -42,7 +42,7 @@ function StatusShell({
         <p className="mt-4 text-ink/60">{message}</p>
         <Link
           href="/"
-          className="focus-ring mt-6 inline-block rounded-card bg-ink px-5 py-2.5 text-sm text-parchment hover:bg-ink-light"
+          className="focus-ring mt-6 inline-block rounded-card bg-ink px-5 py-2.5 text-sm text-paper hover:bg-ink-light"
         >
           Go Home
         </Link>
@@ -76,7 +76,7 @@ export default function PassPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-parchment">
+      <div className="flex min-h-screen items-center justify-center bg-paper">
         <p className="font-mono text-sm text-ink/50">Loading pass…</p>
       </div>
     );
@@ -84,7 +84,7 @@ export default function PassPage() {
 
   if (!invitation) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-parchment px-6">
+      <div className="flex min-h-screen items-center justify-center bg-paper px-6">
         <div className="text-center">
           <h1 className="font-display text-3xl italic text-ink">Pass Not Found</h1>
           <p className="mt-4 text-ink/60">This invitation could not be found.</p>
@@ -143,13 +143,13 @@ export default function PassPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-parchment px-6 py-12">
+    <div className="flex min-h-screen items-center justify-center bg-paper px-6 py-12">
       <div className="text-center">
         <div className="mb-6">
           <Link href="/" className="inline-flex items-center gap-2">
             <svg width="24" height="24" viewBox="0 0 26 26" fill="none" aria-hidden="true">
-              <rect x="1" y="1" width="24" height="24" rx="3" stroke="#16233B" strokeWidth="1.5" />
-              <path d="M6 9.5L13 17L20 6" stroke="#B8863B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              <rect x="1" y="1" width="24" height="24" rx="3" stroke="#12294A" strokeWidth="1.5" />
+              <path d="M6 9.5L13 17L20 6" stroke="#2563EB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             <span className="font-display text-xl italic text-ink">ViFlow</span>
           </Link>
@@ -167,7 +167,7 @@ export default function PassPage() {
 
         <button
           onClick={copyCode}
-          className="focus-ring mt-5 rounded-card border border-ink/20 px-4 py-2 text-sm text-ink/70 hover:bg-parchment-dim"
+          className="focus-ring mt-5 rounded-card border border-ink/20 px-4 py-2 text-sm text-ink/70 hover:bg-paper-dim"
         >
           {copied ? "Copied!" : "Copy visit code"}
         </button>
