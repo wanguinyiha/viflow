@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useCallback, useEffect, useState } from "react";
 import DashboardShell from "@/components/DashboardShell";
@@ -156,7 +156,7 @@ export default function AdminVisitsPage() {
           {[1, 2, 3, 4, 5].map((i) => (
             <div
               key={i}
-              className="h-14 animate-pulse rounded-card border border-ink/10 bg-parchment-dim"
+              className="h-14 animate-pulse rounded-card border border-ink/10 bg-paper-dim"
             />
           ))}
         </div>

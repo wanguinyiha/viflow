@@ -19,7 +19,7 @@ const roles = [
 
 export default function Roles() {
   return (
-    <section id="roles" className="border-t border-ink/10 bg-parchment-dim">
+    <section id="roles" className="border-t border-ink/10 bg-paper-dim">
       <div className="mx-auto max-w-6xl px-6 py-20 md:px-10 md:py-28">
         <div className="max-w-[46ch]">
           <h2 className="font-display text-3xl italic text-ink sm:text-4xl">
@@ -29,7 +29,7 @@ export default function Roles() {
 
         <div className="mt-14 grid gap-8 sm:grid-cols-2">
           {roles.map((role) => (
-            <div key={role.name} className="border-l-2 border-brass pl-6">
+            <div key={role.name} className="border-l-2 border-azure pl-6">
               <h3 className="font-display text-2xl text-ink">{role.name}</h3>
               <p className="mt-2 text-[15px] leading-relaxed text-ink/70">{role.body}</p>
             </div>

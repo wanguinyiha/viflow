@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import DashboardShell from "@/components/DashboardShell";
@@ -48,7 +48,7 @@ export default function AdminVisitorsPage() {
       <DashboardShell role="admin" roleLabel="Administrator" personName="Loading...">
         <div className="space-y-3">
           {[1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="h-14 animate-pulse rounded-card border border-ink/10 bg-parchment-dim" />
+            <div key={i} className="h-14 animate-pulse rounded-card border border-ink/10 bg-paper-dim" />
           ))}
         </div>
       </DashboardShell>
@@ -68,13 +68,13 @@ export default function AdminVisitorsPage() {
           placeholder="Search by name or email..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="focus-ring rounded-card border border-ink/15 bg-parchment px-4 py-2 text-sm text-ink placeholder:text-ink/40 w-64"
+          className="focus-ring rounded-card border border-ink/15 bg-paper px-4 py-2 text-sm text-ink placeholder:text-ink/40 w-64"
         />
       </div>
 
       <div className="mt-4 rounded-card border border-ink/10 overflow-hidden">
         <table className="w-full text-left text-sm">
-          <thead className="border-b border-ink/10 bg-parchment-dim">
+          <thead className="border-b border-ink/10 bg-paper-dim">
             <tr>
               <th className="px-4 py-3 font-medium text-ink/70">Name</th>
               <th className="px-4 py-3 font-medium text-ink/70">Phone</th>
@@ -86,7 +86,7 @@ export default function AdminVisitorsPage() {
           </thead>
           <tbody className="divide-y divide-ink/5">
             {filtered.map((v) => (
-              <tr key={v.id} className="hover:bg-parchment-dim/50">
+              <tr key={v.id} className="hover:bg-paper-dim/50">
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-3">
                     <div className="flex h-8 w-8 items-center justify-center rounded-full bg-ink/10 text-xs font-medium text-ink">
@@ -199,7 +199,7 @@ export default function AdminVisitorsPage() {
             <div className="border-t border-ink/10 pt-4">
               <h3 className="font-display text-lg text-ink mb-3">Verification Status</h3>
               <div className="space-y-3">
-                <div className="flex items-center justify-between rounded-card border border-ink/10 bg-parchment-dim/50 p-3">
+                <div className="flex items-center justify-between rounded-card border border-ink/10 bg-paper-dim/50 p-3">
                   <div className="flex items-center gap-2">
                     <svg className="h-5 w-5 text-ink/50" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
                       <path d="M4 4h12a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2V6a2 2 0 012-2z" />
@@ -221,7 +221,7 @@ export default function AdminVisitorsPage() {
                   )}
                 </div>
 
-                <div className="flex items-center justify-between rounded-card border border-ink/10 bg-parchment-dim/50 p-3">
+                <div className="flex items-center justify-between rounded-card border border-ink/10 bg-paper-dim/50 p-3">
                   <div className="flex items-center gap-2">
                     <svg className="h-5 w-5 text-ink/50" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
                       <path d="M10 3a4 4 0 100 8 4 4 0 000-8zM2 17.5C2 14.5 5.5 13 10 13s8 1.5 8 4.5" />

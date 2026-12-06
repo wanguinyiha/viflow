@@ -1,19 +1,19 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-ink: #16233B;
-  --color-ink-light: #233555;
-  --color-ink-soft: #3B4B67;
-  --color-parchment: #F4EEDF;
-  --color-parchment-dim: #EBE3CE;
-  --color-parchment-line: #DCD1B2;
-  --color-brass: #B8863B;
-  --color-brass-light: #D3A65C;
-  --color-brass-dark: #8F6A2C;
+  --color-ink: #12294A;
+  --color-ink-light: #1E3D66;
+  --color-ink-soft: #44597A;
+  --color-paper: #F6F9FE;
+  --color-paper-dim: #EBF1FA;
+  --color-paper-line: #D7E2F2;
+  --color-azure: #2563EB;
+  --color-azure-light: #60A5FA;
+  --color-azure-dark: #1D4ED8;
   --color-sage: #5C7A5E;
   --color-sage-light: #7A9A7C;
   --color-sage-dim: #43594A;
-  --color-slate: #5B6472;
+  --color-slate: #64748B;
 
   --font-display: var(--font-fraunces), serif;
   --font-body: var(--font-public-sans), sans-serif;
@@ -41,13 +41,13 @@ html {
 }
 
 body {
-  background-color: #F4EEDF;
-  color: #16233B;
+  background-color: #F6F9FE;
+  color: #12294A;
 }
 
 ::selection {
-  background-color: #B8863B;
-  color: #F4EEDF;
+  background-color: #2563EB;
+  color: #F6F9FE;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -70,7 +70,7 @@ body {
   right: 0;
   bottom: -1px;
   height: 12px;
-  background-image: radial-gradient(circle, #F4EEDF 3.5px, transparent 3.6px);
+  background-image: radial-gradient(circle, #F6F9FE 3.5px, transparent 3.6px);
   background-size: 18px 12px;
   background-position: 9px 0;
 }
@@ -85,7 +85,7 @@ body {
   right: 0;
   top: -1px;
   height: 12px;
-  background-image: radial-gradient(circle, #F4EEDF 3.5px, transparent 3.6px);
+  background-image: radial-gradient(circle, #F6F9FE 3.5px, transparent 3.6px);
   background-size: 18px 12px;
   background-position: 9px 0;
   z-index: 1;
@@ -96,11 +96,11 @@ body {
   width: 14px;
   height: 14px;
   border-radius: 999px;
-  background: #F4EEDF;
-  box-shadow: inset 0 2px 3px rgba(22, 35, 59, 0.35);
+  background: #F6F9FE;
+  box-shadow: inset 0 2px 3px rgba(18, 41, 74, 0.35);
 }
 
 .focus-ring:focus-visible {
-  outline: 2px solid #B8863B;
+  outline: 2px solid #2563EB;
   outline-offset: 3px;
 }

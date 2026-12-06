@@ -61,7 +61,7 @@ export default function ResidentDashboard() {
       <DashboardShell role="resident" roleLabel="Resident" personName="Loading…">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-24 animate-pulse rounded-card border border-ink/10 bg-parchment-dim" />
+            <div key={i} className="h-24 animate-pulse rounded-card border border-ink/10 bg-paper-dim" />
           ))}
         </div>
       </DashboardShell>
@@ -82,7 +82,7 @@ export default function ResidentDashboard() {
       )}
 
       {!roomAssignment?.room && (
-        <div className="mt-4 rounded-card border border-brass/30 bg-brass/5 p-4">
+        <div className="mt-4 rounded-card border border-azure/30 bg-azure/5 p-4">
           <p className="text-sm text-ink/60">No room assigned yet. Contact an administrator.</p>
         </div>
       )}
@@ -98,7 +98,7 @@ export default function ResidentDashboard() {
       </div>
 
       <div className="mt-8 flex flex-wrap gap-3">
-        <Link href="/dashboard/resident/invitations/new" className="focus-ring rounded-card bg-ink px-5 py-2.5 text-sm font-medium text-parchment hover:bg-ink-light">
+        <Link href="/dashboard/resident/invitations/new" className="focus-ring rounded-card bg-ink px-5 py-2.5 text-sm font-medium text-paper hover:bg-ink-light">
           Invite Visitor
         </Link>
         <Link href="/dashboard/resident/favourites" className="focus-ring rounded-card border border-ink/20 px-5 py-2.5 text-sm text-ink hover:border-ink/40">
@@ -118,7 +118,7 @@ export default function ResidentDashboard() {
           <div className="mt-4 overflow-hidden rounded-card border border-ink/15">
             <table className="w-full min-w-[500px] border-collapse text-left">
               <thead>
-                <tr className="border-b border-ink/15 bg-parchment-dim text-sm text-ink/60">
+                <tr className="border-b border-ink/15 bg-paper-dim text-sm text-ink/60">
                   <th className="px-4 py-3 font-medium">Date</th>
                   <th className="px-4 py-3 font-medium">Visitor</th>
                   <th className="px-4 py-3 font-medium">Check In</th>

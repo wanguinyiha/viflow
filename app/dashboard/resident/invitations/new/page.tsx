@@ -161,7 +161,7 @@ function CreateInvitationContent() {
   if (loading || !profile) {
     return (
       <DashboardShell role="resident" roleLabel="Resident" personName="Loading…">
-        <div className="h-96 animate-pulse rounded-card border border-ink/10 bg-parchment-dim" />
+        <div className="h-96 animate-pulse rounded-card border border-ink/10 bg-paper-dim" />
       </DashboardShell>
     );
   }
@@ -206,8 +206,8 @@ function CreateInvitationContent() {
                     disabled={atLimit}
                     className={`focus-ring inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition-colors disabled:opacity-60 ${
                       isSelected
-                        ? "border-ink bg-ink text-parchment"
-                        : "border-ink/20 bg-parchment-dim text-ink hover:border-ink/40"
+                        ? "border-ink bg-ink text-paper"
+                        : "border-ink/20 bg-paper-dim text-ink hover:border-ink/40"
                     }`}
                   >
                     <span className="h-5 w-5 rounded-full bg-ink/10 text-[10px] font-medium text-ink flex items-center justify-center">
@@ -231,7 +231,7 @@ function CreateInvitationContent() {
             <div className="rounded-sm border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>
           )}
 
-          <div className="rounded-card border border-ink/15 bg-parchment-dim p-4">
+          <div className="rounded-card border border-ink/15 bg-paper-dim p-4">
             <p className="text-sm text-ink/60">
               Active visitors: <span className="font-medium text-ink">{activeVisits}/4</span>
             </p>
@@ -254,7 +254,7 @@ function CreateInvitationContent() {
           </FormField>
 
           <div className="flex gap-3 pt-2">
-            <button type="submit" disabled={sending || atLimit || !residentRoomId} className="focus-ring rounded-card bg-ink px-5 py-2.5 text-sm font-medium text-parchment hover:bg-ink-light disabled:opacity-60">
+            <button type="submit" disabled={sending || atLimit || !residentRoomId} className="focus-ring rounded-card bg-ink px-5 py-2.5 text-sm font-medium text-paper hover:bg-ink-light disabled:opacity-60">
               {sending ? "Sending…" : "Send Invitation"}
             </button>
             <a href="/dashboard/resident" className="focus-ring rounded-card border border-ink/20 px-5 py-2.5 text-sm text-ink hover:border-ink/40">
@@ -271,7 +271,7 @@ export default function CreateInvitationPage() {
   return (
     <Suspense fallback={
       <DashboardShell role="resident" roleLabel="Resident" personName="Loading…">
-        <div className="h-96 animate-pulse rounded-card border border-ink/10 bg-parchment-dim" />
+        <div className="h-96 animate-pulse rounded-card border border-ink/10 bg-paper-dim" />
       </DashboardShell>
     }>
       <CreateInvitationContent />

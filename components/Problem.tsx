@@ -19,7 +19,7 @@ const problems = [
 
 export default function Problem() {
   return (
-    <section className="border-t border-ink/10 bg-parchment-dim">
+    <section className="border-t border-ink/10 bg-paper-dim">
       <div className="mx-auto max-w-6xl px-6 py-20 md:px-10 md:py-28">
         <div className="max-w-[46ch]">
           <h2 className="font-display text-3xl italic text-ink sm:text-4xl">
@@ -33,7 +33,7 @@ export default function Problem() {
 
         <div className="mt-14 grid gap-px overflow-hidden rounded-card border border-ink/10 bg-ink/10 sm:grid-cols-2">
           {problems.map((p) => (
-            <div key={p.title} className="bg-parchment-dim p-8">
+            <div key={p.title} className="bg-paper-dim p-8">
               <h3 className="font-display text-xl text-ink">{p.title}</h3>
               <p className="mt-3 text-[15px] leading-relaxed text-ink/70">{p.body}</p>
             </div>

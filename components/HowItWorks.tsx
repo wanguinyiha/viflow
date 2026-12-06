@@ -42,9 +42,9 @@ export default function HowItWorks() {
           {steps.map((step, i) => (
             <li
               key={step.title}
-              className="perf-edge-bottom relative rounded-card border border-ink/15 bg-parchment px-6 pb-8 pt-6"
+              className="perf-edge-bottom relative rounded-card border border-ink/15 bg-paper px-6 pb-8 pt-6"
             >
-              <span className="font-mono text-sm text-brass-dark">
+              <span className="font-mono text-sm text-azure-dark">
                 {String(i + 1).padStart(2, "0")}
               </span>
               <h3 className="mt-3 font-display text-xl text-ink">{step.title}</h3>

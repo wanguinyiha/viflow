@@ -2,13 +2,13 @@ import Link from "next/link";
 
 export default function GuestPage() {
   return (
-    <div className="min-h-screen bg-parchment">
-      <header className="border-b border-ink/10 bg-parchment-dim/50">
+    <div className="min-h-screen bg-paper">
+      <header className="border-b border-ink/10 bg-paper-dim/50">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-6 py-4">
           <Link href="/" className="flex items-center gap-2 focus-ring rounded-sm">
             <svg width="24" height="24" viewBox="0 0 26 26" fill="none" aria-hidden="true">
-              <rect x="1" y="1" width="24" height="24" rx="3" stroke="#16233B" strokeWidth="1.5" />
-              <path d="M6 9.5L13 17L20 6" stroke="#B8863B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              <rect x="1" y="1" width="24" height="24" rx="3" stroke="#12294A" strokeWidth="1.5" />
+              <path d="M6 9.5L13 17L20 6" stroke="#2563EB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             <span className="font-display text-lg italic text-ink">ViFlow            </span>
           </Link>
@@ -17,7 +17,7 @@ export default function GuestPage() {
             <Link href="/login" className="focus-ring rounded-sm px-4 py-2 text-sm font-medium text-ink hover:bg-ink/5">
               Log in
             </Link>
-            <Link href="/register" className="focus-ring rounded-card bg-ink px-4 py-2 text-sm font-medium text-parchment hover:bg-ink-light">
+            <Link href="/register" className="focus-ring rounded-card bg-ink px-4 py-2 text-sm font-medium text-paper hover:bg-ink-light">
               Register
             </Link>
           </div>
@@ -34,7 +34,7 @@ export default function GuestPage() {
         <div className="mt-12 space-y-10">
           {/* Step 1 */}
           <div className="flex gap-5">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brass/10 font-display text-lg text-brass-dark">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-azure/10 font-display text-lg text-azure-dark">
               1
             </div>
             <div>
@@ -48,7 +48,7 @@ export default function GuestPage() {
 
           {/* Step 2 */}
           <div className="flex gap-5">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brass/10 font-display text-lg text-brass-dark">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-azure/10 font-display text-lg text-azure-dark">
               2
             </div>
             <div>
@@ -62,7 +62,7 @@ export default function GuestPage() {
 
           {/* Step 3 */}
           <div className="flex gap-5">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brass/10 font-display text-lg text-brass-dark">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-azure/10 font-display text-lg text-azure-dark">
               3
             </div>
             <div>
@@ -76,7 +76,7 @@ export default function GuestPage() {
 
           {/* Step 4 */}
           <div className="flex gap-5">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brass/10 font-display text-lg text-brass-dark">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-azure/10 font-display text-lg text-azure-dark">
               4
             </div>
             <div>
@@ -89,14 +89,14 @@ export default function GuestPage() {
           </div>
         </div>
 
-        <div className="mt-14 rounded-card border border-ink/15 bg-parchment-dim p-6">
+        <div className="mt-14 rounded-card border border-ink/15 bg-paper-dim p-6">
           <h2 className="font-display text-lg text-ink">Don&apos;t have an invitation?</h2>
           <p className="mt-2 text-sm text-ink/60">
             You need to be invited by a resident before you can visit.
             If you know a resident, ask them to send you an invitation through ViFlow.
           </p>
           <div className="mt-4 flex gap-3">
-            <Link href="/login" className="focus-ring rounded-card bg-ink px-5 py-2.5 text-sm font-medium text-parchment hover:bg-ink-light">
+            <Link href="/login" className="focus-ring rounded-card bg-ink px-5 py-2.5 text-sm font-medium text-paper hover:bg-ink-light">
               Log In
             </Link>
             <Link href="/" className="focus-ring rounded-card border border-ink/20 px-5 py-2.5 text-sm text-ink hover:border-ink/40">

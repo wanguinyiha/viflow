@@ -41,7 +41,7 @@ export default function Pagination({
             onClick={() => onPageChange(p)}
             className={`focus-ring rounded-sm px-3 py-1 text-sm ${
               p === page
-                ? "bg-ink font-medium text-parchment"
+                ? "bg-ink font-medium text-paper"
                 : "text-ink/60 hover:text-ink"
             }`}
             aria-current={p === page ? "page" : undefined}

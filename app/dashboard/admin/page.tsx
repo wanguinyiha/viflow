@@ -63,7 +63,7 @@ export default function AdminDashboard() {
       <DashboardShell role="admin" roleLabel="Administrator" personName="Loading…">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {[1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="h-24 animate-pulse rounded-card border border-ink/10 bg-parchment-dim" />
+            <div key={i} className="h-24 animate-pulse rounded-card border border-ink/10 bg-paper-dim" />
           ))}
         </div>
       </DashboardShell>
@@ -77,7 +77,7 @@ export default function AdminDashboard() {
       <div className="flex items-center justify-between">
         <h1 className="font-display text-3xl italic text-ink">Admin Dashboard</h1>
         <div className="flex gap-2">
-          <a href="/dashboard/admin/users" className="focus-ring rounded-card border border-ink/15 bg-parchment-dim px-4 py-2 text-sm font-medium text-ink hover:border-ink/25 transition-colors">
+          <a href="/dashboard/admin/users" className="focus-ring rounded-card border border-ink/15 bg-paper-dim px-4 py-2 text-sm font-medium text-ink hover:border-ink/25 transition-colors">
             + Create User
           </a>
         </div>
@@ -140,7 +140,7 @@ export default function AdminDashboard() {
                     v.status === "checked_in" ? "bg-blue-50 text-blue-700" :
                     v.status === "checked_out" ? "bg-ink/10 text-ink/60" :
                     v.status === "denied" ? "bg-red-50 text-red-700" :
-                    "bg-brass/20 text-ink"
+                    "bg-azure/20 text-ink"
                   }`}>
                     {v.status === "checked_in" ? "active" : v.status.replace(/_/g, " ")}
                   </span>
@@ -154,19 +154,19 @@ export default function AdminDashboard() {
       <div className="mt-8">
         <h2 className="font-display text-xl text-ink mb-3">Quick Actions</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <a href="/dashboard/admin/residents" className="rounded-card border border-ink/15 bg-parchment-dim p-4 hover:border-ink/25 transition-colors">
+          <a href="/dashboard/admin/residents" className="rounded-card border border-ink/15 bg-paper-dim p-4 hover:border-ink/25 transition-colors">
             <h3 className="font-display text-sm text-ink">Residents</h3>
             <p className="mt-1 text-xs text-ink/50">Manage resident profiles & rooms</p>
           </a>
-          <a href="/dashboard/admin/rooms" className="rounded-card border border-ink/15 bg-parchment-dim p-4 hover:border-ink/25 transition-colors">
+          <a href="/dashboard/admin/rooms" className="rounded-card border border-ink/15 bg-paper-dim p-4 hover:border-ink/25 transition-colors">
             <h3 className="font-display text-sm text-ink">Rooms</h3>
             <p className="mt-1 text-xs text-ink/50">Block A & B rooms</p>
           </a>
-          <a href="/dashboard/admin/invitations" className="rounded-card border border-ink/15 bg-parchment-dim p-4 hover:border-ink/25 transition-colors">
+          <a href="/dashboard/admin/invitations" className="rounded-card border border-ink/15 bg-paper-dim p-4 hover:border-ink/25 transition-colors">
             <h3 className="font-display text-sm text-ink">Invitations</h3>
             <p className="mt-1 text-xs text-ink/50">Manage visit invitations</p>
           </a>
-          <a href="/dashboard/admin/activity" className="rounded-card border border-ink/15 bg-parchment-dim p-4 hover:border-ink/25 transition-colors">
+          <a href="/dashboard/admin/activity" className="rounded-card border border-ink/15 bg-paper-dim p-4 hover:border-ink/25 transition-colors">
             <h3 className="font-display text-sm text-ink">Security</h3>
             <p className="mt-1 text-xs text-ink/50">Activity & audit logs</p>
           </a>

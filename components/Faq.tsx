@@ -51,7 +51,7 @@ const faqs = [
 
 export default function Faq() {
   return (
-    <section id="faq" className="border-t border-ink/10 bg-parchment-dim">
+    <section id="faq" className="border-t border-ink/10 bg-paper-dim">
       <div className="mx-auto max-w-3xl px-6 py-20 md:px-10 md:py-28">
         <h2 className="font-display text-3xl italic text-ink sm:text-4xl">Frequently Asked Questions</h2>
 
@@ -60,7 +60,7 @@ export default function Faq() {
             <details key={item.q} className="group py-5">
               <summary className="focus-ring flex cursor-pointer list-none items-center justify-between gap-4 rounded-sm font-display text-lg text-ink">
                 {item.q}
-                <span className="shrink-0 text-xl text-brass-dark transition-transform group-open:rotate-45">+</span>
+                <span className="shrink-0 text-xl text-azure-dark transition-transform group-open:rotate-45">+</span>
               </summary>
               <p className="mt-3 max-w-[60ch] text-[15px] leading-relaxed text-ink/70">{item.a}</p>
             </details>
