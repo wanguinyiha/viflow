@@ -3,14 +3,17 @@ import bcrypt from "bcryptjs";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { pgErrorCode } from "@/lib/api-response";
+import { clientIp, recordConsent } from "@/lib/consent";
 import { db } from "@/lib/db";
 import { profiles, visitorProfiles } from "@/lib/db/schema";
+import { POLICY_VERSION } from "@/lib/policy";
 
 const registerSchema = z.object({
   fullName: z.string().trim().min(2).max(120),
   email: z.email().max(254),
   password: z.string().min(6).max(200),
   role: z.enum(["visitor", "resident"]).default("visitor"),
+  consent: z.boolean(),
 });
 
 export async function POST(request: Request) {
@@ -29,7 +32,15 @@ export async function POST(request: Request) {
     );
   }
 
-  const { fullName, email, password, role } = parsed.data;
+  const { fullName, email, password, role, consent } = parsed.data;
+
+  // DPA: no account without an accepted privacy policy.
+  if (!consent) {
+    return NextResponse.json(
+      { error: "Please accept the Privacy Policy to continue." },
+      { status: 400 }
+    );
+  }
 
   const [existing] = await db
     .select({ id: profiles.id })
@@ -57,6 +68,8 @@ export async function POST(request: Request) {
         .insert(visitorProfiles)
         .values({ userId: profile.id, fullName, email });
     }
+
+    await recordConsent(profile.id, POLICY_VERSION, clientIp(request));
   } catch (err) {
     // Unique violation (email registered between our check and the insert)
     if (pgErrorCode(err) === "23505") {

@@ -44,6 +44,9 @@ export interface VisitorProfile {
   id_verified: boolean;
   photo_url: string | null;
   photo_verified: boolean;
+  extracted_id_number: string | null;
+  ai_confidence_score: string | null;
+  ai_flags: string[];
   created_at: string;
   updated_at: string;
 }
