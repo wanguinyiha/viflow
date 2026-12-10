@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Fraunces, Public_Sans, IBM_Plex_Mono } from "next/font/google";
+import PwaRegister from "@/components/PwaRegister";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -25,6 +26,18 @@ export const metadata: Metadata = {
   title: "ViFlow — Visitor access for student hostels",
   description:
     "ViFlow gives every hostel visitor a reusable digital profile, while every visit still needs a resident's sign-off. One QR pass replaces the sign-in book at the gate.",
+  appleWebApp: {
+    capable: true,
+    title: "ViFlow",
+    statusBarStyle: "default",
+  },
+  icons: {
+    apple: "/apple-touch-icon.png",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#12294A",
 };
 
 export default function RootLayout({
@@ -34,7 +47,10 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className={`${fraunces.variable} ${publicSans.variable} ${plexMono.variable}`}>
-      <body className="font-body antialiased">{children}</body>
+      <body className="font-body antialiased">
+        <PwaRegister />
+        {children}
+      </body>
     </html>
   );
 }

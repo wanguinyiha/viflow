@@ -1,7 +1,54 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSessionUser } from "./lib/session";
+import { rateLimit } from "./lib/rate-limit";
+
+/**
+ * Brute-force / abuse brake on the endpoints where repeated POSTs hurt most.
+ * Limits are per IP + path; 429s carry a Retry-After header.
+ */
+const RATE_RULES: Record<string, { limit: number; windowMs: number }> = {
+  // Credential stuffing: 40 attempts / 5 min per IP
+  "/api/auth/callback/credentials": { limit: 40, windowMs: 5 * 60_000 },
+  // Signup spam: 30 / 5 min
+  "/api/auth/register": { limit: 30, windowMs: 5 * 60_000 },
+  // Reset-link hammering (and mailbox flooding): 5 / 10 min
+  "/api/auth/forgot-password": { limit: 5, windowMs: 10 * 60_000 },
+  "/api/auth/reset-password": { limit: 10, windowMs: 10 * 60_000 },
+  // Public registration incl. server-side ID OCR (CPU heavy): 20 / 5 min
+  "/api/visitor/register": { limit: 20, windowMs: 5 * 60_000 },
+};
+
+function applyRateLimit(request: NextRequest): NextResponse | null {
+  if (request.method !== "POST") return null;
+
+  const rule = RATE_RULES[request.nextUrl.pathname];
+  if (!rule) return null;
+
+  const forwarded = request.headers.get("x-forwarded-for");
+  const ip = forwarded?.split(",")[0]?.trim() || "unknown";
+  const result = rateLimit(
+    `${request.nextUrl.pathname}:${ip}`,
+    rule.limit,
+    rule.windowMs
+  );
+
+  if (!result.ok) {
+    return NextResponse.json(
+      { error: "Too many requests. Please try again shortly." },
+      {
+        status: 429,
+        headers: { "Retry-After": String(result.retryAfterSeconds) },
+      }
+    );
+  }
+  return null;
+}
 
 export async function proxy(request: NextRequest) {
+  // Cheap check first — never hash a session for a request we're about to drop
+  const limited = applyRateLimit(request);
+  if (limited) return limited;
+
   const pathname = request.nextUrl.pathname;
 
   // Allow API routes, static files, images
@@ -23,7 +70,6 @@ export async function proxy(request: NextRequest) {
   );
 
   const authRoutes = ["/login", "/signup", "/forgot-password", "/reset-password"];
-
   if (authRoutes.includes(pathname)) {
     if (user) {
       return NextResponse.redirect(
@@ -65,5 +111,12 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api|_next/static|_next/image|_next/data|favicon.ico).*)"],
+  matcher: [
+    "/((?!api|_next/static|_next/image|_next/data|favicon.ico).*)",
+    "/api/auth/callback/credentials",
+    "/api/auth/register",
+    "/api/auth/forgot-password",
+    "/api/auth/reset-password",
+    "/api/visitor/register",
+  ],
 };

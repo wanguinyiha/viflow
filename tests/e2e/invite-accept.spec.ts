@@ -62,6 +62,7 @@ test.describe("visitor invitation acceptance", () => {
     // Late hydration can reset an earlier field while later ones are being
     // filled — re-check everything right before submitting.
     for (const [selector, value] of fields) await fillStable(page, selector, value);
+    await page.locator("#consent").check();
 
     await page.getByRole("button", { name: "Complete Registration" }).click();
 

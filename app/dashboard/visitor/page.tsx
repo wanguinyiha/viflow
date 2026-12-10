@@ -5,6 +5,13 @@ import DashboardShell from "@/components/DashboardShell";
 import { useAuth } from "@/lib/context/AuthContext";
 import type { VisitorProfile } from "@/lib/types";
 
+interface ConsentState {
+  policy_version: string;
+  status: "granted" | "withdrawn" | "none";
+  granted_at: string | null;
+  withdrawn_at: string | null;
+}
+
 interface Invitation {
   id: string;
   visit_start: string;
@@ -33,6 +40,8 @@ export default function VisitorDashboard() {
   const [visitorProfile, setVisitorProfile] = useState<VisitorProfile | null>(null);
   const [invitations, setInvitations] = useState<Invitation[]>([]);
   const [visits, setVisits] = useState<Visit[]>([]);
+  const [consent, setConsent] = useState<ConsentState | null>(null);
+  const [withdrawing, setWithdrawing] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -53,10 +62,20 @@ export default function VisitorDashboard() {
       const vstJson = vstRes.ok ? await vstRes.json() : null;
       setVisits(vstJson?.data ?? []);
 
+      const cRes = await fetch("/api/me/consent");
+      if (cRes.ok) setConsent(await cRes.json());
+
       setLoading(false);
     }
     load();
   }, [authLoading, profile]);
+
+  async function withdrawConsent() {
+    setWithdrawing(true);
+    const res = await fetch("/api/me/consent", { method: "POST" });
+    if (res.ok) setConsent(await res.json());
+    setWithdrawing(false);
+  }
 
   if (authLoading || loading || !profile) {
     return (
@@ -99,8 +118,20 @@ export default function VisitorDashboard() {
           <dl className="mt-4 space-y-3 text-[15px]">
             <div className="flex justify-between border-b border-ink/10 pb-2">
               <dt className="text-ink/60">ID document</dt>
-              <dd className={visitorProfile?.id_verified ? "text-sage-dim" : "text-ink/40"}>
-                {visitorProfile?.id_verified ? "Verified" : "Not uploaded"}
+              <dd
+                className={
+                  visitorProfile?.id_verified
+                    ? "text-sage-dim"
+                    : visitorProfile?.id_document_url
+                      ? "text-azure-dark"
+                      : "text-ink/40"
+                }
+              >
+                {visitorProfile?.id_verified
+                  ? "Verified"
+                  : visitorProfile?.id_document_url
+                    ? "Awaiting review"
+                    : "Not uploaded"}
               </dd>
             </div>
             <div className="flex justify-between border-b border-ink/10 pb-2">
@@ -117,6 +148,39 @@ export default function VisitorDashboard() {
           <button className="focus-ring mt-5 rounded-card border border-ink/20 px-4 py-2 text-sm text-ink hover:border-ink/40">
             Edit profile
           </button>
+        </div>
+      </div>
+
+      <div className="mt-10 rounded-card border border-ink/15 bg-paper-dim p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 className="font-display text-xl text-ink">Privacy &amp; consent</h2>
+            <p className="mt-1 max-w-xl text-sm text-ink/50">
+              {consent?.status === "granted" ? (
+                <>
+                  Consent to the Privacy Policy (v{consent.policy_version}) recorded
+                  {consent.granted_at
+                    ? ` on ${new Date(consent.granted_at).toLocaleDateString()}`
+                    : ""}
+                  .
+                </>
+              ) : consent?.status === "withdrawn" ? (
+                <>Consent withdrawn on {consent.withdrawn_at ? new Date(consent.withdrawn_at).toLocaleDateString() : "an earlier date"}.</>
+              ) : (
+                <>No consent on record for the current privacy policy.</>
+              )}
+            </p>
+          </div>
+          {consent?.status === "granted" && (
+            <button
+              type="button"
+              onClick={withdrawConsent}
+              disabled={withdrawing}
+              className="focus-ring rounded-card border border-ink/20 px-4 py-2 text-sm text-ink hover:border-ink/40 disabled:opacity-60"
+            >
+              {withdrawing ? "Withdrawing…" : "Withdraw consent"}
+            </button>
+          )}
         </div>
       </div>
 

@@ -26,11 +26,12 @@ export default function Signup() {
     const fullName = formData.get("name") as string;
     const email = formData.get("email") as string;
     const password = formData.get("password") as string;
+    const consent = formData.get("consent") === "true";
 
     const res = await fetch("/api/auth/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ fullName, email, password, role }),
+      body: JSON.stringify({ fullName, email, password, role, consent }),
     });
 
     if (!res.ok) {
@@ -126,6 +127,28 @@ export default function Signup() {
             placeholder="••••••••"
           />
         </div>
+        <label className="flex items-start gap-2 text-sm text-ink/70">
+          <input
+            id="consent"
+            name="consent"
+            type="checkbox"
+            value="true"
+            required
+            className="focus-ring mt-0.5 h-4 w-4 shrink-0 rounded border-ink/30 text-azure accent-azure"
+          />
+          <span>
+            I agree to the{" "}
+            <a
+              href="/privacy"
+              target="_blank"
+              rel="noreferrer"
+              className="text-azure-dark underline underline-offset-2"
+            >
+              Privacy Policy
+            </a>
+            .
+          </span>
+        </label>
         <button
           type="submit"
           disabled={loading}

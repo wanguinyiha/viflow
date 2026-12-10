@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import crypto from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
+import { clientIp, recordConsent } from "@/lib/consent";
 import { db } from "@/lib/db";
 import {
   invitations,
@@ -13,7 +14,10 @@ import {
 } from "@/lib/db/schema";
 import { invitationAccepted } from "@/lib/notifications";
 import { pgErrorCode } from "@/lib/api-response";
+import { extractIdFromImage, type OcrResult } from "@/lib/ocr";
+import { POLICY_VERSION } from "@/lib/policy";
 import { checkInvitationTransition } from "@/lib/state-machine";
+import { saveUpload, UploadError } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +28,8 @@ const registerSchema = z.object({
   idNumber: z.string().trim().max(60).optional().nullable(),
   vehiclePlate: z.string().trim().max(20).optional().nullable(),
   invitationId: z.uuid().optional().nullable(),
+  consent: z.boolean(),
+  file: z.instanceof(File).optional(),
 });
 
 function generateRandomPassword() {
@@ -40,10 +46,32 @@ export async function POST(request: Request) {
   let invitationId: string | null | undefined;
   try {
     let body: unknown;
+    const contentType = request.headers.get("content-type") ?? "";
     try {
-      body = await request.json();
+      if (contentType.includes("multipart/form-data")) {
+        // Registration with an optional ID photo: one atomic request so the
+        // file is only stored when the account actually gets created.
+        const form = await request.formData();
+        const str = (key: string) => {
+          const value = form.get(key);
+          return typeof value === "string" ? value : null;
+        };
+        const fileValue = form.get("file");
+        body = {
+          email: str("email"),
+          fullName: str("fullName"),
+          phone: str("phone"),
+          idNumber: str("idNumber"),
+          vehiclePlate: str("vehiclePlate"),
+          invitationId: str("invitationId") || null,
+          consent: str("consent") === "true",
+          file: fileValue instanceof File && fileValue.size > 0 ? fileValue : undefined,
+        };
+      } else {
+        body = await request.json();
+      }
     } catch {
-      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+      return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
     }
 
     const parsed = registerSchema.safeParse(body);
@@ -54,8 +82,23 @@ export async function POST(request: Request) {
       );
     }
 
-    const { email, fullName, phone, idNumber, vehiclePlate, invitationId: invId } =
-      parsed.data;
+    // DPA: no visitor account without an accepted privacy policy.
+    if (!parsed.data.consent) {
+      return NextResponse.json(
+        { error: "Please accept the Privacy Policy to continue." },
+        { status: 400 }
+      );
+    }
+
+    const {
+      email,
+      fullName,
+      phone,
+      idNumber,
+      vehiclePlate,
+      invitationId: invId,
+      file,
+    } = parsed.data;
     invitationId = invId;
 
     // Validate the invitation up front: only a pending one may be accepted,
@@ -75,6 +118,36 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: violation }, { status: 409 });
       }
       linkedInvitation = row;
+    }
+
+    // Optional ID photo: store it and read the ID number locally (tesseract.js).
+    let idDocumentUrl: string | null = null;
+    let ocrResult: OcrResult | null = null;
+    if (file) {
+      try {
+        const saved = await saveUpload(file, "id-documents");
+        idDocumentUrl = saved.url;
+      } catch (err) {
+        if (err instanceof UploadError) {
+          return NextResponse.json({ error: err.message }, { status: 400 });
+        }
+        throw err;
+      }
+
+      try {
+        ocrResult = await extractIdFromImage(
+          new Uint8Array(await file.arrayBuffer()),
+          { declaredIdNumber: idNumber }
+        );
+      } catch (err) {
+        console.error("ID OCR failed:", err);
+        // Registration still succeeds — flag the row for manual review.
+        ocrResult = {
+          extractedIdNumber: null,
+          aiConfidenceScore: null,
+          aiFlags: ["ocr_failed"],
+        };
+      }
     }
 
     // Idempotent: reuse an existing visitor profile for this email
@@ -120,24 +193,43 @@ export async function POST(request: Request) {
           email,
           phone: phone || null,
           idNumber: idNumber || null,
+          idDocumentUrl,
+          extractedIdNumber: ocrResult?.extractedIdNumber ?? null,
+          aiConfidenceScore:
+            ocrResult?.aiConfidenceScore != null
+              ? String(ocrResult.aiConfidenceScore)
+              : null,
+          aiFlags: ocrResult?.aiFlags ?? [],
         })
         .returning({ id: visitorProfiles.id });
 
       visitorProfileId = newVisitorProfile.id;
     } else {
+      const updates: Partial<typeof visitorProfiles.$inferInsert> = {
+        fullName,
+        phone: phone || null,
+        idNumber: idNumber || null,
+      };
+      if (idDocumentUrl) updates.idDocumentUrl = idDocumentUrl;
+      if (ocrResult) {
+        updates.extractedIdNumber = ocrResult.extractedIdNumber;
+        updates.aiConfidenceScore =
+          ocrResult.aiConfidenceScore != null
+            ? String(ocrResult.aiConfidenceScore)
+            : null;
+        updates.aiFlags = ocrResult.aiFlags;
+      }
       await db
         .update(visitorProfiles)
-        .set({
-          fullName,
-          phone: phone || null,
-          idNumber: idNumber || null,
-        })
+        .set(updates)
         .where(eq(visitorProfiles.id, existingVisitor.id));
     }
 
     if (!visitorProfileId) {
       return NextResponse.json({ error: "Failed to create visitor profile" }, { status: 400 });
     }
+
+    await recordConsent(userId!, POLICY_VERSION, clientIp(request));
 
     // Add vehicle if provided and not N/A
     if (vehiclePlate && vehiclePlate.toUpperCase() !== "N/A") {
