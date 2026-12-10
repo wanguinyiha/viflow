@@ -1,7 +1,9 @@
 import { test, expect } from "@playwright/test";
 
 async function login(page: import("@playwright/test").Page, email: string, password: string) {
-  await page.goto("/login");
+  // After a logout the page is already on /login — a second goto races the
+  // pending navigation ("interrupted by another navigation").
+  if (!page.url().includes("/login")) await page.goto("/login");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Log in" }).click();

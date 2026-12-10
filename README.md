@@ -1,155 +1,182 @@
 # ViFlow
 
-A visitor management system built with Next.js, TypeScript, and Supabase.
+[![CI](https://github.com/wanguinyiha/viflow/actions/workflows/ci.yml/badge.svg)](https://github.com/wanguinyiha/viflow/actions/workflows/ci.yml)
 
-## Getting Started
+Visitor management for hostels — residents invite visitors, guards verify arrivals
+**online or fully offline** through signed access codes. Built with Next.js,
+Postgres, Drizzle, and Auth.js.
+
+## Features
+
+- **Four roles** — admin, resident, guard, visitor, each with its own dashboard
+  and proxy-enforced route guards
+- **Invitation → visit lifecycle** enforced by an explicit state machine
+  (no sneaky status jumps: `pending → accepted → checked_in → checked_out`)
+- **Offline guard verification** — guards download an Ed25519-signed snapshot and
+  verify visit codes with zero connectivity; signatures verify in the browser
+- **Installable PWA** with an offline fallback page and cache strategy that
+  never caches authenticated API responses
+- **Local ID OCR** — uploaded ID photos are read with tesseract.js on the server;
+  extracted numbers land with a confidence score and review flags
+  (`id_mismatch`, `low_confidence`, …) for human review, never auto-rejection
+- **DPA consent tracking** — versioned privacy-policy acceptance on signup,
+  withdrawable at any time
+- **Abuse protection** — per-IP rate limits on login, signup, and password
+  reset, plus strict security headers
+- **Multi-tenant** — hostels are the tenant root; profiles, rooms, visits, and
+  invitations all scope to a `hostelId`
+
+## Screenshots
+
+_Pending capture — see [docs/capture-guide.md](docs/capture-guide.md)._
+
+## Tech stack
+
+| Layer | Choice |
+|-------|--------|
+| Framework | Next.js 16 (App Router, Route Handlers, `proxy.ts`) |
+| Language | TypeScript (strict) |
+| Database | PostgreSQL 16+ with Drizzle ORM |
+| Auth | Auth.js v5 (credentials + JWT session, per-request profile re-read) |
+| Styling | Tailwind CSS 4 |
+| Validation | Zod |
+| OCR | tesseract.js (local, no cloud AI) |
+| Email | Nodemailer (skipped when unset — fine for dev) |
+| Tests | Vitest (unit + integration) · Playwright (e2e, 4 browser projects) |
+| PWA | Hand-rolled service worker + manifest |
+
+Architecture details: [docs/architecture.md](docs/architecture.md) ·
+Why these tools: [docs/tools.md](docs/tools.md)
+
+## Quickstart
 
 ### Prerequisites
 
 - Node.js 22+
-- npm
-- A [Supabase](https://supabase.com) project (or run `supabase start` for local development)
+- PostgreSQL 16+ (or Docker — see below)
 
-### Environment Setup
-
-Copy the example env file and fill in your Supabase credentials:
+### 1. Configure
 
 ```bash
-copy .env.example .env
+cp .env.example .env
 ```
 
-Edit `.env` with your actual Supabase URL, anon key, and service role key.
+Then edit `.env`:
 
-### Development
+| Variable | How to get it |
+|----------|---------------|
+| `DATABASE_URL` | Point at your Postgres, e.g. `postgres://postgres@127.0.0.1:5432/viflow` |
+| `AUTH_SECRET` | `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"` |
+| `ACCESS_CODE_PRIVATE_KEY` / `ACCESS_CODE_PUBLIC_KEY` | `npm run key:generate` (offline snapshot signing) |
+
+Create the databases:
 
 ```bash
-npm install
+createdb viflow
+createdb viflow_test
+```
+
+### 2. Install, migrate, seed
+
+```bash
+npm ci
+npm run db:migrate
+npm run seed:demo        # demo data — only runs on an empty database
+```
+
+### 3. Run
+
+```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open http://localhost:3000 and sign in with a demo account:
 
-### Production (without Docker)
+| Role | Email | Password |
+|------|-------|----------|
+| Admin | `admin@viflow.com` | `admin123` |
+| Resident | `resident@viflow.com` | `resident123` |
+| Guard | `guard@viflow.com` | `guard123` |
+| Visitor | `visitor@viflow.com` | `visitor123` |
+
+### Production build
 
 ```bash
 npm run build
-npm start
+npm run start
 ```
-
----
 
 ## Docker
 
-### Prerequisites
-
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) installed and running
-
-### Environment Variables
-
-Copy the example env file and fill in your credentials:
-
 ```bash
-copy .env.example .env
+docker compose up --build -d
 ```
 
-Required variables:
-
-| Variable | Description |
-|----------|-------------|
-| `NEXT_PUBLIC_SUPABASE_URL` | Your Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Your Supabase anonymous/public key |
-| `SUPABASE_SERVICE_ROLE_KEY` | Your Supabase service role key (server-side only) |
-| `NEXT_PUBLIC_APP_URL` | App base URL (default: `http://localhost:3000`) |
-
-Optional variables (emails are skipped if not set):
-
-| Variable | Description |
-|----------|-------------|
-| `SMTP_HOST` | SMTP server host |
-| `SMTP_PORT` | SMTP server port |
-| `SMTP_USER` | SMTP username |
-| `SMTP_PASSWORD` | SMTP password |
-| `ALLOW_SEED` | Set to `true` to allow `POST /api/seed` in production (still requires an admin login) |
-
-> `.env` is gitignored and holds real credentials. `.env.example` contains placeholders only — copy it and fill in your own values.
-
-### Build the Docker Image
+This starts Postgres + the app (health-checked against `GET /api/health`).
+Then apply the schema and demo data **once** from the host (uses the mapped
+Postgres port):
 
 ```bash
-docker compose build
+DATABASE_URL=postgres://postgres:viflow_dev@127.0.0.1:5432/viflow npm run db:migrate
+DATABASE_URL=postgres://postgres:viflow_dev@127.0.0.1:5432/viflow npm run seed:demo
 ```
 
-### Start ViFlow
+(PowerShell: `$env:DATABASE_URL="…" ; npm run db:migrate`)
 
-```bash
-docker compose up
-```
+Notes:
 
-The app will be available at [http://localhost:3000](http://localhost:3000).
+- Set `AUTH_SECRET`, `ACCESS_CODE_*`, and `NEXT_PUBLIC_APP_URL` in `.env`
+  before building — `NEXT_PUBLIC_APP_URL` is baked into the bundle at build
+  time (email links), so rebuild after changing it.
+- `POST /api/seed` needs an admin login and is blocked in production unless
+  `ALLOW_SEED=true`.
+- Uploaded ID documents persist in `./uploads` (bind-mounted into the
+  container).
 
-### Start in the Background
+## Scripts
 
-```bash
-docker compose up -d
-```
+| Command | Purpose |
+|---------|---------|
+| `npm run dev` / `build` / `start` | Develop / production build / serve |
+| `npm run lint` · `npx tsc --noEmit` | ESLint · typecheck |
+| `npm test` · `npm run test:watch` | Vitest unit + integration (needs `TEST_DATABASE_URL`) |
+| `npm run test:e2e` | Playwright e2e (chromium, firefox, webkit, mobile) |
+| `npm run db:migrate` / `db:generate` / `db:studio` | Apply / generate / browse migrations |
+| `npm run seed:demo` | Seed demo data **only if** the DB has no profiles |
+| `npm run key:generate` | Ed25519 keypair for offline access codes |
+| `node scripts/pwa-smoke.mjs` | PWA smoke (manifest, service worker, offline) |
+| `node scripts/stage6-smoke.mjs` | Security smoke (headers, rate limits, consent, OCR, uploads) |
 
-### View Logs
+## Testing
 
-```bash
-docker compose logs -f
-```
+- **Unit + integration** — Vitest against a throwaway database
+  (`TEST_DATABASE_URL`); route handlers are tested directly with mocked auth.
+- **E2E** — Playwright across four projects (desktop chromium/firefox/webkit +
+  iPhone). The suite seeds itself and shares one database, so it runs with
+  `workers: 1`.
+- **CI** — every push/PR runs lint, typecheck, the full Vitest suite, a
+  production build, and the chromium e2e suite against a fresh Postgres
+  service container (`.github/workflows/ci.yml`).
 
-### Stop the Application
-
-```bash
-docker compose down
-```
-
-### Rebuild After Changes
-
-If you change source code, environment variables in `compose.yaml`, or dependencies:
-
-```bash
-docker compose up --build
-```
-
-To rebuild from scratch (no cache):
-
-```bash
-docker compose build --no-cache
-```
-
-### Production Notes
-
-- Set `NEXT_PUBLIC_APP_URL` to your real domain before building. It is used for links in
-  invitation / password-reset emails and is **baked into the image at build time** —
-  after changing it in `.env`, always rebuild (`docker compose up --build`).
-- `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are build args: the build
-  fails fast if they are missing.
-- The build fails if the Supabase URL/keys are not provided.
-- `SUPABASE_SERVICE_ROLE_KEY` and `SMTP_*` are runtime-only env vars — they never end up in
-  the image, only in the running container.
-- `POST /api/seed` requires an admin login and is blocked in production unless `ALLOW_SEED=true`.
-
----
-
-## Project Structure
+## Project structure
 
 ```
 viflow/
-├── app/                  # Next.js App Router pages and API routes
-├── components/           # React components
-├── lib/                  # Supabase clients, helpers, types
-├── public/               # Static assets
-├── supabase/             # Database migrations and config
-├── Dockerfile            # Multi-stage Docker build
-├── compose.yaml          # Docker Compose configuration
-├── .dockerignore         # Docker build context exclusions
-└── .env.example          # Environment variable template
+├── app/                  # App Router pages + API route handlers
+├── components/           # React components (dashboard shell, forms, …)
+├── lib/                  # db, auth, state machine, OCR, consent, storage, …
+├── drizzle/              # SQL migrations (drizzle-kit)
+├── proxy.ts              # Auth/RBAC redirects + API rate limiting
+├── public/               # Icons, service worker (sw.js), manifest
+├── scripts/              # migrate, seed, key generation, smoke tests
+├── tests/                # unit · integration · e2e · load
+└── docs/                 # architecture, testing reports, capture guide
 ```
 
-## Learn More
+## Docs
 
-- [Next.js Documentation](https://nextjs.org/docs)
-- [Supabase Documentation](https://supabase.com/docs)
-- [Docker Documentation](https://docs.docker.com)
+- [Architecture](docs/architecture.md) — auth, tenancy, state machine, offline codes
+- [Tools & trade-offs](docs/tools.md) — why each dependency was chosen
+- [Interview Q&A](docs/interview-qa.md) — design decisions explained
+- [Testing docs](docs/testing-strategy.md) — strategy, cases, execution reports
+- [Screenshot capture guide](docs/capture-guide.md) — for the portfolio/LinkedIn pass
