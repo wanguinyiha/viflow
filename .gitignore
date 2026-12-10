@@ -55,3 +55,6 @@ next-env.d.ts
 
 # uploaded documents (ID photos, selfies, admission slips)
 /uploads/
+
+# tesseract.js OCR language-data cache (written to cwd on first use)
+/eng.traineddata

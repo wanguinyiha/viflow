@@ -259,6 +259,38 @@ export default function AdminVisitorsPage() {
                   </svg>
                   View Document
                 </a>
+                {(selectedVisitor.extracted_id_number || selectedVisitor.ai_flags?.length > 0) && (
+                  <dl className="mt-4 space-y-2 text-sm">
+                    {selectedVisitor.extracted_id_number && (
+                      <div className="flex justify-between border-b border-ink/10 pb-2">
+                        <dt className="text-ink/60">OCR read</dt>
+                        <dd className="font-mono text-ink">
+                          {selectedVisitor.extracted_id_number}
+                          {selectedVisitor.ai_confidence_score != null && (
+                            <span className="ml-2 text-ink/40">
+                              {Number(selectedVisitor.ai_confidence_score).toFixed(0)}%
+                            </span>
+                          )}
+                        </dd>
+                      </div>
+                    )}
+                    {selectedVisitor.ai_flags?.length > 0 && (
+                      <div className="flex justify-between">
+                        <dt className="text-ink/60">Flags</dt>
+                        <dd className="flex flex-wrap justify-end gap-1">
+                          {selectedVisitor.ai_flags.map((flag) => (
+                            <span
+                              key={flag}
+                              className="rounded-sm bg-amber-100 px-2 py-0.5 font-mono text-[11px] uppercase text-amber-800"
+                            >
+                              {flag.replace(/_/g, " ")}
+                            </span>
+                          ))}
+                        </dd>
+                      </div>
+                    )}
+                  </dl>
+                )}
               </div>
             )}
           </div>

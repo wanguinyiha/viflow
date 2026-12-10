@@ -31,6 +31,7 @@ function RegisterContent() {
     idType: "national_id",
     vehiclePlate: "",
   });
+  const [idFile, setIdFile] = useState<File | null>(null);
 
   // Pre-fill from invitation + favourite + visitor profile data
   useEffect(() => {
@@ -90,18 +91,38 @@ function RegisterContent() {
     setError("");
 
     try {
-      const res = await fetch("/api/visitor/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: data.email,
-          fullName: data.fullName,
-          phone: data.phone,
-          idNumber: data.idNumber,
-          vehiclePlate: data.vehiclePlate || "N/A",
-          invitationId,
-        }),
-      });
+      let res: Response;
+      if (idFile) {
+        // Multipart so the ID photo travels with the registration and is
+        // stored + read by OCR only if the account is actually created.
+        const form = new FormData();
+        form.append("email", data.email);
+        form.append("fullName", data.fullName);
+        form.append("phone", data.phone);
+        form.append("idNumber", data.idNumber);
+        form.append("vehiclePlate", data.vehiclePlate || "N/A");
+        if (invitationId) form.append("invitationId", invitationId);
+        form.append("consent", "true");
+        form.append("file", idFile);
+        res = await fetch("/api/visitor/register", {
+          method: "POST",
+          body: form,
+        });
+      } else {
+        res = await fetch("/api/visitor/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: data.email,
+            fullName: data.fullName,
+            phone: data.phone,
+            idNumber: data.idNumber,
+            vehiclePlate: data.vehiclePlate || "N/A",
+            invitationId,
+            consent: true,
+          }),
+        });
+      }
 
       const result = await res.json();
 
@@ -223,6 +244,19 @@ function RegisterContent() {
                     placeholder="National ID or Passport number"
                   />
                 </FormField>
+                <FormField
+                  label="ID Photo"
+                  htmlFor="idPhoto"
+                  helpText="Optional — read locally from your photo (JPEG, PNG or WebP, max 5 MB)"
+                >
+                  <input
+                    id="idPhoto"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={(e) => setIdFile(e.target.files?.[0] ?? null)}
+                    className="focus-ring w-full rounded-sm border border-ink/20 bg-paper px-3.5 py-2 text-sm text-ink file:mr-3 file:rounded file:border file:border-ink/20 file:bg-paper-dim file:px-3 file:py-1 file:text-xs file:font-medium file:text-ink"
+                  />
+                </FormField>
               </div>
             </div>
 
@@ -277,6 +311,26 @@ function RegisterContent() {
                 </div>
               </div>
             </div>
+
+            <label className="flex items-start gap-2 rounded-card border border-ink/15 bg-paper-dim px-4 py-3 text-sm text-ink/70">
+              <input
+                id="consent"
+                type="checkbox"
+                required
+                className="focus-ring mt-0.5 h-4 w-4 shrink-0 rounded border-ink/30 text-azure accent-azure"
+              />
+              <span>
+                I agree to the{" "}
+                <Link
+                  href="/privacy"
+                  target="_blank"
+                  className="text-azure-dark underline underline-offset-2"
+                >
+                  Privacy Policy
+                </Link>
+                .
+              </span>
+            </label>
 
             <div className="flex gap-3 pt-2">
               <button

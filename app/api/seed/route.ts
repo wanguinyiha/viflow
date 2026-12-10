@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { and, eq } from "drizzle-orm";
 import { requireUser } from "@/lib/api-auth";
 import { db } from "@/lib/db";
+import { POLICY_VERSION } from "@/lib/policy";
 import {
   activityReviews,
   auditLogs,
@@ -337,6 +338,17 @@ export async function POST() {
   }
   if (auditRows.length)
     await db.insert(auditLogs).values(auditRows.map((r) => ({ ...r, hostelId })));
+
+  // 12. DPA consent for every seeded demo account
+  const consentUserIds = Object.values(userIds).filter(Boolean);
+  if (consentUserIds.length) {
+    await db.insert(consents).values(
+      consentUserIds.map((userId) => ({
+        userId,
+        policyVersion: POLICY_VERSION,
+      }))
+    );
+  }
 
   return NextResponse.json({ success: true, log });
 }

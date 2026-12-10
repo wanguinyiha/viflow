@@ -21,7 +21,8 @@ function post(body: unknown) {
   return new Request("http://localhost/api/visitor/register", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
+    // Consent is covered by visitor-register.test.ts; keep these tests focused
+    body: JSON.stringify({ consent: true, ...(body as object) }),
   });
 }
 

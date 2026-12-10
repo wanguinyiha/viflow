@@ -358,6 +358,7 @@ describe("visitor registration transitions", () => {
           email: "cancelled-invitee@example.com",
           fullName: "Late Guest",
           invitationId: inv.id,
+          consent: true,
         }),
       })
     );
@@ -382,6 +383,7 @@ describe("visitor registration transitions", () => {
           email: "broken-link@example.com",
           fullName: "Lost Guest",
           invitationId: "00000000-0000-4000-8000-000000000000",
+          consent: true,
         }),
       })
     );

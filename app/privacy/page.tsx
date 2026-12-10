@@ -1,5 +1,6 @@
 import Header from "@/components/Header";
 import CtaFooter from "@/components/CtaFooter";
+import { POLICY_VERSION, policyVersionLabel } from "@/lib/policy";
 
 export default function Privacy() {
   return (
@@ -10,7 +11,9 @@ export default function Privacy() {
           <div className="mx-auto max-w-3xl px-6 py-20 md:px-10 md:py-28">
             <p className="font-mono text-[13px] text-azure-dark">Legal</p>
             <h1 className="mt-4 font-display text-4xl italic text-ink">Privacy Policy</h1>
-            <p className="mt-4 text-sm text-ink/50">Last updated: September 2026</p>
+            <p className="mt-4 text-sm text-ink/50">
+              Last updated: {policyVersionLabel()} (version {POLICY_VERSION})
+            </p>
           </div>
         </section>
 
@@ -55,6 +58,17 @@ export default function Privacy() {
                   ViFlow uses industry-standard encryption for data in transit and at rest. Access to sensitive
                   information is restricted by role-based access controls. Regular security audits are conducted
                   to ensure data protection.
+                </p>
+              </div>
+              <div>
+                <h2 className="font-display text-xl text-ink">Your consent</h2>
+                <p className="mt-3">
+                  When you create an account we record your acceptance of this
+                  policy — including the policy version, date, and time — as part
+                  of our data processing agreement with you. You can withdraw
+                  consent at any time from your profile; withdrawal stops optional
+                  processing while visit and audit records are retained for
+                  security as described above.
                 </p>
               </div>
               <div>
