@@ -1,0 +1,165 @@
+# ViFlow — Architecture
+
+## System overview
+
+```
+ Browser / PWA (installable, offline fallback)
+        │  cookie session (Auth.js JWT)
+        ▼
+ ┌──────────────────────────────────────────────────────────┐
+ │ Next.js 16 (Node runtime)                               │
+ │                                                          │
+ │  proxy.ts ── rate limiting (POST, per IP+path)           │
+ │           └─ auth redirects + role-based route guards    │
+ │                                                          │
+ │  app/ (pages)          app/api/ (route handlers)         │
+ │        │                        │                        │
+ │        └──────── lib/ ──────────┘                        │
+ │           db (drizzle) · api-auth (requireUser)          │
+ │           state-machine · access-code (Ed25519)          │
+ │           consent · policy · rate-limit · storage · ocr  │
+ └───────┬──────────────────────────────┬───────────────────┘
+         │ SQL                          │ child worker (lazy)
+         ▼                              ▼
+   PostgreSQL 16+                 tesseract.js (local OCR)
+   (Drizzle migrations)           writes eng.traineddata once
+
+   uploads/id-documents/<uuid>.<ext>   ← ID photos (auth-gated route)
+   SMTP (optional)                     ← invitation / reset emails
+```
+
+## Request path
+
+Every request passes `proxy.ts` (Next 16's middleware convention):
+
+1. **Rate limit** — POSTs to credential/signup/reset/registration endpoints are
+   counted per IP+path in a fixed-window in-memory store; over-limit requests
+   get `429` + `Retry-After`.
+2. **API passthrough** — `/api/*` continues to the route handler, where
+   `requireUser()` (`lib/api-auth.ts`) re-reads the profile from the DB and
+   enforces role allow-lists.
+3. **Page guards** — unauthenticated `/dashboard/*` visitors are redirected to
+   `/login?redirect=…`; a role mismatch (resident opening `/dashboard/admin`)
+   bounces to the caller's own dashboard.
+
+The profile is re-read per request, so role changes and bans apply immediately
+— the JWT only proves *who* you are, never *what you may do*.
+
+## Auth
+
+- **Auth.js v5** with the credentials provider: email + password (bcryptjs).
+- Sessions are **JWT cookies** (no session table) — cheap to verify, and the
+  per-request DB profile read supplies freshness.
+- Registration is open (residents/visitors self-signup with DPA consent);
+  admin/guard accounts are created by an admin.
+- Password reset and invitations travel by email (Nodemailer; silently skipped
+  when SMTP is unset, which keeps dev friction at zero).
+
+## Multi-tenancy
+
+Shared database, shared schema, row-level scoping — `hostels` is the tenant
+root:
+
+```
+hostels
+  ├─ profiles (admin/resident/guard/visitor users)      → hostel_id
+  ├─ rooms                                               → hostel_id
+  ├─ invitations                                         → hostel_id
+  └─ visits                                              → hostel_id
+```
+
+Resident ↔ room linkage lives in `resident_profiles`; visitor details in
+`visitor_profiles`. Queries in multi-tenant surfaces always filter by the
+caller's hostel (`lib/tenancy.ts`). Schema-per-tenant was rejected as
+overkill for the scale and migration burden.
+
+## Domain state machine
+
+Statuses are only ever moved through the tables in `lib/state-machine.ts`;
+`checkVisitTransition` / `checkInvitationTransition` return a violation
+message instead of throwing (fail-closed: unknown statuses are violations).
+
+**Invitations**
+
+```
+pending ──▶ accepted ──▶ declined | cancelled | expired
+   │
+   └────────▶ declined | cancelled | expired
+```
+
+**Visits**
+
+```
+pending ─▶ authorized ─▶ checked_in ─▶ checked_out
+   │           │             │
+   └───────────┴─────────────┴──▶ denied | cancelled | expired
+```
+
+Terminal states (`checked_out`, `denied`, `cancelled`, `expired`,
+`declined`) have no outgoing edges. Check-in is special: a guard admits a
+visitor from an invitation in `pending` or `accepted`
+(`INVITATION_ENTRY_STATES`) — that creates a *visit* rather than mutating the
+invitation status itself.
+
+## Offline access codes
+
+The offline story is signature-based, not QR-based (see
+[tools.md](tools.md)):
+
+1. The server collects currently-valid visit/invitation codes into an
+   `AccessSnapshot` (each entry carries its own `exp` — Unix seconds).
+2. `signSnapshot()` signs a canonical JSON serialization with the server's
+   **Ed25519 private key** (`ACCESS_CODE_PRIVATE_KEY`).
+3. The guard's PWA downloads the `SignedSnapshot` while online and keeps it
+   for offline use.
+4. Offline, `lookupSnapshot()` verifies the signature with the public key
+   *in the browser* (WebCrypto — no server round-trip), resolves the typed
+   code, and enforces per-entry expiry.
+
+Properties:
+
+- **Tamper-proof**: any altered field breaks the signature.
+- **Bounded staleness**: entries expire individually; the snapshot's
+  `issued_at` is displayed so guards know how fresh their data is.
+- **No QR infrastructure**: codes are short human-typable strings
+  (`VF-XXXXX`); the signature covers the data, so display medium is free.
+
+## Security layers
+
+| Layer | Where |
+|-------|-------|
+| Rate limiting (login, signup, reset, registration) | `proxy.ts` + `lib/rate-limit.ts` |
+| Role guards (pages) | `proxy.ts` |
+| Role guards (API) | `lib/api-auth.ts` `requireUser(roles)` |
+| Security headers (nosniff, frame-deny, referrer, permissions-policy) | `next.config.ts` |
+| DPA consent (versioned, withdrawable) | `lib/policy.ts`, `lib/consent.ts` |
+| Upload validation (type/size) + traversal-safe serving | `lib/storage.ts`, `app/api/uploads/[...path]` |
+| OCR review flags (human-in-the-loop, never auto-reject) | `lib/ocr.ts` |
+| Zod validation on every mutating route | per-route schemas |
+| Audit log of sensitive actions | `audit_logs` table |
+
+## Data model (18 tables)
+
+- **Identity**: `profiles`, `password_reset_tokens`, `consents`
+- **Tenancy**: `hostels`, `rooms`
+- **Domain**: `resident_profiles`, `visitor_profiles`, `vehicles`,
+  `favourite_visitors`
+- **Lifecycle**: `invitations`, `visits`, `visit_logs`, `verifications`
+- **Platform**: `audit_logs`, `activity_reviews`, `notifications`,
+  `idempotency_keys`, `domain_events`
+
+Migrations are generated with drizzle-kit and applied by
+`npm run db:migrate` (`drizzle/*.sql`).
+
+## Conventions
+
+- **Response shape**: pages read snake_case, so `json()` from
+  `lib/api-response.ts` recursively converts Drizzle's camelCase to
+  snake_case. Exceptions that intentionally return raw shapes are documented
+  in `lib/api-response.ts`.
+- **DB errors**: never string-match Drizzle messages — `pgErrorCode(err)`
+  maps Postgres SQLSTATE (e.g. `23505` unique violation → idempotent success).
+- **Idempotency**: visitor registration reuses an existing profile for the
+  same email; unique violations on visit rows resolve to success.
+- **Seeding**: `lib/seed.ts` backs both `POST /api/seed` (admin-only) and
+  `npm run seed:demo` (bootstrap when the DB has no profiles).

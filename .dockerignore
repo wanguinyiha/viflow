@@ -14,12 +14,22 @@ docker-compose.yml
 compose.yaml
 .dockerignore
 
-# supabase local dev
-supabase
+# local-only data (never ship)
+.pgdata/
+uploads/
+eng.traineddata
+*.log
 
-# misc
+# testing artifacts
+test-results
+playwright-report
+blob-report
+coverage
+
+# docs & meta (not needed to build)
 README.md
 AGENTS.md
 CLAUDE.md
+docs
 eslint.config.mjs
 tsconfig.tsbuildinfo

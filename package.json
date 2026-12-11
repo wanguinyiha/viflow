@@ -15,6 +15,7 @@
     "db:migrate": "node --env-file-if-exists=.env scripts/migrate.ts",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
+    "seed:demo": "node --env-file-if-exists=.env scripts/seed-if-empty.ts",
     "key:generate": "node scripts/generate-access-key.ts"
   },
   "dependencies": {

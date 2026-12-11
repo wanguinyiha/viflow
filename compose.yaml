@@ -28,6 +28,10 @@ services:
       - DATABASE_URL=postgres://postgres:${POSTGRES_PASSWORD:-viflow_dev}@postgres:5432/viflow
       - AUTH_SECRET=${AUTH_SECRET}
       - AUTH_URL=${AUTH_URL:-http://localhost:3000}
+      - NEXT_PUBLIC_APP_URL=${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+      # Offline access-code snapshot signing (see .env.example / npm run key:generate)
+      - ACCESS_CODE_PRIVATE_KEY=${ACCESS_CODE_PRIVATE_KEY:-}
+      - ACCESS_CODE_PUBLIC_KEY=${ACCESS_CODE_PUBLIC_KEY:-}
       - SMTP_HOST=${SMTP_HOST:-}
       - SMTP_PORT=${SMTP_PORT:-587}
       - SMTP_USER=${SMTP_USER:-}
@@ -37,6 +41,9 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    volumes:
+      # ID-document uploads survive container recreation
+      - ./uploads:/app/uploads
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
       interval: 30s
