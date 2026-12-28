@@ -182,6 +182,7 @@ export async function POST(request: Request) {
         const saved = await saveUpload(file, "id-documents");
         unsavedFile = saved.fileName;
         details.idDocumentUrl = saved.url;
+        details.idDocumentUploadedAt = new Date();
       } catch (err) {
         if (err instanceof UploadError) {
           return NextResponse.json({ error: err.message }, { status: 400 });

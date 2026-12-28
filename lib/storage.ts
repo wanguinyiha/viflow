@@ -1,4 +1,4 @@
-import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
 
@@ -72,12 +72,19 @@ export async function readUpload(
   }
 }
 
+/** Deletes a file and throws when it is still there afterwards. */
+export async function removeUpload(kind: string, fileName: string): Promise<void> {
+  if (!KINDS.has(kind) || !/^[0-9a-f-]+\.(jpg|png|webp)$/.test(fileName)) {
+    throw new UploadError("Not an uploaded file");
+  }
+  await rm(path.join(UPLOADS_ROOT, kind, fileName), { force: true });
+}
+
+/** Tidies up after a request, which must not fail because of it. */
 export async function deleteUpload(kind: string, fileName: string): Promise<void> {
-  if (!KINDS.has(kind)) return;
-  if (!/^[0-9a-f-]+\.(jpg|png|webp)$/.test(fileName)) return;
   try {
-    await unlink(path.join(UPLOADS_ROOT, kind, fileName));
-  } catch {
-    // Already gone — nothing to do.
+    await removeUpload(kind, fileName);
+  } catch (error) {
+    console.error("An uploaded file could not be deleted:", error);
   }
 }

@@ -8,6 +8,11 @@ export const POLICY_VERSION = "2026-09-01";
 
 export const POLICY_URL = "/privacy";
 
+/** Days an ID photo is kept after the last visit, unless a hostel changes it. */
+export const DEFAULT_ID_PHOTO_DAYS = 90;
+/** Also a database rule on the hostels table. */
+export const MAX_ID_PHOTO_DAYS = 365;
+
 /** "September 2026" from a YYYY-MM-DD policy version. */
 export function policyVersionLabel(version: string = POLICY_VERSION): string {
   const date = new Date(`${version}T00:00:00Z`);

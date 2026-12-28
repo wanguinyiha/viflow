@@ -1,6 +1,11 @@
 import Header from "@/components/Header";
 import CtaFooter from "@/components/CtaFooter";
-import { POLICY_VERSION, policyVersionLabel } from "@/lib/policy";
+import {
+  DEFAULT_ID_PHOTO_DAYS,
+  MAX_ID_PHOTO_DAYS,
+  POLICY_VERSION,
+  policyVersionLabel,
+} from "@/lib/policy";
 
 export default function Privacy() {
   return (
@@ -48,8 +53,10 @@ export default function Privacy() {
                 <h2 className="font-display text-xl text-ink">Data retention</h2>
                 <p className="mt-3">
                   Visit records and audit logs are maintained for security and accountability purposes. Visitor
-                  profile information is retained as long as the visitor&apos;s account is active. Identity documents
-                  are stored securely and are only accessible to authorized administrators.
+                  profile information is retained as long as the visitor&apos;s account is active. Photos of identity
+                  documents are only accessible to the visitor and authorized administrators. They are deleted
+                  automatically after the visitor&apos;s last visit: {DEFAULT_ID_PHOTO_DAYS} days later, unless the
+                  hostel has chosen another period of at most {MAX_ID_PHOTO_DAYS} days.
                 </p>
               </div>
               <div>

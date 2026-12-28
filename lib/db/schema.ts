@@ -14,6 +14,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { DEFAULT_ID_PHOTO_DAYS } from "../policy.ts";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Enums
@@ -75,6 +76,8 @@ export const hostels = pgTable(
     coverPhotoUrl: text("cover_photo_url"),
     visitingHours: text("visiting_hours").notNull().default("8:00 AM - 9:00 PM"),
     curfewEnd: time("curfew_end"),
+    // Days an ID photo is kept after the visitor's last visit (lib/cleanup.ts)
+    idPhotoDays: integer("id_photo_days").notNull().default(DEFAULT_ID_PHOTO_DAYS),
     status: text("status", { enum: ["pending", "active", "suspended"] })
       .notNull()
       .default("active"),
@@ -85,7 +88,10 @@ export const hostels = pgTable(
     createdAt: timestamptz("created_at"),
     updatedAt: updatedAt(),
   },
-  (t) => [index("idx_hostels_status").on(t.status)]
+  (t) => [
+    index("idx_hostels_status").on(t.status),
+    check("hostels_id_photo_days_check", sql`id_photo_days between 1 and 365`),
+  ]
 );
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -203,6 +209,7 @@ export const visitorProfiles = pgTable(
     phone: text("phone"),
     idNumber: text("id_number"),
     idDocumentUrl: text("id_document_url"),
+    idDocumentUploadedAt: timestamp("id_document_uploaded_at", { withTimezone: true }),
     idVerified: boolean("id_verified").notNull().default(false),
     photoUrl: text("photo_url"),
     photoVerified: boolean("photo_verified").notNull().default(false),
