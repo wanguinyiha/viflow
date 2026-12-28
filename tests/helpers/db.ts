@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { pool, db } from "@/lib/db";
 import {
+  hostels,
   invitations,
   notifications,
   profiles,
@@ -11,7 +12,10 @@ import {
   visitorProfiles,
 } from "@/lib/db/schema";
 
-/** Wipe every public table (FK-safe) so each test starts from zero. */
+/** Hostel that test rows belong to unless a test overrides hostelId. */
+export const TEST_HOSTEL_ID = "11111111-1111-4111-8111-111111111111";
+
+/** Wipe every public table (FK-safe), leaving only the default test hostel. */
 export async function resetDb(): Promise<void> {
   const client = await pool.connect();
   try {
@@ -27,6 +31,9 @@ export async function resetDb(): Promise<void> {
   } finally {
     client.release();
   }
+  await db
+    .insert(hostels)
+    .values({ id: TEST_HOSTEL_ID, name: "Test Hostel", slug: "test-hostel" });
 }
 
 export async function createUser(
@@ -38,6 +45,8 @@ export async function createUser(
       fullName: "Test User",
       email: `user-${randomUUID()}@test.local`,
       role: "visitor",
+      // Visitors do not belong to a hostel; everyone else does.
+      hostelId: (overrides.role ?? "visitor") === "visitor" ? null : TEST_HOSTEL_ID,
       ...overrides,
     })
     .returning();
@@ -54,6 +63,7 @@ export async function createRoom(
       block: "A",
       floor: 1,
       isOccupied: false,
+      hostelId: TEST_HOSTEL_ID,
       ...overrides,
     })
     .returning();
@@ -103,6 +113,7 @@ export async function createInvitation(
       visitorEmail: `invitee-${randomUUID()}@test.local`,
       visitStart: new Date(),
       status: "pending",
+      hostelId: TEST_HOSTEL_ID,
       ...overrides,
     } as typeof invitations.$inferInsert)
     .returning();
@@ -117,6 +128,7 @@ export async function createVisit(
     .values({
       visitCode: `VF-${randomUUID().slice(0, 5).toUpperCase()}`,
       status: "pending",
+      hostelId: TEST_HOSTEL_ID,
       ...overrides,
     } as typeof visits.$inferInsert)
     .returning();

@@ -14,6 +14,7 @@ import {
   createVisit,
   createVisitor,
   resetDb,
+  TEST_HOSTEL_ID,
 } from "../helpers/db";
 
 const { requireUserMock } = vi.hoisted(() => ({
@@ -23,7 +24,7 @@ const { requireUserMock } = vi.hoisted(() => ({
 vi.mock("@/lib/api-auth", () => ({ requireUser: requireUserMock }));
 
 function allow(role: string, userId = "u1") {
-  requireUserMock.mockResolvedValue({ ok: true, userId, role, hostelId: null });
+  requireUserMock.mockResolvedValue({ ok: true, userId, role, hostelId: TEST_HOSTEL_ID });
 }
 
 function deny(status: number, error: string) {

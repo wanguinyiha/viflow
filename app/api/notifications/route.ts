@@ -1,9 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
-import { requireUser } from "@/lib/api-auth";
+import { requireUser, type AuthOk } from "@/lib/api-auth";
 import { json } from "@/lib/api-response";
 import { db } from "@/lib/db";
-import { notifications } from "@/lib/db/schema";
+import { notifications, profiles } from "@/lib/db/schema";
+import { hostelScope } from "@/lib/tenancy";
+
+/** Your own account, or (for the given staff roles) one in your hostel. */
+async function canAccessUser(auth: AuthOk, userId: string, staffRoles: string[]) {
+  if (userId === auth.userId) return true;
+  if (!staffRoles.includes(auth.role)) return false;
+  const [user] = await db
+    .select({ id: profiles.id })
+    .from(profiles)
+    .where(and(eq(profiles.id, userId), hostelScope(auth.hostelId, profiles.hostelId)))
+    .limit(1);
+  return !!user;
+}
 
 export async function GET(req: NextRequest) {
   const auth = await requireUser();
@@ -14,7 +27,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "userId required" }, { status: 400 });
   }
 
-  if (auth.role !== "admin" && userId !== auth.userId) {
+  if (!(await canAccessUser(auth, userId, ["admin"]))) {
     return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 });
   }
 
@@ -59,7 +72,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "userId, title, and message required" }, { status: 400 });
   }
 
-  if (auth.role !== "admin" && auth.role !== "guard" && userId !== auth.userId) {
+  if (!(await canAccessUser(auth, userId, ["admin", "guard"]))) {
     return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 });
   }
 
@@ -88,7 +101,7 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: "userId required" }, { status: 400 });
   }
 
-  if (auth.role !== "admin" && userId !== auth.userId) {
+  if (!(await canAccessUser(auth, userId, ["admin"]))) {
     return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 });
   }
 

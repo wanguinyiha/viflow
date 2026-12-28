@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { GET } from "@/app/api/admin/data/route";
 import { db } from "@/lib/db";
 import { profiles } from "@/lib/db/schema";
-import { createUser, resetDb } from "../helpers/db";
+import { createUser, resetDb, TEST_HOSTEL_ID } from "../helpers/db";
 
 const { requireUserMock } = vi.hoisted(() => ({
   requireUserMock: vi.fn(),
@@ -23,7 +23,7 @@ function deny(status: number, error: string) {
 }
 
 function allow(role: string, userId = "u1") {
-  requireUserMock.mockResolvedValue({ ok: true, userId, role });
+  requireUserMock.mockResolvedValue({ ok: true, userId, role, hostelId: TEST_HOSTEL_ID });
 }
 
 beforeEach(async () => {
@@ -69,6 +69,7 @@ describe("GET /api/admin/data", () => {
       Array.from({ length: 201 }, (_, i) => ({
         fullName: `Bulk User ${i}`,
         email: `bulk-${i}@test.local`,
+        hostelId: TEST_HOSTEL_ID,
       }))
     );
     allow("admin");

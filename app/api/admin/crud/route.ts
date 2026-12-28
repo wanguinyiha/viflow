@@ -1,6 +1,12 @@
 import bcrypt from "bcryptjs";
 import crypto from "node:crypto";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
+import {
+  assignableRole,
+  deactivateUserSchema,
+  findManageableUser,
+  updateUserSchema,
+} from "@/lib/admin-users";
 import { requireUser } from "@/lib/api-auth";
 import { json, pgErrorCode, pgMessage } from "@/lib/api-response";
 import { db } from "@/lib/db";
@@ -24,7 +30,8 @@ import {
 } from "@/lib/notifications";
 import { sendPasswordResetEmail } from "@/lib/email";
 import { checkInvitationTransition, checkVisitTransition } from "@/lib/state-machine";
-import { sameHostel } from "@/lib/tenancy";
+import { hostelScope, sameHostel } from "@/lib/tenancy";
+import { residentScope, visitorScope, visitScope } from "@/lib/tenant-scopes";
 
 export const dynamic = "force-dynamic";
 
@@ -54,17 +61,33 @@ async function logAudit(
   });
 }
 
-async function listAdminIds(): Promise<string[]> {
+async function listAdminIds(hostelId: string | null): Promise<string[]> {
   const rows = await db
     .select({ id: profiles.id })
     .from(profiles)
-    .where(eq(profiles.role, "admin"));
+    .where(and(eq(profiles.role, "admin"), hostelScope(hostelId, profiles.hostelId)));
   return rows.map((r) => r.id);
+}
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** Locks a room of this hostel; undefined when it is missing or elsewhere. */
+async function lockRoom(tx: Tx, hostelId: string | null, roomId: string) {
+  const [room] = await tx
+    .select({ id: rooms.id, roomNumber: rooms.roomNumber, block: rooms.block })
+    .from(rooms)
+    .where(and(eq(rooms.id, roomId), hostelScope(hostelId, rooms.hostelId)))
+    .limit(1)
+    .for("update");
+  return room;
 }
 
 export async function POST(request: Request) {
   const auth = await requireUser(["admin", "guard"]);
   if (!auth.ok) return auth.response;
+  if (!auth.hostelId) {
+    return json({ error: "Your account is not linked to a hostel" }, { status: 403 });
+  }
 
   try {
     const body = await request.json();
@@ -87,6 +110,10 @@ export async function POST(request: Request) {
         };
         if (!email || !password || !fullName || !role) {
           return json({ error: "Missing required fields" }, { status: 400 });
+        }
+
+        if (!assignableRole.safeParse(role).success) {
+          return json({ error: "Invalid role" }, { status: 400 });
         }
 
         if (role === "resident" && !roomId) {
@@ -123,6 +150,9 @@ export async function POST(request: Request) {
               .returning({ id: profiles.id, email: profiles.email });
 
             if (role === "resident") {
+              if (!(await lockRoom(tx, auth.hostelId, roomId!))) {
+                throw new Error("Room not found");
+              }
               const [occupant] = await tx
                 .select({ id: residentProfiles.id })
                 .from(residentProfiles)
@@ -169,6 +199,9 @@ export async function POST(request: Request) {
 
           return json({ user }, { status: 201 });
         } catch (error) {
+          if (error instanceof Error && error.message === "Room not found") {
+            return json({ error: error.message }, { status: 404 });
+          }
           if (error instanceof Error && error.message === "Room is already occupied") {
             return json({ error: error.message }, { status: 400 });
           }
@@ -182,30 +215,62 @@ export async function POST(request: Request) {
       }
 
       case "update_user": {
-        const { userId, fullName, phone, role } = data as {
-          userId?: string;
-          fullName?: string;
-          phone?: string;
-          role?: string;
-        };
-        if (!userId) return json({ error: "userId required" }, { status: 400 });
+        const parsed = updateUserSchema.safeParse(data);
+        if (!parsed.success) {
+          return json({ error: "Invalid user details" }, { status: 400 });
+        }
+        const { userId, fullName, phone, role } = parsed.data;
+        if (role && userId === auth.userId) {
+          return json({ error: "You cannot change your own role" }, { status: 400 });
+        }
 
         const updates: Partial<typeof profiles.$inferInsert> = {};
         if (fullName) updates.fullName = fullName;
         if (phone !== undefined) updates.phone = phone || null;
-        if (role) {
-          updates.role = role as "admin" | "resident" | "guard" | "visitor" | "super_admin";
+        if (role) updates.role = role;
+        const changedFields = Object.keys(updates);
+        if (changedFields.length === 0) {
+          return json({ error: "Nothing to update" }, { status: 400 });
         }
 
-        await db.update(profiles).set(updates).where(eq(profiles.id, userId));
+        const updated = await db.transaction(async (tx) => {
+          const user = await findManageableUser(tx, auth.hostelId, eq(profiles.id, userId));
+          if (!user) return false;
+
+          await tx.update(profiles).set(updates).where(eq(profiles.id, user.id));
+          await tx.insert(auditLogs).values({
+            action: "user_updated",
+            entityType: "profile",
+            entityId: user.id,
+            details: {
+              changed_fields: changedFields,
+              previous_role: user.role,
+              new_role: role ?? user.role,
+            },
+            userId: auth.userId,
+            hostelId: auth.hostelId,
+          });
+          return true;
+        });
+
+        if (!updated) return json({ error: "User not found" }, { status: 404 });
         return json({ success: true });
       }
 
       case "deactivate_user": {
-        const { userId } = data as { userId?: string };
-        if (!userId) return json({ error: "userId required" }, { status: 400 });
+        const parsed = deactivateUserSchema.safeParse(data);
+        if (!parsed.success) {
+          return json({ error: "Valid userId required" }, { status: 400 });
+        }
+        const { userId } = parsed.data;
+        if (userId === auth.userId) {
+          return json({ error: "You cannot deactivate yourself" }, { status: 400 });
+        }
 
-        await db.transaction(async (tx) => {
+        const deactivated = await db.transaction(async (tx) => {
+          const user = await findManageableUser(tx, auth.hostelId, eq(profiles.id, userId));
+          if (!user) return false;
+
           const [residentProfile] = await tx
             .select({ id: residentProfiles.id, roomId: residentProfiles.roomId })
             .from(residentProfiles)
@@ -234,13 +299,16 @@ export async function POST(request: Request) {
             entityType: "profile",
             entityId: userId,
             details: {
-              previous_role: "resident",
-              room_freed: !!residentProfile,
+              previous_role: user.role,
+              room_freed: !!residentProfile?.roomId,
             },
             userId: auth.userId,
+            hostelId: auth.hostelId,
           });
+          return true;
         });
 
+        if (!deactivated) return json({ error: "User not found" }, { status: 404 });
         return json({ success: true });
       }
 
@@ -248,12 +316,14 @@ export async function POST(request: Request) {
         const { email } = data as { email?: string };
         if (!email) return json({ error: "email required" }, { status: 400 });
 
-        const [profile] = await db
-          .select({ id: profiles.id })
-          .from(profiles)
-          .where(sql`lower(${profiles.email}) = lower(${email})`)
-          .limit(1);
-        if (!profile) return json({ error: "No account with that email." }, { status: 400 });
+        const profile = await db.transaction((tx) =>
+          findManageableUser(
+            tx,
+            auth.hostelId,
+            sql`lower(${profiles.email}) = lower(${email})`
+          )
+        );
+        if (!profile) return json({ error: "User not found" }, { status: 404 });
 
         const token = crypto.randomBytes(32).toString("base64url");
         const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
@@ -265,7 +335,7 @@ export async function POST(request: Request) {
 
         const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
         const resetUrl = `${appUrl}/reset-password?token=${token}`;
-        const { error } = await sendPasswordResetEmail(email, resetUrl);
+        const { error } = await sendPasswordResetEmail(profile.email, resetUrl);
         if (error) {
           console.info(`[password-reset] link for ${email}: ${resetUrl}`);
         }
@@ -280,7 +350,11 @@ export async function POST(request: Request) {
         }
 
         try {
-          await db.transaction(async (tx) => {
+          const found = await db.transaction(async (tx) => {
+            const user = await findManageableUser(tx, auth.hostelId, eq(profiles.id, userId));
+            const room = await lockRoom(tx, auth.hostelId, roomId);
+            if (!user || !room) return false;
+
             const [existing] = await tx
               .select({ id: residentProfiles.id })
               .from(residentProfiles)
@@ -312,7 +386,9 @@ export async function POST(request: Request) {
               .update(rooms)
               .set({ isOccupied: true })
               .where(eq(rooms.id, roomId));
+            return true;
           });
+          if (!found) return json({ error: "User or room not found" }, { status: 404 });
         } catch (error) {
           if (
             error instanceof Error &&
@@ -333,25 +409,23 @@ export async function POST(request: Request) {
           return json({ error: "residentProfileId required" }, { status: 400 });
         }
 
-        await db.transaction(async (tx) => {
+        const unassigned = await db.transaction(async (tx) => {
           const [profile] = await tx
-            .select({ roomId: residentProfiles.roomId })
-            .from(residentProfiles)
-            .where(eq(residentProfiles.id, residentProfileId))
-            .limit(1);
+            .delete(residentProfiles)
+            .where(
+              and(eq(residentProfiles.id, residentProfileId), residentScope(auth.hostelId))
+            )
+            .returning({ roomId: residentProfiles.roomId });
+          if (!profile) return false;
 
           await tx
-            .delete(residentProfiles)
-            .where(eq(residentProfiles.id, residentProfileId));
-
-          if (profile?.roomId) {
-            await tx
-              .update(rooms)
-              .set({ isOccupied: false })
-              .where(eq(rooms.id, profile.roomId));
-          }
+            .update(rooms)
+            .set({ isOccupied: false })
+            .where(eq(rooms.id, profile.roomId));
+          return true;
         });
 
+        if (!unassigned) return json({ error: "Resident not found" }, { status: 404 });
         return json({ success: true });
       }
 
@@ -367,9 +441,18 @@ export async function POST(request: Request) {
         const [currentProfile] = await db
           .select({ roomId: residentProfiles.roomId, userId: residentProfiles.userId })
           .from(residentProfiles)
-          .where(eq(residentProfiles.id, residentProfileId))
+          .where(
+            and(eq(residentProfiles.id, residentProfileId), residentScope(auth.hostelId))
+          )
           .limit(1);
         if (!currentProfile) return json({ error: "Resident not found" }, { status: 404 });
+
+        const [newRoom] = await db
+          .select({ roomNumber: rooms.roomNumber, block: rooms.block })
+          .from(rooms)
+          .where(and(eq(rooms.id, newRoomId), hostelScope(auth.hostelId, rooms.hostelId)))
+          .limit(1);
+        if (!newRoom) return json({ error: "Room not found" }, { status: 404 });
 
         const [newRoomOccupant] = await db
           .select({ id: residentProfiles.id })
@@ -380,7 +463,7 @@ export async function POST(request: Request) {
           return json({ error: "New room is already occupied" }, { status: 400 });
         }
 
-        const [oldRoom, newRoom, residentUser] = await Promise.all([
+        const [oldRoom, residentUser] = await Promise.all([
           currentProfile.roomId
             ? db
                 .select({ roomNumber: rooms.roomNumber, block: rooms.block })
@@ -389,12 +472,6 @@ export async function POST(request: Request) {
                 .limit(1)
                 .then((r) => r[0])
             : Promise.resolve(undefined),
-          db
-            .select({ roomNumber: rooms.roomNumber, block: rooms.block })
-            .from(rooms)
-            .where(eq(rooms.id, newRoomId))
-            .limit(1)
-            .then((r) => r[0]),
           db
             .select({ fullName: profiles.fullName })
             .from(profiles)
@@ -428,11 +505,12 @@ export async function POST(request: Request) {
               new_room_id: newRoomId,
             },
             userId: auth.userId,
+            hostelId: auth.hostelId,
           });
         });
 
-        if (residentUser && oldRoom && newRoom) {
-          const adminIds = await listAdminIds();
+        if (residentUser && oldRoom) {
+          const adminIds = await listAdminIds(auth.hostelId);
           await Promise.all(
             adminIds.map((adminId) =>
               roomChanged({
@@ -458,10 +536,14 @@ export async function POST(request: Request) {
           return json({ error: "residentProfileId and status required" }, { status: 400 });
         }
 
-        await db
+        const [resident] = await db
           .update(residentProfiles)
           .set({ status })
-          .where(eq(residentProfiles.id, residentProfileId));
+          .where(
+            and(eq(residentProfiles.id, residentProfileId), residentScope(auth.hostelId))
+          )
+          .returning({ id: residentProfiles.id });
+        if (!resident) return json({ error: "Resident not found" }, { status: 404 });
         return json({ success: true });
       }
 
@@ -474,10 +556,12 @@ export async function POST(request: Request) {
           return json({ error: "visitorProfileId required" }, { status: 400 });
         }
 
-        await db
+        const [visitor] = await db
           .update(visitorProfiles)
           .set({ idVerified: verified ?? true })
-          .where(eq(visitorProfiles.id, visitorProfileId));
+          .where(and(eq(visitorProfiles.id, visitorProfileId), visitorScope(auth.hostelId)))
+          .returning({ id: visitorProfiles.id });
+        if (!visitor) return json({ error: "Visitor not found" }, { status: 404 });
         return json({ success: true });
       }
 
@@ -490,10 +574,12 @@ export async function POST(request: Request) {
           return json({ error: "visitorProfileId required" }, { status: 400 });
         }
 
-        await db
+        const [visitor] = await db
           .update(visitorProfiles)
           .set({ photoVerified: verified ?? true })
-          .where(eq(visitorProfiles.id, visitorProfileId));
+          .where(and(eq(visitorProfiles.id, visitorProfileId), visitorScope(auth.hostelId)))
+          .returning({ id: visitorProfiles.id });
+        if (!visitor) return json({ error: "Visitor not found" }, { status: 404 });
         return json({ success: true });
       }
 
@@ -527,6 +613,13 @@ export async function POST(request: Request) {
       case "delete_room": {
         const { roomId } = data as { roomId?: string };
         if (!roomId) return json({ error: "roomId required" }, { status: 400 });
+
+        const [room] = await db
+          .select({ id: rooms.id })
+          .from(rooms)
+          .where(and(eq(rooms.id, roomId), hostelScope(auth.hostelId, rooms.hostelId)))
+          .limit(1);
+        if (!room) return json({ error: "Room not found" }, { status: 404 });
 
         const [occupant] = await db
           .select({ id: residentProfiles.id })
@@ -627,7 +720,7 @@ export async function POST(request: Request) {
           });
         }
 
-        const adminIds = await listAdminIds();
+        const adminIds = await listAdminIds(auth.hostelId);
         await Promise.all(
           adminIds.map((adminId) =>
             adminVisitDenied({
@@ -642,26 +735,29 @@ export async function POST(request: Request) {
       }
 
       case "flag_activity": {
-        const { visitId, reason, reviewedBy } = data as {
-          visitId?: string;
-          reason?: string;
-          reviewedBy?: string;
-        };
-        if (!visitId || !reason || !reviewedBy) {
-          return json({ error: "visitId, reason, and reviewedBy required" }, { status: 400 });
+        const { visitId, reason } = data as { visitId?: string; reason?: string };
+        if (!visitId || !reason) {
+          return json({ error: "visitId and reason required" }, { status: 400 });
         }
+
+        const [visit] = await db
+          .select({ id: visits.id })
+          .from(visits)
+          .where(and(eq(visits.id, visitId), hostelScope(auth.hostelId, visits.hostelId)))
+          .limit(1);
+        if (!visit) return json({ error: "Visit not found" }, { status: 404 });
 
         const [review] = await db
           .insert(activityReviews)
           .values({
             visitId,
-            reviewedBy,
+            reviewedBy: auth.userId,
             action: "flagged",
             reason,
           })
           .returning({ id: activityReviews.id });
 
-        const adminIds = await listAdminIds();
+        const adminIds = await listAdminIds(auth.hostelId);
         await Promise.all(
           adminIds.map((adminId) =>
             activityFlagged({
@@ -680,10 +776,17 @@ export async function POST(request: Request) {
         const { reviewId, notes } = data as { reviewId?: string; notes?: string };
         if (!reviewId) return json({ error: "reviewId required" }, { status: 400 });
 
-        await db
+        const [review] = await db
           .update(activityReviews)
           .set({ action: "resolved", notes })
-          .where(eq(activityReviews.id, reviewId));
+          .where(
+            and(
+              eq(activityReviews.id, reviewId),
+              visitScope(auth.hostelId, activityReviews.visitId)
+            )
+          )
+          .returning({ id: activityReviews.id });
+        if (!review) return json({ error: "Review not found" }, { status: 404 });
         return json({ success: true });
       }
 
@@ -691,10 +794,17 @@ export async function POST(request: Request) {
         const { reviewId, notes } = data as { reviewId?: string; notes?: string };
         if (!reviewId) return json({ error: "reviewId required" }, { status: 400 });
 
-        await db
+        const [review] = await db
           .update(activityReviews)
           .set({ action: "escalated", notes })
-          .where(eq(activityReviews.id, reviewId));
+          .where(
+            and(
+              eq(activityReviews.id, reviewId),
+              visitScope(auth.hostelId, activityReviews.visitId)
+            )
+          )
+          .returning({ id: activityReviews.id });
+        if (!review) return json({ error: "Review not found" }, { status: 404 });
         return json({ success: true });
       }
 

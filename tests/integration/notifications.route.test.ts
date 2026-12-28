@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { GET, POST, PATCH } from "@/app/api/notifications/route";
 import { db } from "@/lib/db";
 import { notifications } from "@/lib/db/schema";
-import { createUser, resetDb } from "../helpers/db";
+import { createUser, resetDb, TEST_HOSTEL_ID } from "../helpers/db";
 
 const { requireUserMock } = vi.hoisted(() => ({
   requireUserMock: vi.fn(),
@@ -28,7 +28,7 @@ function deny(status: number, error: string) {
 }
 
 function allow(role: string, userId: string) {
-  requireUserMock.mockResolvedValue({ ok: true, userId, role });
+  requireUserMock.mockResolvedValue({ ok: true, userId, role, hostelId: TEST_HOSTEL_ID });
 }
 
 beforeEach(async () => {

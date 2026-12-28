@@ -15,6 +15,7 @@ import {
   createVisit,
   createVisitor,
   resetDb,
+  TEST_HOSTEL_ID,
 } from "../helpers/db";
 
 const { requireUserMock } = vi.hoisted(() => ({
@@ -32,7 +33,7 @@ function post(url: string, body: unknown) {
 }
 
 function allow(role: string, userId = "u1") {
-  requireUserMock.mockResolvedValue({ ok: true, userId, role });
+  requireUserMock.mockResolvedValue({ ok: true, userId, role, hostelId: TEST_HOSTEL_ID });
 }
 
 /** Log rows FK to profiles, so guard tests need a real account. */

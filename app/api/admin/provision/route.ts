@@ -17,6 +17,9 @@ const provisionSchema = z.object({
 export async function POST(request: Request) {
   const auth = await requireUser(["admin"]);
   if (!auth.ok) return auth.response;
+  if (!auth.hostelId) {
+    return NextResponse.json({ error: "Your account is not linked to a hostel" }, { status: 403 });
+  }
 
   try {
     let body: unknown;

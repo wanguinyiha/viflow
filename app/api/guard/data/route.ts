@@ -5,6 +5,7 @@ import { json } from "@/lib/api-response";
 import { signSnapshot, type SnapshotEntry } from "@/lib/access-code";
 import { db } from "@/lib/db";
 import { hostelScope } from "@/lib/tenancy";
+import { visitScope } from "@/lib/tenant-scopes";
 import {
   activityReviews,
   invitations,
@@ -55,7 +56,13 @@ export async function GET(request: NextRequest) {
             countRows(visits, and(gte(visits.createdAt, today), scope)),
             countRows(visits, and(eq(visits.status, "checked_in"), scope)),
             countRows(visits, and(eq(visits.status, "authorized"), scope)),
-            countRows(activityReviews, eq(activityReviews.action, "flagged")),
+            countRows(
+              activityReviews,
+              and(
+                eq(activityReviews.action, "flagged"),
+                visitScope(auth.hostelId, activityReviews.visitId)
+              )
+            ),
             db
               .select({
                 id: visitLogs.id,

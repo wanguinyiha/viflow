@@ -13,6 +13,7 @@ import {
   visitorProfiles,
 } from "@/lib/db/schema";
 import { generateVisitCode, toTSTZ } from "@/lib/visit-code";
+import { residentVisitorScope } from "@/lib/tenant-scopes";
 import { checkInvitationTransition, checkVisitTransition } from "@/lib/state-machine";
 
 export const dynamic = "force-dynamic";
@@ -184,6 +185,13 @@ export async function POST(request: NextRequest) {
         if (!visitorId) {
           return json({ error: "visitorId required" }, { status: 400 });
         }
+
+        const [known] = await db
+          .select({ id: visitorProfiles.id })
+          .from(visitorProfiles)
+          .where(and(eq(visitorProfiles.id, visitorId), residentVisitorScope(residentId)))
+          .limit(1);
+        if (!known) return json({ error: "Visitor not found" }, { status: 404 });
 
         try {
           const [fav] = await db

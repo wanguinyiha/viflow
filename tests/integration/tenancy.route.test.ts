@@ -97,7 +97,7 @@ beforeEach(async () => {
 });
 
 describe("hostel-scoped reads", () => {
-  it("counts stats for the actor's hostel plus legacy NULL rows only", async () => {
+  it("counts stats for the actor's hostel only", async () => {
     const hostelA = await makeHostel("hostel-a");
     const hostelB = await makeHostel("hostel-b");
     await makeVisitIn(hostelA.id, "checked_in");
@@ -111,11 +111,11 @@ describe("hostel-scoped reads", () => {
     );
     expect(res.status).toBe(200);
     const stats = await res.json();
-    expect(stats.activeVisits).toBe(2); // hostel A + legacy, not hostel B
-    expect(stats.totalRooms).toBe(2); // one room per hostel + ... see below
+    expect(stats.activeVisits).toBe(1);
+    expect(stats.totalRooms).toBe(1);
   });
 
-  it("lists only the actor's hostel visits (plus NULL-hostel legacy rows)", async () => {
+  it("lists only the actor's hostel visits, hiding rows without a hostel", async () => {
     const hostelA = await makeHostel("hostel-a");
     const hostelB = await makeHostel("hostel-b");
     const a = await makeVisitIn(hostelA.id, "checked_in");
@@ -131,24 +131,24 @@ describe("hostel-scoped reads", () => {
     const body = await res.json();
     const ids = new Set<string>(body.visits.map((v: { id: string }) => v.id));
     expect(ids.has(a.visit.id)).toBe(true);
-    expect(ids.has(legacy.visit.id)).toBe(true);
+    expect(ids.has(legacy.visit.id)).toBe(false);
     expect(ids.has(b.visit.id)).toBe(false);
-    expect(body.total).toBe(2);
+    expect(body.total).toBe(1);
   });
 
-  it("an unscoped admin still sees every hostel", async () => {
+  it("an admin without a hostel sees nothing", async () => {
     const hostelA = await makeHostel("hostel-a");
     const hostelB = await makeHostel("hostel-b");
     await makeVisitIn(hostelA.id, "checked_in");
     await makeVisitIn(hostelB.id, "checked_in");
 
-    const superAdmin = await createUser({ role: "admin", hostelId: null });
-    allow("admin", superAdmin.id, null);
+    const unlinkedAdmin = await createUser({ role: "admin", hostelId: null });
+    allow("admin", unlinkedAdmin.id, null);
     const res = await adminDataGet(
       new Request("http://localhost/api/admin/data?type=visits")
     );
     const body = await res.json();
-    expect(body.total).toBe(2);
+    expect(body.total).toBe(0);
   });
 
   it("scopes guard active visits to the guard's hostel", async () => {
