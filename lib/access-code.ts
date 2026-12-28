@@ -1,3 +1,5 @@
+import type { WatchlistMatch } from "@/lib/watchlist-match";
+
 /** Where the guard page keeps its offline snapshot; cleared at logout. */
 export const SNAPSHOT_STORAGE_KEY = "viflow_access_snapshot";
 
@@ -14,6 +16,8 @@ export interface SnapshotEntry {
   nbf?: number;
   /** Unix seconds after which this entry must not be honoured. */
   exp: number;
+  /** Set when the visitor resembles someone on the hostel's watchlist. */
+  watchlist?: WatchlistMatch;
 }
 
 export interface AccessSnapshot {
@@ -67,6 +71,7 @@ function canonicalize(snapshot: AccessSnapshot): string {
       // Left out when missing, so snapshots signed before nbf existed still verify.
       nbf: c.nbf,
       exp: c.exp,
+      watchlist: c.watchlist,
     })),
   });
 }

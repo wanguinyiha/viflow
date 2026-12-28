@@ -10,6 +10,7 @@ import { visitScope } from "@/lib/tenant-scopes";
 import { INVITATION_ENTRY_STATES } from "@/lib/state-machine";
 import { entryError, invitationClosesAt } from "@/lib/visit-rules";
 import { visitWindow } from "@/lib/visit-window";
+import { matchInvitation, matchInvitations } from "@/lib/watchlist";
 import {
   activityReviews,
   invitations,
@@ -238,6 +239,7 @@ async function lookupByCode(code: string, actorHostelId: string | null) {
     const result = {
       ...v.visits,
       is_invitation_fallback: false,
+      watchlist: await matchInvitation(db, actorHostelId, v.visits.invitationId),
       entry_error:
         v.invitations && ["pending", "authorized"].includes(v.visits.status)
           ? entryError(v.invitations)
@@ -311,6 +313,7 @@ async function lookupByCode(code: string, actorHostelId: string | null) {
     checked_in_at: null as Date | null,
     resident_id: inv.invitations.residentId,
     is_invitation_fallback: true,
+    watchlist: await matchInvitation(db, actorHostelId, inv.invitations.id),
     entry_error: entryError(inv.invitations),
     invitation_id: inv.invitations.id,
     room_id: inv.invitations.roomId,
@@ -389,6 +392,7 @@ async function buildSnapshotCodes(actorHostelId: string | null): Promise<Snapsho
   const visitRows = await db
     .select({
       id: visits.id,
+      invitationId: visits.invitationId,
       code: visits.visitCode,
       status: visits.status,
       visitorName: visitorProfiles.fullName,
@@ -447,6 +451,11 @@ async function buildSnapshotCodes(actorHostelId: string | null): Promise<Snapsho
     .orderBy(desc(invitations.createdAt))
     .limit(500);
 
+  const watchlist = await matchInvitations(db, actorHostelId, [
+    ...visitRows.map((r) => r.invitationId),
+    ...invitationRows.map((r) => r.id),
+  ]);
+
   const visitCodes: SnapshotEntry[] = visitRows.map((r) => ({
     kind: "visit" as const,
     id: r.id,
@@ -457,6 +466,7 @@ async function buildSnapshotCodes(actorHostelId: string | null): Promise<Snapsho
     room: r.roomNumber,
     block: r.block,
     ...validity(r.visitStart, r.visitEnd),
+    watchlist: watchlist.get(r.invitationId),
   }));
 
   const invitationCodes: SnapshotEntry[] = invitationRows.map((r) => ({
@@ -469,6 +479,7 @@ async function buildSnapshotCodes(actorHostelId: string | null): Promise<Snapsho
     room: r.roomNumber,
     block: r.block,
     ...validity(r.visitStart, r.visitEnd),
+    watchlist: watchlist.get(r.id),
   }));
 
   return [...visitCodes, ...invitationCodes];

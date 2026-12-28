@@ -19,11 +19,13 @@ import {
   type Tx,
 } from "@/lib/visit-rules";
 import { checkVisitWindow } from "@/lib/visit-window";
+import { alertAdmins, matchInvitation, recordDifferentPerson } from "@/lib/watchlist";
 
 const actionSchema = z.object({
   action: z.enum(["check_in", "check_out"]),
   visitId: z.uuid(),
   // How long ago it happened, not when: the clock of the device may be wrong.
+  confirmedDifferent: z.boolean().optional(),
   ageMs: z.number().int().min(0).max(7 * 24 * 60 * 60 * 1000),
 });
 
@@ -45,7 +47,7 @@ export async function POST(request: Request) {
 
   const parsed = actionSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return json({ error: "Invalid offline action" }, { status: 400 });
-  const { action, visitId, ageMs } = parsed.data;
+  const { action, visitId, ageMs, confirmedDifferent } = parsed.data;
   const at = new Date(Date.now() - ageMs);
   const mine = and(eq(visits.id, visitId), hostelScope(hostelId, visits.hostelId));
 
@@ -98,6 +100,7 @@ export async function POST(request: Request) {
         entityId: visitId,
         link: inward ? "/dashboard/resident/active" : "/dashboard/resident/history",
       });
+      if (inward) await checkWatchlist(target.invitationId, target.code);
     }
     return json({ result: "saved" });
   } catch (error) {
@@ -107,6 +110,17 @@ export async function POST(request: Request) {
     }
     console.error("Offline action error:", error);
     return json({ error: "Internal server error" }, { status: 500 });
+  }
+
+  /** They are already inside, so this can only tell the admins. */
+  async function checkWatchlist(invitationId: string, visitCode: string) {
+    const match = await matchInvitation(db, hostelId, invitationId);
+    if (!match) return;
+    if (match.level === "possible" && confirmedDifferent) {
+      await recordDifferentPerson(db, { hostelId, guardId, invitationId, visitCode }, match);
+    } else {
+      await alertAdmins(hostelId, match, visitCode, "entered_offline");
+    }
   }
 
   async function checkIn(

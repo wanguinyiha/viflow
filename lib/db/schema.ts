@@ -466,6 +466,29 @@ export const auditLogs = pgTable(
   ]
 );
 
+/** People a hostel does not admit; compared at the gate by lib/watchlist.ts. */
+export const watchlistEntries = pgTable(
+  "watchlist_entries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    hostelId: uuid("hostel_id")
+      .notNull()
+      .references(() => hostels.id, { onDelete: "cascade" }),
+    fullName: text("full_name").notNull(),
+    idNumber: text("id_number"),
+    email: text("email"),
+    phone: text("phone"),
+    plate: text("plate"),
+    // Only for admins; guards never see it
+    reason: text("reason").notNull(),
+    addedBy: uuid("added_by").references(() => profiles.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamptz("created_at"),
+  },
+  (t) => [index("idx_watchlist_entries_hostel").on(t.hostelId)]
+);
+
 export const activityReviews = pgTable(
   "activity_reviews",
   {

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import DashboardShell from "@/components/DashboardShell";
+import WatchlistWarning from "@/components/WatchlistWarning";
 import PageHeader from "@/components/ui/PageHeader";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { showToast } from "@/components/ui/Toast";
@@ -16,6 +17,7 @@ import {
 } from "@/lib/access-code";
 import { onQueueChange, recordGateAction, waitingStatuses } from "@/lib/gate-queue";
 import { lookupVisit } from "@/lib/guard-lookup";
+import type { WatchlistMatch } from "@/lib/watchlist-match";
 import Image from "next/image";
 import { formatDate, formatDateTime, formatTime } from "@/lib/hostel-time";
 
@@ -27,6 +29,7 @@ interface VisitResult {
   resident_id?: string;
   is_invitation_fallback?: boolean;
   entry_error?: string | null;
+  watchlist?: WatchlistMatch | null;
   invitation_id?: string;
   room_id?: string;
   visitor: { full_name: string; photo_url: string | null; id_verified: boolean; email: string; id: string } | null;
@@ -101,6 +104,7 @@ export default function VerifyVisitor({ publicKey }: { publicKey: string }) {
   const [actionDone, setActionDone] = useState<string | null>(null);
   const [denyDialogOpen, setDenyDialogOpen] = useState(false);
   const [idVerified, setIdVerified] = useState(false);
+  const [differentPerson, setDifferentPerson] = useState(false);
   const snapshotRef = useRef<SignedSnapshot | null>(null);
   const [listIssuedAt, setListIssuedAt] = useState<number | null>(null);
 
@@ -209,6 +213,8 @@ export default function VerifyVisitor({ publicKey }: { publicKey: string }) {
     setOffline(null);
     setOfflineError(null);
     setActionDone(null);
+    setIdVerified(false);
+    setDifferentPerson(false);
 
     await runSearch(code.trim().toUpperCase());
   }
@@ -221,6 +227,7 @@ export default function VerifyVisitor({ publicKey }: { publicKey: string }) {
     setOfflineError(null);
     setOffline(null);
     setResult(null);
+    setDifferentPerson(false);
     await runSearch(target);
   }
 
@@ -240,7 +247,7 @@ export default function VerifyVisitor({ publicKey }: { publicKey: string }) {
     }
 
     const requests = {
-      approve: { action: "check_in_from_invitation", invitationId: result.id },
+      approve: { action: "check_in_from_invitation", invitationId: result.id, confirmedDifferent: differentPerson },
       deny: isInvitation
         ? { action: "decline_invitation", invitationId: result.id }
         : { action: "deny_visit", visitId: result.id },
@@ -274,7 +281,7 @@ export default function VerifyVisitor({ publicKey }: { publicKey: string }) {
   async function recordVisit(action: "check_in" | "check_out", visitId: string, visitCode: string) {
     if (!profile) return;
     setLoading(true);
-    const outcome = await recordGateAction({ action, visitId, code: visitCode, guardId: profile.id });
+    const outcome = await recordGateAction({ action, visitId, code: visitCode, guardId: profile.id, confirmedDifferent: differentPerson || undefined });
     if (outcome.kind === "refused") {
       showToast(outcome.message, "error");
       setLoading(false);
@@ -294,9 +301,14 @@ export default function VerifyVisitor({ publicKey }: { publicKey: string }) {
     setOffline(null);
     setCode("");
     setIdVerified(false);
+    setDifferentPerson(false);
   }
 
-  const canApprove = result && result.status === "authorized" && !result.entry_error;
+  /** A listed person stays out; one who only resembles them needs a closer look. */
+  const mayEnter = (match: WatchlistMatch | null | undefined) =>
+    !match || (match.level === "possible" && differentPerson);
+  const canApprove =
+    result && result.status === "authorized" && !result.entry_error && mayEnter(result.watchlist);
   const canCheckOut = result && result.status === "checked_in";
 
   return (
@@ -342,6 +354,14 @@ export default function VerifyVisitor({ publicKey }: { publicKey: string }) {
             <div className={`rounded-card border p-6 ${
               result.status === "denied" ? "border-red-300 bg-red-50" : "border-sage bg-paper-dim"
             }`}>
+              {result.watchlist && ["authorized", "checked_in"].includes(result.status) && (
+                <WatchlistWarning
+                  match={result.watchlist}
+                  inside={result.status === "checked_in"}
+                  confirmed={differentPerson}
+                  onConfirm={setDifferentPerson}
+                />
+              )}
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-4">
                   <div className="h-14 w-14 rounded-full bg-ink/10 text-ink/40 flex items-center justify-center text-xl font-medium">
@@ -453,6 +473,14 @@ export default function VerifyVisitor({ publicKey }: { publicKey: string }) {
             </div>
           ) : offline ? (
             <div className="rounded-card border border-azure/40 bg-paper-dim p-6">
+              {offline.entry.watchlist && (
+                <WatchlistWarning
+                  match={offline.entry.watchlist}
+                  inside={offline.entry.status === "checked_in"}
+                  confirmed={differentPerson}
+                  onConfirm={setDifferentPerson}
+                />
+              )}
               <div className="flex items-start justify-between">
                 <div>
                   <p className="font-display text-lg text-ink">{offline.entry.name}</p>
@@ -499,7 +527,7 @@ export default function VerifyVisitor({ publicKey }: { publicKey: string }) {
                   : "Check the visitor's ID. What you do here is sent once the connection is back."}
               </div>
 
-              {offline.entry.kind === "visit" && offline.entry.status === "authorized" && (
+              {offline.entry.kind === "visit" && offline.entry.status === "authorized" && mayEnter(offline.entry.watchlist) && (
                 <button
                   onClick={() => recordVisit("check_in", offline.entry.id, offline.entry.code)}
                   disabled={loading}

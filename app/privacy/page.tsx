@@ -40,6 +40,11 @@ export default function Privacy() {
                   at the gate, recording visits, and maintaining security logs. Resident information is used for
                   account management and invitation delivery.
                 </p>
+                <p className="mt-3">
+                  A hostel may keep a list of people it does not admit, with the reason. Visitor details are
+                  compared with the list of the hostel being visited. Only that hostel&apos;s administrators can
+                  read the list; a guard sees that a visitor matches it, but not why.
+                </p>
               </div>
               <div>
                 <h2 className="font-display text-xl text-ink">Who can see visitor information</h2>
