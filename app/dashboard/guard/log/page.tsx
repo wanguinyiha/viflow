@@ -8,6 +8,7 @@ import FilterBar from "@/components/ui/FilterBar";
 import { Select } from "@/components/ui/FormField";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useAuth } from "@/lib/context/AuthContext";
+import { formatDateTime } from "@/lib/hostel-time";
 
 interface LogEntry {
   id: string;
@@ -42,7 +43,7 @@ export default function VisitLogPage() {
   });
 
   const columns: Column<LogEntry>[] = [
-    { key: "created_at", label: "Time", render: (row) => new Date(row.created_at).toLocaleString(), sortable: true },
+    { key: "created_at", label: "Time", render: (row) => formatDateTime(row.created_at), sortable: true },
     { key: "visitor", label: "Visitor", render: (row) => row.visit?.visitor?.full_name ?? "—" },
     { key: "resident", label: "Resident", render: (row) => row.visit?.resident?.full_name ?? "—" },
     { key: "room", label: "Room", render: (row) => (row.visit?.room ? `${row.visit.room.room_number}, ${row.visit.room.block}` : "—") },

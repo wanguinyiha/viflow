@@ -11,6 +11,7 @@ import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { showToast } from "@/components/ui/Toast";
 import { useAuth } from "@/lib/context/AuthContext";
+import { formatDate, formatDateTime } from "@/lib/hostel-time";
 
 interface VisitRow {
   id: string;
@@ -136,7 +137,7 @@ export default function AdminVisitsPage() {
       label: "Check-in",
       render: (row) =>
         row.checked_in_at
-          ? new Date(row.checked_in_at).toLocaleString()
+          ? formatDateTime(row.checked_in_at)
           : "\u2014",
     },
     {
@@ -144,7 +145,7 @@ export default function AdminVisitsPage() {
       label: "Check-out",
       render: (row) =>
         row.checked_out_at
-          ? new Date(row.checked_out_at).toLocaleString()
+          ? formatDateTime(row.checked_out_at)
           : "\u2014",
     },
   ];
@@ -276,7 +277,7 @@ export default function AdminVisitsPage() {
                   <span className="text-ink/50">Check-in</span>
                   <p className="font-medium text-ink">
                     {selectedVisit.checked_in_at
-                      ? new Date(selectedVisit.checked_in_at).toLocaleString()
+                      ? formatDateTime(selectedVisit.checked_in_at)
                       : "\u2014"}
                   </p>
                 </div>
@@ -284,7 +285,7 @@ export default function AdminVisitsPage() {
                   <span className="text-ink/50">Check-out</span>
                   <p className="font-medium text-ink">
                     {selectedVisit.checked_out_at
-                      ? new Date(selectedVisit.checked_out_at).toLocaleString()
+                      ? formatDateTime(selectedVisit.checked_out_at)
                       : "\u2014"}
                   </p>
                 </div>
@@ -308,13 +309,13 @@ export default function AdminVisitsPage() {
                 <div>
                   <span className="text-ink/50">Created</span>
                   <p className="font-medium text-ink">
-                    {new Date(selectedVisit.created_at).toLocaleDateString()}
+                    {formatDate(selectedVisit.created_at)}
                   </p>
                 </div>
                 <div>
                   <span className="text-ink/50">Updated</span>
                   <p className="font-medium text-ink">
-                    {new Date(selectedVisit.updated_at).toLocaleDateString()}
+                    {formatDate(selectedVisit.updated_at)}
                   </p>
                 </div>
               </div>

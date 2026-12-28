@@ -6,34 +6,69 @@ import { useAuth } from "@/lib/context/AuthContext";
 import SlideOver from "@/components/ui/SlideOver";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { showToast } from "@/components/ui/Toast";
-
-interface RoomRow {
-  id: string;
-  room_number: string;
-  block: string;
-  floor: number;
-  is_occupied: boolean;
-  resident: {
-    id: string;
-    user_id: string;
-    student_number: string | null;
-    status: string;
-    profile: { id: string; full_name: string; email: string } | null;
-  } | null;
-  created_at: string;
-}
+import type { Room } from "@/lib/types";
 
 const BLOCKS = ["A", "B"];
 
+function hasSpace(room: Room) {
+  return room.resident_profiles.length < room.capacity;
+}
+
+function occupancy(room: Room) {
+  if (!hasSpace(room)) return "Full";
+  return `${room.resident_profiles.length} of ${room.capacity}`;
+}
+
+function CapacityForm({ room, onSaved }: { room: Room; onSaved: () => void }) {
+  const [capacity, setCapacity] = useState(String(room.capacity));
+  const [saving, setSaving] = useState(false);
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const res = await fetch("/api/admin/crud", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "set_room_capacity", roomId: room.id, capacity: Number(capacity) }),
+      });
+      if (res.ok) {
+        showToast("Room updated", "success");
+        onSaved();
+        return;
+      }
+      const data = (await res.json().catch(() => null)) as { error?: string } | null;
+      showToast(data?.error ?? "The room could not be updated.", "error");
+    } catch {
+      showToast("No connection. The room was not updated.", "error");
+    }
+    setSaving(false);
+  }
+
+  return (
+    <form onSubmit={save} className="flex items-end gap-3">
+      <div>
+        <label htmlFor="room-capacity" className="mb-1 block text-sm font-medium text-ink">Places in this room</label>
+        <input id="room-capacity" type="number" min={1} max={50} required value={capacity} onChange={(e) => setCapacity(e.target.value)}
+          className="focus-ring w-24 rounded-card border border-ink/15 bg-paper px-3 py-2 text-sm" />
+      </div>
+      <button type="submit" disabled={saving || Number(capacity) === room.capacity}
+        className="focus-ring rounded-card bg-navy px-4 py-2 text-sm font-medium text-on-navy hover:bg-navy-light disabled:opacity-50">
+        {saving ? "Saving…" : "Save"}
+      </button>
+    </form>
+  );
+}
+
 export default function RoomsPage() {
   const { user: profile, loading: authLoading } = useAuth();
-  const [rooms, setRooms] = useState<RoomRow[]>([]);
+  const [rooms, setRooms] = useState<Room[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [blockFilter, setBlockFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
-  const [selectedRoom, setSelectedRoom] = useState<RoomRow | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<RoomRow | null>(null);
+  const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Room | null>(null);
 
   useEffect(() => {
     if (authLoading || !profile) return;
@@ -65,7 +100,7 @@ export default function RoomsPage() {
     } catch { showToast("Failed", "error"); }
   }
 
-  async function handleDelete(room: RoomRow) {
+  async function handleDelete(room: Room) {
     try {
       const res = await fetch("/api/admin/crud", {
         method: "POST",
@@ -82,15 +117,16 @@ export default function RoomsPage() {
 
   const filtered = rooms.filter((r) => {
     const matchBlock = !blockFilter || r.block === blockFilter;
-    const matchStatus = !statusFilter || (statusFilter === "occupied" ? r.is_occupied : !r.is_occupied);
+    const matchStatus = !statusFilter || (statusFilter === "space" ? hasSpace(r) : statusFilter === "full" ? !hasSpace(r) : r.resident_profiles.length === 0);
     const matchSearch = !search || `Block ${r.block} Room ${r.room_number.replace(/^[AB]-/, "")}`.toLowerCase().includes(search.toLowerCase()) ||
-      r.resident?.profile?.full_name?.toLowerCase().includes(search.toLowerCase());
+      r.resident_profiles.some((p) => p.profile?.full_name.toLowerCase().includes(search.toLowerCase()));
     return matchBlock && matchStatus && matchSearch;
   });
 
   const blockA = rooms.filter((r) => r.block === "A").length;
   const blockB = rooms.filter((r) => r.block === "B").length;
-  const occupied = rooms.filter((r) => r.is_occupied).length;
+  const living = rooms.reduce((sum, r) => sum + r.resident_profiles.length, 0);
+  const places = rooms.reduce((sum, r) => sum + r.capacity, 0);
 
   if (authLoading || loading || !profile) {
     return (
@@ -105,7 +141,7 @@ export default function RoomsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="font-display text-3xl italic text-ink">Rooms</h1>
-          <p className="mt-1 text-sm text-ink/50">Block A: {blockA} rooms &middot; Block B: {blockB} rooms &middot; {occupied} occupied</p>
+          <p className="mt-1 text-sm text-ink/50">Block A: {blockA} rooms &middot; Block B: {blockB} rooms &middot; {living} of {places} places taken</p>
         </div>
       </div>
 
@@ -120,8 +156,9 @@ export default function RoomsPage() {
         <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}
           className="focus-ring rounded-card border border-ink/15 bg-paper px-4 py-2 text-sm">
           <option value="">All rooms</option>
-          <option value="occupied">Occupied</option>
-          <option value="vacant">Vacant</option>
+          <option value="space">Has space</option>
+          <option value="full">Full</option>
+          <option value="empty">Empty</option>
         </select>
       </div>
 
@@ -138,13 +175,15 @@ export default function RoomsPage() {
             <div className="flex items-center justify-between">
               <span className="font-mono text-lg font-medium text-ink">Block {room.block} — Room {room.room_number.replace(/^[AB]-/, "")}</span>
               <span className={`text-xs font-medium ${room.is_occupied ? "text-sage" : "text-ink/40"}`}>
-                {room.is_occupied ? "Occupied" : "Vacant"}
+                {occupancy(room)}
               </span>
             </div>
-            {room.resident?.profile ? (
-              <p className="mt-2 text-sm text-ink/60">{room.resident.profile.full_name}</p>
+            {room.resident_profiles.length > 0 ? (
+              <p className="mt-2 text-sm text-ink/60">
+                {room.resident_profiles.map((r) => r.profile?.full_name ?? "Unknown").join(", ")}
+              </p>
             ) : (
-              <p className="mt-2 text-sm text-ink/30 italic">No resident</p>
+              <p className="mt-2 text-sm text-ink/30 italic">No residents</p>
             )}
           </button>
         ))}
@@ -164,32 +203,41 @@ export default function RoomsPage() {
               <div><dt className="text-ink/50">Floor</dt><dd className="text-ink">{selectedRoom.floor}</dd></div>
               <div><dt className="text-ink/50">Status</dt><dd>
                 <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${selectedRoom.is_occupied ? "bg-sage/20 text-ink" : "bg-ink/10 text-ink/60"}`}>
-                  {selectedRoom.is_occupied ? "Occupied" : "Vacant"}
+                  {occupancy(selectedRoom)}
                 </span>
               </dd></div>
             </dl>
 
-            {selectedRoom.is_occupied && selectedRoom.resident && (
-              <div className="rounded-card border border-ink/10 p-4">
-                <p className="text-xs text-ink/50 mb-1">Current Resident</p>
-                <p className="font-medium text-ink">{selectedRoom.resident.profile?.full_name ?? "Unknown"}</p>
-                <p className="text-sm text-ink/50">{selectedRoom.resident.profile?.email}</p>
-                {selectedRoom.resident.student_number && (
-                  <p className="text-sm text-ink/50">Student #{selectedRoom.resident.student_number}</p>
-                )}
-                <p className="text-xs text-ink/40 mt-1">Status: {selectedRoom.resident.status}</p>
-                <button onClick={() => handleUnassign(selectedRoom.resident!.id)} className="mt-3 text-xs text-red-500 hover:text-red-700">Remove from room</button>
-              </div>
-            )}
+            <CapacityForm key={selectedRoom.id} room={selectedRoom} onSaved={() => { setSelectedRoom(null); loadRooms(); }} />
 
-            {!selectedRoom.is_occupied && (
-              <div className="rounded-card border border-ink/10 p-4">
-                <p className="text-sm text-ink/50">This room is vacant. Assign a resident from the Residents page.</p>
+            <div className="rounded-card border border-ink/10 p-4">
+              <p className="text-xs text-ink/50">Residents</p>
+              {selectedRoom.resident_profiles.length === 0 && (
+                <p className="mt-1 text-sm text-ink/50">Nobody lives here yet.</p>
+              )}
+              <ul className="divide-y divide-ink/10">
+                {selectedRoom.resident_profiles.map((resident) => (
+                  <li key={resident.id} className="flex items-start justify-between gap-3 py-3">
+                    <div>
+                      <p className="font-medium text-ink">{resident.profile?.full_name ?? "Unknown"}</p>
+                      <p className="text-sm text-ink/50">{resident.profile?.email}</p>
+                      {resident.student_number && (
+                        <p className="text-sm text-ink/50">Student #{resident.student_number}</p>
+                      )}
+                      {resident.status !== "active" && (
+                        <p className="text-xs text-ink/50">Status: {resident.status.replace(/_/g, " ")}</p>
+                      )}
+                    </div>
+                    <button onClick={() => handleUnassign(resident.id)} className="text-xs text-red-500 hover:text-red-700">Remove from room</button>
+                  </li>
+                ))}
+              </ul>
+              {hasSpace(selectedRoom) && (
                 <a href="/dashboard/admin/residents" className="mt-2 inline-block text-sm font-medium text-ink underline underline-offset-2 hover:text-ink/80">
-                  Go to Residents
+                  Add a resident from the Residents page
                 </a>
-              </div>
-            )}
+              )}
+            </div>
 
             <div className="border-t border-ink/10 pt-4">
               <button onClick={() => setDeleteTarget(selectedRoom)} className="text-xs text-red-500 hover:text-red-700">Delete room</button>

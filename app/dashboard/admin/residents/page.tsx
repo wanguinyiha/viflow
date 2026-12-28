@@ -3,11 +3,13 @@
 import { useEffect, useState, useCallback } from "react";
 import DashboardShell from "@/components/DashboardShell";
 import ResidencyRequests from "@/components/ResidencyRequests";
+import RoomSelect from "@/components/RoomSelect";
 import Modal from "@/components/ui/Modal";
 import SlideOver from "@/components/ui/SlideOver";
 import { showToast } from "@/components/ui/Toast";
 import { useAuth } from "@/lib/context/AuthContext";
 import type { Room } from "@/lib/types";
+import { formatDate } from "@/lib/hostel-time";
 
 interface ResidentRow {
   id: string;
@@ -287,7 +289,7 @@ export default function ResidentsPage() {
                 </span>
               </dd></div>
               <div><dt className="text-ink/50">Student #</dt><dd className="font-mono text-ink">{selectedResident.student_number || "—"}</dd></div>
-              <div><dt className="text-ink/50">Created</dt><dd className="text-ink">{new Date(selectedResident.created_at).toLocaleDateString()}</dd></div>
+              <div><dt className="text-ink/50">Created</dt><dd className="text-ink">{formatDate(selectedResident.created_at)}</dd></div>
             </dl>
 
             <div className="border-t border-ink/10 pt-4">
@@ -324,24 +326,10 @@ export default function ResidentsPage() {
       {/* Assign Room Modal */}
       <Modal open={showAssign} onClose={() => { setShowAssign(false); setAssignTarget(null); setSelectedRoomId(""); }} title="Assign Room">
         <div className="space-y-4">
-          <p className="text-sm text-ink/60">Select an unoccupied room to assign to {assignTarget?.profile?.full_name}.</p>
+          <p className="text-sm text-ink/60">Select a room with space for {assignTarget?.profile?.full_name}.</p>
           <div>
-            <label className="block text-sm font-medium text-ink mb-1">Room</label>
-            <select value={selectedRoomId} onChange={(e) => setSelectedRoomId(e.target.value)}
-              className="focus-ring w-full rounded-card border border-ink/15 bg-paper px-3 py-2 text-sm">
-              <option value="">Select a room…</option>
-              {["A", "B"].map((block) => (
-                <optgroup key={block} label={`Block ${block}`}>
-                  {availableRooms
-                    .filter((r) => r.block === block)
-                    .map((room) => (
-                      <option key={room.id} value={room.id} disabled={room.is_occupied}>
-                        Block {room.block} — Room {room.room_number.replace(/^[AB]-/, "")}{room.is_occupied ? " (Occupied)" : ""}
-                      </option>
-                    ))}
-                </optgroup>
-              ))}
-            </select>
+            <label htmlFor="assign-room" className="block text-sm font-medium text-ink mb-1">Room</label>
+            <RoomSelect id="assign-room" rooms={availableRooms} value={selectedRoomId} onChange={setSelectedRoomId} />
           </div>
           <div className="flex justify-end gap-3 pt-2">
             <button type="button" onClick={() => { setShowAssign(false); setAssignTarget(null); setSelectedRoomId(""); }}
@@ -362,22 +350,8 @@ export default function ResidentsPage() {
             {changeTarget?.room && ` Currently in Block ${changeTarget.room.block} — Room ${changeTarget.room.room_number.replace(/^[AB]-/, "")}.`}
           </p>
           <div>
-            <label className="block text-sm font-medium text-ink mb-1">New Room</label>
-            <select value={newRoomId} onChange={(e) => setNewRoomId(e.target.value)}
-              className="focus-ring w-full rounded-card border border-ink/15 bg-paper px-3 py-2 text-sm">
-              <option value="">Select a room…</option>
-              {["A", "B"].map((block) => (
-                <optgroup key={block} label={`Block ${block}`}>
-                  {availableRooms
-                    .filter((r) => r.block === block)
-                    .map((room) => (
-                      <option key={room.id} value={room.id} disabled={room.is_occupied}>
-                        Block {room.block} — Room {room.room_number.replace(/^[AB]-/, "")}{room.is_occupied ? " (Occupied)" : ""}
-                      </option>
-                    ))}
-                </optgroup>
-              ))}
-            </select>
+            <label htmlFor="change-room" className="block text-sm font-medium text-ink mb-1">New Room</label>
+            <RoomSelect id="change-room" rooms={availableRooms} value={newRoomId} onChange={setNewRoomId} />
           </div>
           <div className="flex justify-end gap-3 pt-2">
             <button type="button" onClick={() => { setShowChangeRoom(false); setChangeTarget(null); setNewRoomId(""); }}

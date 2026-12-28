@@ -129,7 +129,6 @@ export const residentProfiles = pgTable(
       .references(() => profiles.id, { onDelete: "cascade" }),
     roomId: uuid("room_id")
       .notNull()
-      .unique()
       .references(() => rooms.id, { onDelete: "restrict" }),
     studentNumber: text("student_number"),
     status: text("status", {
@@ -241,7 +240,9 @@ export const rooms = pgTable(
     roomNumber: text("room_number").notNull(),
     block: text("block").notNull(),
     floor: integer("floor").notNull(),
+    // How many residents may live here; enforced in lib/residency.ts
     capacity: integer("capacity").notNull().default(4),
+    // Someone lives here (not "full"); kept in step by lib/residency.ts
     isOccupied: boolean("is_occupied").notNull().default(false),
     createdAt: timestamptz("created_at"),
     updatedAt: updatedAt(),
@@ -641,15 +642,12 @@ export const visitorProfilesRelations = relations(
   })
 );
 
-export const roomsRelations = relations(rooms, ({ one }) => ({
+export const roomsRelations = relations(rooms, ({ one, many }) => ({
   hostel: one(hostels, {
     fields: [rooms.hostelId],
     references: [hostels.id],
   }),
-  residentProfile: one(residentProfiles, {
-    fields: [rooms.id],
-    references: [residentProfiles.roomId],
-  }),
+  residentProfiles: many(residentProfiles),
 }));
 
 export const vehiclesRelations = relations(vehicles, ({ one }) => ({

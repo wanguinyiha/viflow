@@ -69,7 +69,16 @@ export interface Room {
   room_number: string;
   block: string;
   floor: number;
+  capacity: number;
+  /** Someone lives here; a shared room can still have space. */
   is_occupied: boolean;
+  resident_profiles: {
+    id: string;
+    user_id: string;
+    student_number: string | null;
+    status: string;
+    profile: { id: string; full_name: string; email: string } | null;
+  }[];
   created_at: string;
 }
 
@@ -206,7 +215,6 @@ export type JoinedInvitation = Invitation & { resident: Profile | null };
 
 export type JoinedVisit = Visit & { invitation: Invitation | null; room: Room | null };
 
-export type JoinedRoom = Room & { resident_profile: ResidentProfile & { profile: Profile } | null };
 
 export type JoinedResident = ResidentProfile & { profile: Profile | null; room: Room | null };
 

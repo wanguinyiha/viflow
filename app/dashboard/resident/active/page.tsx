@@ -8,6 +8,7 @@ import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { showToast } from "@/components/ui/Toast";
 import { useAuth } from "@/lib/context/AuthContext";
 import Image from "next/image";
+import { formatTime } from "@/lib/hostel-time";
 
 interface ActiveVisit {
   id: string;
@@ -106,7 +107,7 @@ export default function ActiveVisitsPage() {
                       </span>
                       {visit.checked_in_at && (
                         <p className="mt-1 text-xs text-ink/40">
-                          Since {new Date(visit.checked_in_at).toLocaleTimeString()}
+                          Since {formatTime(visit.checked_in_at)}
                         </p>
                       )}
                     </div>

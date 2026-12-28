@@ -8,6 +8,7 @@ import FilterBar from "@/components/ui/FilterBar";
 import { showToast } from "@/components/ui/Toast";
 import { useAuth } from "@/lib/context/AuthContext";
 import type { Visit } from "@/lib/types";
+import { formatTime } from "@/lib/hostel-time";
 
 export default function ActiveVisitorsPage() {
   const { user: profile, loading: authLoading } = useAuth();
@@ -115,7 +116,7 @@ export default function ActiveVisitorsPage() {
                       {v.room ? `Block ${v.room.block} — Room ${v.room.room_number.replace(/^[AB]-/, "")}` : "—"}
                     </td>
                     <td className="px-4 py-3 font-mono text-sm text-ink/70">
-                      {v.checked_in_at ? new Date(v.checked_in_at).toLocaleTimeString() : "—"}
+                      {v.checked_in_at ? formatTime(v.checked_in_at) : "—"}
                     </td>
                     <td className="px-4 py-3 text-sm text-ink/50">
                       {v.checked_in_at ? `${Math.round((now - new Date(v.checked_in_at).getTime()) / 60000)}m` : "—"}

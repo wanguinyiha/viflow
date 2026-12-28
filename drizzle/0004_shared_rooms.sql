@@ -1,0 +1,1 @@
+ALTER TABLE "resident_profiles" DROP CONSTRAINT "resident_profiles_room_id_unique";

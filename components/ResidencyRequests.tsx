@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import RoomSelect from "@/components/RoomSelect";
 import Modal from "@/components/ui/Modal";
 import { showToast } from "@/components/ui/Toast";
 import { fetchJson } from "@/lib/fetch-json";
@@ -16,10 +17,6 @@ interface ResidencyRequest {
 }
 
 type Decision = { request: ResidencyRequest; kind: "approve" | "reject" };
-
-function roomLabel(room: Room) {
-  return `Block ${room.block} — Room ${room.room_number.replace(/^[AB]-/, "")}`;
-}
 
 /** Self-registered residents waiting for this admin; hidden when there are none. */
 export default function ResidencyRequests({ onApproved }: { onApproved: () => void }) {
@@ -138,14 +135,7 @@ export default function ResidencyRequests({ onApproved }: { onApproved: () => vo
                   Room for {decision.request.full_name}
                 </label>
                 <p className="mb-2 text-xs text-ink/60">They wrote: {decision.request.room_note}</p>
-                <select id="approve-room" value={roomId} onChange={(e) => setRoomId(e.target.value)} className="focus-ring w-full rounded-card border border-ink/15 bg-paper px-3 py-2 text-sm">
-                  <option value="">Select a room…</option>
-                  {rooms.map((room) => (
-                    <option key={room.id} value={room.id} disabled={room.is_occupied}>
-                      {roomLabel(room)}{room.is_occupied ? " (Occupied)" : ""}
-                    </option>
-                  ))}
-                </select>
+                <RoomSelect id="approve-room" rooms={rooms} value={roomId} onChange={setRoomId} />
               </div>
             ) : (
               <div>

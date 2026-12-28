@@ -9,6 +9,7 @@ import SlideOver from "@/components/ui/SlideOver";
 import { Select } from "@/components/ui/FormField";
 import { useAuth } from "@/lib/context/AuthContext";
 import type { Profile } from "@/lib/types";
+import { formatDateTime } from "@/lib/hostel-time";
 
 
 interface AuditLogRow {
@@ -71,7 +72,7 @@ export default function AuditLogsPage() {
     {
       key: "created_at",
       label: "Time",
-      render: (row) => new Date(row.created_at).toLocaleString(),
+      render: (row) => formatDateTime(row.created_at),
       sortable: true,
     },
     {
@@ -172,7 +173,7 @@ export default function AuditLogsPage() {
               <div>
                 <h3 className="text-sm text-ink/50">Time</h3>
                 <p className="mt-1 font-medium text-ink">
-                  {new Date(selectedLog.created_at).toLocaleString()}
+                  {formatDateTime(selectedLog.created_at)}
                 </p>
               </div>
               <div>

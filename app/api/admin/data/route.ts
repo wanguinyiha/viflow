@@ -4,6 +4,7 @@ import type { AnyPgColumn, AnyPgTable } from "drizzle-orm/pg-core";
 import { requireUser } from "@/lib/api-auth";
 import { json } from "@/lib/api-response";
 import { db } from "@/lib/db";
+import { HOSTEL_TIME_ZONE, hostelDay, startOfHostelDay } from "@/lib/hostel-time";
 import { hostelScope } from "@/lib/tenancy";
 import { residentScope, userScope, visitorScope, visitScope } from "@/lib/tenant-scopes";
 import {
@@ -30,6 +31,11 @@ async function countRows(table: AnyPgTable, where?: SQL): Promise<number> {
     .where(where);
   return row?.value ?? 0;
 }
+
+/** The database may run in any time zone; charts count Kenyan days and hours. */
+const inHostelTime = (col: SQL | AnyPgColumn) =>
+  // raw: GROUP BY only matches SELECT when the zone is not a parameter
+  sql`(${col} at time zone ${sql.raw(`'${HOSTEL_TIME_ZONE}'`)})`;
 
 type ScopeAuth = { hostelId: string | null };
 
@@ -74,8 +80,7 @@ async function fetchStats(auth: ScopeAuth) {
     scopeReviews,
     scopeVerifications,
   } = buildScopes(auth);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = startOfHostelDay();
 
   const [
     totalVisitors,
@@ -127,12 +132,10 @@ async function fetchStats(auth: ScopeAuth) {
 
 async function fetchAnalytics(auth: ScopeAuth, days: number) {
   const { scopeRooms, scopeVisits, scopeInvitations } = buildScopes(auth);
-  const start = new Date();
-  start.setHours(0, 0, 0, 0);
-  start.setDate(start.getDate() - (days - 1));
+  const start = startOfHostelDay(1 - days);
 
   const dayKey = (col: SQL | AnyPgColumn) =>
-    sql<string>`to_char(date_trunc('day', ${col}), 'YYYY-MM-DD')`;
+    sql<string>`to_char(${inHostelTime(col)}, 'YYYY-MM-DD')`;
 
   const [
     visitDayRows,
@@ -161,12 +164,12 @@ async function fetchAnalytics(auth: ScopeAuth, days: number) {
       .groupBy(dayKey(visits.checkedInAt)),
     db
       .select({
-        hour: sql<number>`extract(hour from ${visits.checkedInAt})::int`,
+        hour: sql<number>`extract(hour from ${inHostelTime(visits.checkedInAt)})::int`,
         count: sql<number>`count(*)::int`,
       })
       .from(visits)
       .where(and(gte(visits.checkedInAt, start), scopeVisits))
-      .groupBy(sql`extract(hour from ${visits.checkedInAt})`),
+      .groupBy(sql`extract(hour from ${inHostelTime(visits.checkedInAt)})`),
     db
       .select({ status: visits.status, count: sql<number>`count(*)::int` })
       .from(visits)
@@ -187,11 +190,7 @@ async function fetchAnalytics(auth: ScopeAuth, days: number) {
   const checkinMap = new Map(checkinDayRows.map((r) => [r.day, r.count]));
   const series: { date: string; visits: number; invitations: number; checkIns: number }[] = [];
   for (let i = 0; i < days; i++) {
-    const d = new Date(start);
-    d.setDate(start.getDate() + i);
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
-      d.getDate()
-    ).padStart(2, "0")}`;
+    const key = hostelDay(startOfHostelDay(i, start));
     series.push({
       date: key,
       visits: visitMap.get(key) ?? 0,
@@ -406,7 +405,7 @@ export async function GET(request: Request) {
       case "rooms": {
         const rows = await db.query.rooms.findMany({
           with: {
-            residentProfile: {
+            residentProfiles: {
               columns: { id: true, userId: true, studentNumber: true, status: true },
               with: { profile: { columns: { id: true, fullName: true, email: true } } },
             },

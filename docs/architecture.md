@@ -80,6 +80,19 @@ row (`lib/tenant-scopes.ts`); a visitor is visible to a hostel once invited to
 it. Both fail closed: a user or row without a hostel matches nothing. Schema-per-tenant was rejected as
 overkill for the scale and migration burden.
 
+### Rooms and residents
+
+A room holds up to `capacity` residents. Every move in, out or between rooms
+goes through `lib/residency.ts`, which locks the room before counting, so two
+admins cannot fill the last place twice. When a resident changes room, their
+planned visits follow.
+
+### Time
+
+A day always means a Kenyan day (`lib/hostel-time.ts`), whatever time zone the
+server, database or browser uses. Never call `toLocaleString` or `setHours`
+directly for hostel dates.
+
 ## Domain state machine
 
 Statuses are only ever moved through the tables in `lib/state-machine.ts`;

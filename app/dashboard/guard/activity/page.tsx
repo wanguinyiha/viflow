@@ -5,6 +5,7 @@ import DashboardShell from "@/components/DashboardShell";
 import PageHeader from "@/components/ui/PageHeader";
 import EmptyState from "@/components/ui/EmptyState";
 import { useAuth } from "@/lib/context/AuthContext";
+import { formatDate } from "@/lib/hostel-time";
 
 interface ActivityReview {
   id: string;
@@ -80,7 +81,7 @@ export default function ActivityReviewPage() {
                       </span>
                     </td>
                     <td className="px-4 py-3 font-mono text-sm text-ink/70">
-                      {new Date(r.created_at).toLocaleDateString()}
+                      {formatDate(r.created_at)}
                     </td>
                   </tr>
                 ))}

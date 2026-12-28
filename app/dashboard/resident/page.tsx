@@ -6,6 +6,7 @@ import DashboardShell from "@/components/DashboardShell";
 import StatCard from "@/components/ui/StatCard";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useAuth } from "@/lib/context/AuthContext";
+import { formatDate, formatTime } from "@/lib/hostel-time";
 
 interface RecentVisit {
   id: string;
@@ -129,10 +130,10 @@ export default function ResidentDashboard() {
               <tbody>
                 {recentVisits.map((v) => (
                   <tr key={v.id} className="border-b border-ink/5 last:border-b-0">
-                    <td className="px-4 py-3 font-mono text-sm text-ink/70">{new Date(v.created_at).toLocaleDateString()}</td>
+                    <td className="px-4 py-3 font-mono text-sm text-ink/70">{formatDate(v.created_at)}</td>
                     <td className="px-4 py-3 text-[15px] text-ink">{v.visitor?.full_name ?? "—"}</td>
-                    <td className="px-4 py-3 font-mono text-sm text-ink/70">{v.checked_in_at ? new Date(v.checked_in_at).toLocaleTimeString() : "—"}</td>
-                    <td className="px-4 py-3 font-mono text-sm text-ink/70">{v.checked_out_at ? new Date(v.checked_out_at).toLocaleTimeString() : "—"}</td>
+                    <td className="px-4 py-3 font-mono text-sm text-ink/70">{v.checked_in_at ? formatTime(v.checked_in_at) : "—"}</td>
+                    <td className="px-4 py-3 font-mono text-sm text-ink/70">{v.checked_out_at ? formatTime(v.checked_out_at) : "—"}</td>
                     <td className="px-4 py-3"><StatusBadge status={v.status} type="visit" /></td>
                   </tr>
                 ))}

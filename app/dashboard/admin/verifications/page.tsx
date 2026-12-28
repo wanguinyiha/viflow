@@ -10,6 +10,7 @@ import SlideOver from "@/components/ui/SlideOver";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useAuth } from "@/lib/context/AuthContext";
 import Image from "next/image";
+import { formatDate, formatDateTime } from "@/lib/hostel-time";
 
 interface VerificationRow {
   id: string;
@@ -96,7 +97,7 @@ export default function VerificationsPage() {
     {
       key: "created_at",
       label: "Date",
-      render: (row) => new Date(row.created_at).toLocaleDateString(),
+      render: (row) => formatDate(row.created_at),
       sortable: true,
     },
   ];
@@ -234,7 +235,7 @@ export default function VerificationsPage() {
               <div className="text-sm">
                 <span className="text-ink/50">Date</span>
                 <p className="font-medium text-ink">
-                  {new Date(selectedVerification.created_at).toLocaleString()}
+                  {formatDateTime(selectedVerification.created_at)}
                 </p>
               </div>
             </div>

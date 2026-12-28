@@ -2,12 +2,14 @@
 
 import { useEffect, useState, useCallback } from "react";
 import DashboardShell from "@/components/DashboardShell";
+import RoomSelect from "@/components/RoomSelect";
 import { useAuth } from "@/lib/context/AuthContext";
 import Modal from "@/components/ui/Modal";
 import SlideOver from "@/components/ui/SlideOver";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { showToast } from "@/components/ui/Toast";
 import type { Room } from "@/lib/types";
+import { formatDate } from "@/lib/hostel-time";
 
 interface UserRow {
   id: string;
@@ -354,7 +356,7 @@ export default function UsersPage() {
                    ) :
                    u.phone || "—"}
                 </td>
-                <td className="px-4 py-3 text-ink/50">{new Date(u.created_at).toLocaleDateString()}</td>
+                <td className="px-4 py-3 text-ink/50">{formatDate(u.created_at)}</td>
                 <td className="px-4 py-3 text-right">
                   <button onClick={() => setSelectedUser(u)} className="text-xs text-ink/50 hover:text-ink mr-3">View</button>
                   {u.deactivated_at ? (
@@ -402,28 +404,10 @@ export default function UsersPage() {
           {form.role === "resident" && (
             <>
               <div>
-                <label className="block text-sm font-medium text-ink mb-1">Block & Room *</label>
-                <select
-                  required
-                  value={form.roomId}
-                  onChange={(e) => setForm({ ...form, roomId: e.target.value })}
-                  className="focus-ring w-full rounded-card border border-ink/15 bg-paper px-3 py-2 text-sm"
-                >
-                  <option value="">Select a room…</option>
-                  {["A", "B"].map((block) => (
-                    <optgroup key={block} label={`Block ${block}`}>
-                      {availableRooms
-                        .filter((r) => r.block === block)
-                        .map((room) => (
-                          <option key={room.id} value={room.id} disabled={room.is_occupied}>
-                            Block {room.block} — Room {room.room_number.replace(/^[AB]-/, "")}{room.is_occupied ? " (Occupied)" : ""}
-                          </option>
-                        ))}
-                    </optgroup>
-                  ))}
-                </select>
+                <label htmlFor="new-user-room" className="block text-sm font-medium text-ink mb-1">Block & Room *</label>
+                <RoomSelect id="new-user-room" required rooms={availableRooms} value={form.roomId} onChange={(roomId) => setForm({ ...form, roomId })} />
                 {availableRooms.length === 0 && (
-                  <p className="mt-1 text-xs text-azure">No unoccupied rooms available. Assign rooms from the Rooms page first.</p>
+                  <p className="mt-1 text-xs text-azure">No rooms found for your hostel.</p>
                 )}
               </div>
               <div>
@@ -467,7 +451,7 @@ export default function UsersPage() {
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div><span className="text-ink/50">Role</span><p className="font-medium text-ink capitalize">{selectedUser.role}</p></div>
               <div><span className="text-ink/50">Phone</span><p className="font-medium text-ink">{selectedUser.phone || "—"}</p></div>
-              <div><span className="text-ink/50">Created</span><p className="font-medium text-ink">{new Date(selectedUser.created_at).toLocaleDateString()}</p></div>
+              <div><span className="text-ink/50">Created</span><p className="font-medium text-ink">{formatDate(selectedUser.created_at)}</p></div>
               {selectedUser.role === "resident" && (
                 <div><span className="text-ink/50">Room</span><p className="font-medium text-ink">
                   {selectedUser.rooms ? `Block ${selectedUser.rooms.block} — Room ${selectedUser.rooms.room_number.replace(/^[AB]-/, "")}` : "Unassigned"}

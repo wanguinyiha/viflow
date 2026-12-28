@@ -9,6 +9,7 @@ import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { showToast } from "@/components/ui/Toast";
 import { useAuth } from "@/lib/context/AuthContext";
 import type { Invitation } from "@/lib/types";
+import { formatDate, formatDateTime } from "@/lib/hostel-time";
 
 export default function InvitationDetailPage() {
   const params = useParams();
@@ -89,7 +90,7 @@ export default function InvitationDetailPage() {
           </div>
           <div className="flex justify-between border-b border-ink/10 pb-3">
             <span className="text-sm text-ink/60">Arrival Date</span>
-            <span className="text-sm text-ink">{new Date(invitation.visit_start).toLocaleDateString()}</span>
+            <span className="text-sm text-ink">{formatDate(invitation.visit_start)}</span>
           </div>
           {invitation.reason && (
             <div className="flex justify-between border-b border-ink/10 pb-3">
@@ -105,7 +106,7 @@ export default function InvitationDetailPage() {
           )}
           <div className="flex justify-between pb-1">
             <span className="text-sm text-ink/60">Created</span>
-            <span className="text-sm text-ink">{new Date(invitation.created_at).toLocaleString()}</span>
+            <span className="text-sm text-ink">{formatDateTime(invitation.created_at)}</span>
           </div>
         </div>
 
