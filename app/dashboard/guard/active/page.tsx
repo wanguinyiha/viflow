@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useMemo } from "react";
 import DashboardShell from "@/components/DashboardShell";
+import LateBadge from "@/components/LateBadge";
 import PageHeader from "@/components/ui/PageHeader";
 import EmptyState from "@/components/ui/EmptyState";
 import FilterBar from "@/components/ui/FilterBar";
@@ -11,12 +12,23 @@ import { fetchJson } from "@/lib/fetch-json";
 import { recordGateAction, waitingStatuses } from "@/lib/gate-queue";
 import { useLoadError } from "@/lib/use-load-error";
 import type { Visit } from "@/lib/types";
-import { formatTime } from "@/lib/hostel-time";
+import { formatDateTime, formatTime, hostelDay } from "@/lib/hostel-time";
+
+type ActiveVisit = Visit & { leave_by: string };
+
+/** The date only matters for someone who did not come in today. */
+const since = (at: string, now: number) =>
+  hostelDay(at) === hostelDay(now) ? formatTime(at) : formatDateTime(at);
+
+function duration(from: string, now: number): string {
+  const minutes = Math.max(0, Math.round((now - new Date(from).getTime()) / 60_000));
+  return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+}
 
 export default function ActiveVisitorsPage() {
   const { user: profile, loading: authLoading } = useAuth();
   const showLoadError = useLoadError();
-  const [visits, setVisits] = useState<Visit[]>([]);
+  const [visits, setVisits] = useState<ActiveVisit[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
 
@@ -31,7 +43,7 @@ export default function ActiveVisitorsPage() {
     if (authLoading || !profile) return;
 
     async function load() {
-      const { data } = await fetchJson<{ data: Visit[] }>("/api/guard/data?type=active");
+      const { data } = await fetchJson<{ data: ActiveVisit[] }>("/api/guard/data?type=active");
       // The server has not heard yet of check-outs waiting on this device.
       const waiting = waitingStatuses();
       setVisits(data.filter((visit) => waiting.get(visit.id) !== "checked_out"));
@@ -112,6 +124,7 @@ export default function ActiveVisitorsPage() {
                         <div>
                           <p className="font-medium text-ink">{v.visitor?.full_name ?? "—"}</p>
                           <p className="text-xs text-ink/50">{v.visitor?.email}</p>
+                          <LateBadge leaveBy={v.leave_by} now={now} />
                         </div>
                       </div>
                     </td>
@@ -120,10 +133,10 @@ export default function ActiveVisitorsPage() {
                       {v.room ? `Block ${v.room.block} — Room ${v.room.room_number.replace(/^[AB]-/, "")}` : "—"}
                     </td>
                     <td className="px-4 py-3 font-mono text-sm text-ink/70">
-                      {v.checked_in_at ? formatTime(v.checked_in_at) : "—"}
+                      {v.checked_in_at ? since(v.checked_in_at, now) : "—"}
                     </td>
                     <td className="px-4 py-3 text-sm text-ink/50">
-                      {v.checked_in_at ? `${Math.round((now - new Date(v.checked_in_at).getTime()) / 60000)}m` : "—"}
+                      {v.checked_in_at ? duration(v.checked_in_at, now) : "—"}
                     </td>
                     <td className="px-4 py-3">
                       <button

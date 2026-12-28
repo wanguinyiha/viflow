@@ -1,8 +1,12 @@
 // @vitest-environment node
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { scheduleCleanup } from "@/lib/schedule-cleanup";
+import { scheduleCleanup, scheduleLateAlerts } from "@/lib/schedule-cleanup";
 
-const { runCleanup } = vi.hoisted(() => ({ runCleanup: vi.fn() }));
+const { runCleanup, alertLateVisitors } = vi.hoisted(() => ({
+  runCleanup: vi.fn(),
+  alertLateVisitors: vi.fn(),
+}));
+vi.mock("@/lib/curfew-alerts", () => ({ alertLateVisitors }));
 vi.mock("@/lib/cleanup", () => ({ runCleanup }));
 
 const MINUTE = 60 * 1000;
@@ -23,4 +27,13 @@ it("cleans a minute after the start and then hourly, also after a failure", asyn
 
   await vi.advanceTimersByTimeAsync(60 * MINUTE);
   await vi.waitFor(() => expect(runCleanup).toHaveBeenCalledTimes(2));
+});
+
+it("looks for late visitors every five minutes", async () => {
+  scheduleLateAlerts();
+  await vi.advanceTimersByTimeAsync(MINUTE);
+  await vi.dynamicImportSettled();
+  await vi.waitFor(() => expect(alertLateVisitors).toHaveBeenCalledTimes(1));
+  await vi.advanceTimersByTimeAsync(5 * MINUTE);
+  await vi.waitFor(() => expect(alertLateVisitors).toHaveBeenCalledTimes(2));
 });

@@ -1,18 +1,25 @@
-const FIRST_RUN_MS = 60 * 1000;
-const INTERVAL_MS = 60 * 60 * 1000;
+const MINUTE_MS = 60 * 1000;
 
-async function clean() {
-  try {
-    const { runCleanup } = await import("@/lib/cleanup");
-    await runCleanup();
-  } catch (error) {
-    // The next run tries again; the site itself keeps working.
-    console.error("[cleanup] failed:", error);
+/** Runs a job a minute after the server starts, then again and again. */
+function repeat(name: string, everyMs: number, job: () => Promise<unknown>) {
+  async function run() {
+    try {
+      await job();
+    } catch (error) {
+      // The next run tries again; the site itself keeps working.
+      console.error(`[${name}] failed:`, error);
+    }
+    setTimeout(run, everyMs).unref();
   }
-  setTimeout(clean, INTERVAL_MS).unref();
+  setTimeout(run, MINUTE_MS).unref();
 }
 
-/** Runs the housekeeping soon after the server starts, then every hour. */
 export function scheduleCleanup() {
-  setTimeout(clean, FIRST_RUN_MS).unref();
+  repeat("cleanup", 60 * MINUTE_MS, async () => (await import("@/lib/cleanup")).runCleanup());
+}
+
+export function scheduleLateAlerts() {
+  repeat("late visitors", 5 * MINUTE_MS, async () =>
+    (await import("@/lib/curfew-alerts")).alertLateVisitors()
+  );
 }

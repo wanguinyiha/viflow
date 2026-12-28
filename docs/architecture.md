@@ -105,6 +105,15 @@ photos once every hostel that invited the visitor has passed its own limit
 several servers may run it. This needs a server that keeps running, not
 serverless functions.
 
+### Roll call and curfew
+
+`/dashboard/admin/roll-call` lists the visitors inside, and downloads them together
+with all residents by room. Each download is audited. `lib/curfew.ts` decides when
+a visitor must leave: the hostel's curfew on the day they came in, or the end of
+the visit when the hostel has no curfew. Every five minutes
+`lib/curfew-alerts.ts` tells the admins, guards and host about anyone who stayed
+longer, once per visit (`visits.late_alert_at`).
+
 ### Failed loads
 
 Dashboard pages load with `fetchJson` and pass failures to `useLoadError`, which
