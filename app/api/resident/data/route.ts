@@ -3,6 +3,7 @@ import { and, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { requireUser } from "@/lib/api-auth";
 import { json } from "@/lib/api-response";
 import { db } from "@/lib/db";
+import { residentVisitorScope } from "@/lib/tenant-scopes";
 import {
   favouriteVisitors,
   invitations,
@@ -274,9 +275,13 @@ export async function GET(request: NextRequest) {
           })
           .from(visitorProfiles)
           .where(
-            or(
-              ilike(visitorProfiles.fullName, pattern),
-              ilike(visitorProfiles.email, pattern)
+            and(
+              // Only people this resident already knows, never the whole table.
+              residentVisitorScope(residentId),
+              or(
+                ilike(visitorProfiles.fullName, pattern),
+                ilike(visitorProfiles.email, pattern)
+              )
             )
           )
           .limit(10);

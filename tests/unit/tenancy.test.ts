@@ -10,13 +10,14 @@ describe("sameHostel", () => {
     expect(sameHostel("h1", "h2")).toBe(false);
   });
 
-  it("lets an unscoped actor see everything (super_admin / legacy)", () => {
-    expect(sameHostel(null, "h1")).toBe(true);
-    expect(sameHostel(undefined, "h2")).toBe(true);
+  it("gives an actor without a hostel nothing", () => {
+    expect(sameHostel(null, "h1")).toBe(false);
+    expect(sameHostel(undefined, "h2")).toBe(false);
   });
 
-  it("keeps NULL-hostel rows visible to scoped actors (pre-migration data)", () => {
-    expect(sameHostel("h1", null)).toBe(true);
-    expect(sameHostel("h1", undefined)).toBe(true);
+  it("hides rows without a hostel, even from an actor without one", () => {
+    expect(sameHostel("h1", null)).toBe(false);
+    expect(sameHostel("h1", undefined)).toBe(false);
+    expect(sameHostel(null, null)).toBe(false);
   });
 });

@@ -69,8 +69,10 @@ hostels
 ```
 
 Resident ↔ room linkage lives in `resident_profiles`; visitor details in
-`visitor_profiles`. Queries in multi-tenant surfaces always filter by the
-caller's hostel (`lib/tenancy.ts`). Schema-per-tenant was rejected as
+`visitor_profiles`. Admin and guard queries filter by the caller's hostel
+(`lib/tenancy.ts`). Tables without a `hostel_id` are scoped through a related
+row (`lib/tenant-scopes.ts`); a visitor is visible to a hostel once invited to
+it. Both fail closed: a user or row without a hostel matches nothing. Schema-per-tenant was rejected as
 overkill for the scale and migration burden.
 
 ## Domain state machine

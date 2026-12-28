@@ -321,7 +321,7 @@ export default function UsersPage() {
                 <td className="px-4 py-3 text-ink/50">{new Date(u.created_at).toLocaleDateString()}</td>
                 <td className="px-4 py-3 text-right">
                   <button onClick={() => setSelectedUser(u)} className="text-xs text-ink/50 hover:text-ink mr-3">View</button>
-                  {u.role !== "admin" && (
+                  {u.role !== "admin" && u.role !== "visitor" && (
                     <button onClick={() => setDeleteTarget(u)} className="text-xs text-red-500 hover:text-red-700">Deactivate</button>
                   )}
                 </td>

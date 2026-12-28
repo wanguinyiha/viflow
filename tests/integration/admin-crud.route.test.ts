@@ -9,6 +9,7 @@ import {
   createRoom,
   createUser,
   resetDb,
+  TEST_HOSTEL_ID,
 } from "../helpers/db";
 
 const { requireUserMock } = vi.hoisted(() => ({
@@ -33,7 +34,7 @@ function deny(status: number, error: string) {
 }
 
 function allow(role: string, userId = "u1") {
-  requireUserMock.mockResolvedValue({ ok: true, userId, role });
+  requireUserMock.mockResolvedValue({ ok: true, userId, role, hostelId: TEST_HOSTEL_ID });
 }
 
 beforeEach(async () => {

@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/api-auth";
 import { json } from "@/lib/api-response";
 import { db } from "@/lib/db";
 import { hostelScope } from "@/lib/tenancy";
+import { residentScope, userScope, visitorScope, visitScope } from "@/lib/tenant-scopes";
 import {
   activityReviews,
   auditLogs,
@@ -38,14 +39,14 @@ function buildScopes(auth: ScopeAuth) {
   const scopeVisits = hostelScope(auth.hostelId, visits.hostelId);
   const scopeInvitations = hostelScope(auth.hostelId, invitations.hostelId);
   const scopeAudit = hostelScope(auth.hostelId, auditLogs.hostelId);
-  // resident_profiles carries no hostel_id — resolve it through the room.
-  const scopeResidents = auth.hostelId
-    ? sql`exists (
-        select 1 from rooms
-        where rooms.id = ${residentProfiles.roomId}
-          and (rooms.hostel_id is null or rooms.hostel_id = ${auth.hostelId})
-      )`
-    : undefined;
+  // These tables carry no hostel_id — resolve it through a related row.
+  const scopeResidents = residentScope(auth.hostelId);
+  const scopeVisitors = visitorScope(auth.hostelId);
+  const scopeVisitLogs = visitScope(auth.hostelId, visitLogs.visitId);
+  const scopeReviews = visitScope(auth.hostelId, activityReviews.visitId);
+  const scopeVerifications = visitScope(auth.hostelId, verifications.visitId);
+  const scopeVehicles = visitorScope(auth.hostelId, vehicles.visitorId);
+  const scopeNotifications = userScope(auth.hostelId, notifications.userId);
   return {
     scopeProfiles,
     scopeRooms,
@@ -53,12 +54,26 @@ function buildScopes(auth: ScopeAuth) {
     scopeInvitations,
     scopeAudit,
     scopeResidents,
+    scopeVisitors,
+    scopeVisitLogs,
+    scopeReviews,
+    scopeVerifications,
+    scopeVehicles,
+    scopeNotifications,
   };
 }
 
 async function fetchStats(auth: ScopeAuth) {
-  const { scopeProfiles, scopeRooms, scopeVisits, scopeInvitations, scopeResidents } =
-    buildScopes(auth);
+  const {
+    scopeProfiles,
+    scopeRooms,
+    scopeVisits,
+    scopeInvitations,
+    scopeResidents,
+    scopeVisitors,
+    scopeReviews,
+    scopeVerifications,
+  } = buildScopes(auth);
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
@@ -74,7 +89,7 @@ async function fetchStats(auth: ScopeAuth) {
     pendingVerifications,
     flaggedActivity,
   ] = await Promise.all([
-    countRows(profiles, and(eq(profiles.role, "visitor"), scopeProfiles)),
+    countRows(visitorProfiles, scopeVisitors),
     countRows(
       residentProfiles,
       and(eq(residentProfiles.status, "active"), scopeResidents)
@@ -88,8 +103,8 @@ async function fetchStats(auth: ScopeAuth) {
       invitations,
       and(eq(invitations.status, "pending"), scopeInvitations)
     ),
-    countRows(verifications, eq(verifications.status, "pending")),
-    countRows(activityReviews, eq(activityReviews.action, "flagged")),
+    countRows(verifications, and(eq(verifications.status, "pending"), scopeVerifications)),
+    countRows(activityReviews, and(eq(activityReviews.action, "flagged"), scopeReviews)),
   ]);
 
   // Manual camelCase keys — pages read `stats.totalVisitors`.
@@ -251,6 +266,12 @@ export async function GET(request: Request) {
       scopeInvitations,
       scopeAudit,
       scopeResidents,
+      scopeVisitors,
+      scopeVisitLogs,
+      scopeReviews,
+      scopeVerifications,
+      scopeVehicles,
+      scopeNotifications,
     } = buildScopes(auth);
 
     switch (type) {
@@ -290,8 +311,8 @@ export async function GET(request: Request) {
             )
           );
         }
-        if (scopeProfiles) conditions.push(scopeProfiles);
-        const where = conditions.length ? and(...conditions) : undefined;
+        conditions.push(scopeProfiles);
+        const where = and(...conditions);
         const rows = await db.query.profiles.findMany({
           columns: { passwordHash: false },
           where,
@@ -315,8 +336,8 @@ export async function GET(request: Request) {
           );
         }
         if (userId) conditions.push(eq(residentProfiles.userId, userId));
-        if (scopeResidents) conditions.push(scopeResidents);
-        const where = conditions.length ? and(...conditions) : undefined;
+        conditions.push(scopeResidents);
+        const where = and(...conditions);
 
         const rows = await db.query.residentProfiles.findMany({
           with: {
@@ -346,15 +367,19 @@ export async function GET(request: Request) {
         );
       }
 
+      case "visitors":
       case "visitor_profiles": {
-        const where = userId ? eq(visitorProfiles.userId, userId) : undefined;
+        const where = and(
+          userId ? eq(visitorProfiles.userId, userId) : undefined,
+          scopeVisitors
+        );
         const rows = await db.query.visitorProfiles.findMany({
           where,
           orderBy: desc(visitorProfiles.createdAt),
           limit,
           offset,
         });
-        const total = await countRows(visitorProfiles);
+        const total = await countRows(visitorProfiles, where);
         return json({ visitor_profiles: rows, visitors: rows, total });
       }
 
@@ -397,8 +422,8 @@ export async function GET(request: Request) {
           );
         }
         if (userId) conditions.push(eq(invitations.residentId, userId));
-        if (scopeInvitations) conditions.push(scopeInvitations);
-        const where = conditions.length ? and(...conditions) : undefined;
+        conditions.push(scopeInvitations);
+        const where = and(...conditions);
 
         const rows = await db.query.invitations.findMany({
           with: {
@@ -432,8 +457,8 @@ export async function GET(request: Request) {
           );
         }
         if (userId) conditions.push(eq(visits.residentId, userId));
-        if (scopeVisits) conditions.push(scopeVisits);
-        const where = conditions.length ? and(...conditions) : undefined;
+        conditions.push(scopeVisits);
+        const where = and(...conditions);
 
         const rows = await db.query.visits.findMany({
           with: {
@@ -466,11 +491,12 @@ export async function GET(request: Request) {
       case "activity": {
         const rows = await db.query.visitLogs.findMany({
           with: { visit: { columns: { visitCode: true, status: true, visitorId: true } } },
+          where: scopeVisitLogs,
           orderBy: desc(visitLogs.createdAt),
           limit,
           offset,
         });
-        const total = await countRows(visitLogs);
+        const total = await countRows(visitLogs, scopeVisitLogs);
         return json({ logs: rows, total });
       }
 
@@ -480,21 +506,25 @@ export async function GET(request: Request) {
             visit: { columns: { visitCode: true, status: true } },
             reviewer: { columns: { fullName: true } },
           },
+          where: scopeReviews,
           orderBy: desc(activityReviews.createdAt),
           limit,
           offset,
         });
-        const total = await countRows(activityReviews);
+        const total = await countRows(activityReviews, scopeReviews);
         return json({ reviews: rows, total });
       }
 
       case "verifications": {
-        const where = statusFilter
-          ? eq(
-              verifications.status,
-              statusFilter as "pending" | "verified" | "rejected"
-            )
-          : undefined;
+        const where = and(
+          statusFilter
+            ? eq(
+                verifications.status,
+                statusFilter as "pending" | "verified" | "rejected"
+              )
+            : undefined,
+          scopeVerifications
+        );
         const rows = await db.query.verifications.findMany({
           with: {
             visit: { columns: { visitCode: true, status: true } },
@@ -513,16 +543,20 @@ export async function GET(request: Request) {
       case "vehicles": {
         const rows = await db.query.vehicles.findMany({
           with: { visitor: { columns: { fullName: true, email: true, phone: true } } },
+          where: scopeVehicles,
           orderBy: desc(vehicles.createdAt),
           limit,
           offset,
         });
-        const total = await countRows(vehicles);
+        const total = await countRows(vehicles, scopeVehicles);
         return json({ vehicles: rows, total });
       }
 
       case "notifications": {
-        const where = userId ? eq(notifications.userId, userId) : undefined;
+        const where = and(
+          userId ? eq(notifications.userId, userId) : undefined,
+          scopeNotifications
+        );
         const rows = await db.query.notifications.findMany({
           where,
           orderBy: desc(notifications.createdAt),
