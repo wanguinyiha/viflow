@@ -77,6 +77,6 @@ test.describe("when the server fails", () => {
 
     await fillStable(page, page.getByPlaceholder("VF-A2B3C"), "VF-QQQQQ");
     await page.getByRole("button", { name: "Verify" }).click();
-    await expect(page.getByText("Code not found in the offline snapshot.")).toBeVisible();
+    await expect(page.getByText("Code not found in the offline list.")).toBeVisible();
   });
 });

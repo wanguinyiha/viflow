@@ -125,6 +125,8 @@ export async function lockVisit(tx: Tx, where: SQL | undefined) {
       status: visits.status,
       visitCode: visits.visitCode,
       residentId: visits.residentId,
+      checkedInAt: visits.checkedInAt,
+      checkedOutAt: visits.checkedOutAt,
       visitorName: sql<string>`coalesce(${visitorProfiles.fullName}, 'A visitor')`,
     })
     .from(visits)
@@ -153,25 +155,25 @@ export function assertAllowed(violation: string | null) {
   if (violation) throw new VisitRuleError(violation);
 }
 
-/** Moves an already locked visit to a new status. */
+/** Moves an already locked visit to a new status; `at` is when it really happened. */
 export async function moveVisit(
   tx: Tx,
   visit: { id: string; status: VisitStatus },
   to: VisitStatus,
-  log: { action: string; performedBy: string; notes?: string }
+  log: { action: string; performedBy: string; notes?: string },
+  at: Date = new Date()
 ) {
   assertAllowed(checkVisitTransition(visit.status, to));
-  const now = new Date();
   await tx
     .update(visits)
     .set({
       status: to,
-      updatedAt: now,
-      ...(to === "checked_in" && { checkedInAt: now }),
-      ...(to === "checked_out" && { checkedOutAt: now }),
+      updatedAt: new Date(),
+      ...(to === "checked_in" && { checkedInAt: at }),
+      ...(to === "checked_out" && { checkedOutAt: at }),
     })
     .where(eq(visits.id, visit.id));
-  await tx.insert(visitLogs).values({ visitId: visit.id, ...log });
+  await tx.insert(visitLogs).values({ visitId: visit.id, ...log, createdAt: at });
 }
 
 /**

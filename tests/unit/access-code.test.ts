@@ -125,6 +125,38 @@ describe("access-code snapshots (Ed25519)", () => {
     expect((await lookupSnapshot(keys.publicKey, signed, "VF-TEST1")).ok).toBe(true);
   });
 
+  it("lets nobody in on a list older than a day, but still finds who is inside", async () => {
+    const keys = await generateAccessKeyPair();
+    const hoursAgo = (hours: number) => Math.floor(Date.now() / 1000) - hours * 3600;
+    const codes = [entry(), entry({ id: "visit-2", code: "VF-IN", status: "checked_in" })];
+    const old = await signSnapshot(keys.privateKey, { issued_at: hoursAgo(25), codes });
+    expect(await lookupSnapshot(keys.publicKey, old, "VF-TEST1")).toEqual({ ok: false, error: "too_old" });
+    expect((await lookupSnapshot(keys.publicKey, old, "VF-IN")).ok).toBe(true);
+
+    const recent = await signSnapshot(keys.privateKey, { issued_at: hoursAgo(23), codes });
+    expect((await lookupSnapshot(keys.publicKey, recent, "VF-TEST1")).ok).toBe(true);
+  });
+
+  it("notices a device clock set back to make old codes valid", async () => {
+    const keys = await generateAccessKeyPair();
+    const issued_at = Math.floor(Date.now() / 1000) + 3600;
+    const signed = await signSnapshot(keys.privateKey, { issued_at, codes: [entry()] });
+    expect(await lookupSnapshot(keys.publicKey, signed, "VF-TEST1")).toEqual({
+      ok: false,
+      error: "wrong_clock",
+    });
+  });
+
+  it("applies what was done on this device since", async () => {
+    const keys = await generateAccessKeyPair();
+    const signed = await signSnapshot(keys.privateKey, {
+      codes: [entry({ exp: Math.floor(Date.now() / 1000) - 10 })],
+    });
+    const changes = new Map([["visit-1", "checked_in"]]);
+    const lookup = await lookupSnapshot(keys.publicKey, signed, "VF-TEST1", changes);
+    expect(lookup.ok && lookup.entry.status).toBe("checked_in");
+  });
+
   it("propagates an invalid signature through lookup", async () => {
     const author = await generateAccessKeyPair();
     const other = await generateAccessKeyPair();

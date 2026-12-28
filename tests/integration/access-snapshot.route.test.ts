@@ -3,7 +3,6 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 import { eq } from "drizzle-orm";
 import { GET as guardDataGet } from "@/app/api/guard/data/route";
-import { GET as accessKeyGet } from "@/app/api/public/access-key/route";
 import { verifySnapshot, type SnapshotEntry } from "@/lib/access-code";
 import { db } from "@/lib/db";
 import { invitations, residentProfiles } from "@/lib/db/schema";
@@ -90,15 +89,6 @@ async function makePendingInvitation(code = "VF-PEND1") {
 beforeEach(async () => {
   requireUserMock.mockReset();
   await resetDb();
-});
-
-describe("GET /api/public/access-key", () => {
-  it("returns the configured public verification key", async () => {
-    const res = await accessKeyGet();
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.public_key).toBe(process.env.ACCESS_CODE_PUBLIC_KEY);
-  });
 });
 
 describe("GET /api/guard/data?type=access_snapshot", () => {

@@ -8,6 +8,7 @@ import FilterBar from "@/components/ui/FilterBar";
 import { showToast } from "@/components/ui/Toast";
 import { useAuth } from "@/lib/context/AuthContext";
 import { fetchJson } from "@/lib/fetch-json";
+import { recordGateAction, waitingStatuses } from "@/lib/gate-queue";
 import { useLoadError } from "@/lib/use-load-error";
 import type { Visit } from "@/lib/types";
 import { formatTime } from "@/lib/hostel-time";
@@ -30,28 +31,31 @@ export default function ActiveVisitorsPage() {
     if (authLoading || !profile) return;
 
     async function load() {
-      setVisits((await fetchJson<{ data: Visit[] }>("/api/guard/data?type=active")).data);
+      const { data } = await fetchJson<{ data: Visit[] }>("/api/guard/data?type=active");
+      // The server has not heard yet of check-outs waiting on this device.
+      const waiting = waitingStatuses();
+      setVisits(data.filter((visit) => waiting.get(visit.id) !== "checked_out"));
       setLoading(false);
     }
     load().catch(showLoadError);
   }, [authLoading, profile, showLoadError]);
 
-  async function handleCheckOut(visitId: string) {
+  async function handleCheckOut(visitId: string, code: string) {
     if (!profile) return;
 
-    const res = await fetch("/api/guard/crud", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "check_out_visit", visitId }),
+    const outcome = await recordGateAction({
+      action: "check_out",
+      visitId,
+      code,
+      guardId: profile.id,
     });
-    if (!res.ok) {
-      const json = await res.json().catch(() => ({ error: "Unknown error" }));
-      showToast(json.error ?? "Failed to check out visitor.", "error");
+    if (outcome.kind === "refused") {
+      showToast(outcome.message, "error");
       return;
     }
 
     setVisits((prev) => prev.filter((v) => v.id !== visitId));
-    showToast("Visitor checked out.");
+    showToast(outcome.kind === "saved" ? "Visitor checked out." : "Visitor checked out, saved on this device.");
   }
 
   const filteredVisits = useMemo(() => {
@@ -123,7 +127,7 @@ export default function ActiveVisitorsPage() {
                     </td>
                     <td className="px-4 py-3">
                       <button
-                        onClick={() => handleCheckOut(v.id)}
+                        onClick={() => handleCheckOut(v.id, v.visit_code)}
                         className="focus-ring rounded-card bg-navy px-3 py-1.5 text-xs font-medium text-on-navy hover:bg-navy-light"
                       >
                         Check Out

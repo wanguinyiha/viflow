@@ -1,10 +1,11 @@
 import bcrypt from "bcryptjs";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
   assignableRole,
   deactivateUserSchema,
   findManageableUser,
+  listAdminIds,
   updateUserSchema,
 } from "@/lib/admin-users";
 import { requireUser } from "@/lib/api-auth";
@@ -78,20 +79,6 @@ async function logAudit(
     userId: userId ?? null,
     hostelId: hostelId ?? null,
   });
-}
-
-async function listAdminIds(hostelId: string | null): Promise<string[]> {
-  const rows = await db
-    .select({ id: profiles.id })
-    .from(profiles)
-    .where(
-      and(
-        eq(profiles.role, "admin"),
-        isNull(profiles.deactivatedAt),
-        hostelScope(hostelId, profiles.hostelId)
-      )
-    );
-  return rows.map((r) => r.id);
 }
 
 /** Tells visitors with an account that their planned visits were cancelled. */

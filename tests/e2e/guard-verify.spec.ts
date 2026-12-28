@@ -44,7 +44,7 @@ test.describe("guard visitor verification", () => {
     await fillStable(page, page.getByPlaceholder("VF-A2B3C"), code!);
     await page.getByRole("button", { name: "Verify" }).click();
 
-    await expect(page.getByText("Signature verified offline")).toBeVisible();
+    await expect(page.getByText("From the signed offline list")).toBeVisible();
     await expect(page.getByText("Offline", { exact: true })).toBeVisible();
 
     await context.setOffline(false);
