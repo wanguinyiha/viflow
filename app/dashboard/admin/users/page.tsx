@@ -16,6 +16,7 @@ interface UserRow {
   phone: string | null;
   role: string;
   created_at: string;
+  deactivated_at?: string | null;
   rooms?: { room_number: string; block: string } | null;
   id_verified?: boolean;
   photo_verified?: boolean;
@@ -75,6 +76,12 @@ async function fetchUserRows(): Promise<UserRow[]> {
       rooms: r.room ? { room_number: r.room.room_number, block: r.room.block } : null,
     }));
 
+    // Residents without a room: deactivated, or not assigned one yet.
+    const housed = new Set(residents.map((r) => r.id));
+    const unhoused: UserRow[] = (usersData.users ?? []).filter(
+      (u: UserRow) => u.role === "resident" && !housed.has(u.id)
+    );
+
     const visitors: UserRow[] = (visitorsData.visitors ?? []).map((v: VisitorListRow) => ({
       id: v.user_id ?? v.id,
       full_name: v.full_name,
@@ -94,7 +101,7 @@ async function fetchUserRows(): Promise<UserRow[]> {
       .filter((u: UserRow) => u.role === "admin")
       .map((u: UserRow) => ({ ...u }));
 
-    return [...admins, ...residents, ...visitors, ...guards];
+    return [...admins, ...residents, ...unhoused, ...visitors, ...guards];
   } catch {
     return [];
   }
@@ -205,10 +212,36 @@ export default function UsersPage() {
         showToast(data.error, "error");
         return;
       }
-      showToast("User deactivated", "success");
+      if (data.visitors_inside > 0) {
+        showToast(
+          `User deactivated. ${data.visitors_inside} of their visitors still inside: ask the guard to check them out.`,
+          "error"
+        );
+      } else {
+        showToast("User deactivated", "success");
+      }
       loadUsers();
     } catch {
       showToast("Failed to deactivate", "error");
+    }
+  }
+
+  async function handleReactivate(user: UserRow) {
+    try {
+      const res = await fetch("/api/admin/crud", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "reactivate_user", userId: user.id }),
+      });
+      const data = await res.json();
+      if (data.error) {
+        showToast(data.error, "error");
+        return;
+      }
+      showToast("User reactivated", "success");
+      loadUsers();
+    } catch {
+      showToast("Failed to reactivate", "error");
     }
   }
 
@@ -307,6 +340,9 @@ export default function UsersPage() {
                 </td>
                 <td className="px-4 py-3">
                   <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${ROLE_COLORS[u.role] ?? "bg-ink/10 text-ink"}`}>{u.role}</span>
+                  {u.deactivated_at && (
+                    <span className="ml-2 inline-block rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">Deactivated</span>
+                  )}
                 </td>
                 <td className="px-4 py-3 text-ink/60">
                   {u.role === "resident" && u.rooms ? `Block ${u.rooms.block} — Room ${u.rooms.room_number.replace(/^[AB]-/, "")}` :
@@ -321,7 +357,9 @@ export default function UsersPage() {
                 <td className="px-4 py-3 text-ink/50">{new Date(u.created_at).toLocaleDateString()}</td>
                 <td className="px-4 py-3 text-right">
                   <button onClick={() => setSelectedUser(u)} className="text-xs text-ink/50 hover:text-ink mr-3">View</button>
-                  {u.role !== "admin" && u.role !== "visitor" && (
+                  {u.deactivated_at ? (
+                    <button onClick={() => handleReactivate(u)} className="text-xs text-azure hover:text-azure-dark">Reactivate</button>
+                  ) : u.role !== "admin" && u.role !== "visitor" && (
                     <button onClick={() => setDeleteTarget(u)} className="text-xs text-red-500 hover:text-red-700">Deactivate</button>
                   )}
                 </td>
@@ -450,7 +488,7 @@ export default function UsersPage() {
         onClose={() => setDeleteTarget(null)}
         onConfirm={() => { if (deleteTarget) handleDeactivate(deleteTarget); setDeleteTarget(null); }}
         title="Deactivate User"
-        message={`Deactivate ${deleteTarget?.full_name}? Their role will be changed to visitor.`}
+        message={`Deactivate ${deleteTarget?.full_name}? They will be logged out, lose their room, and their planned visits will be cancelled.`}
         confirmLabel="Deactivate"
         variant="danger"
       />

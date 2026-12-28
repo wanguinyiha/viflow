@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import DashboardShell from "@/components/DashboardShell";
+import ResidencyRequests from "@/components/ResidencyRequests";
 import Modal from "@/components/ui/Modal";
 import SlideOver from "@/components/ui/SlideOver";
 import { showToast } from "@/components/ui/Toast";
@@ -51,11 +52,16 @@ export default function ResidentsPage() {
   // View slide-over
   const [selectedResident, setSelectedResident] = useState<ResidentRow | null>(null);
 
+  // Without the loading screen, which would close the approval list.
+  const refreshResidents = useCallback(async () => {
+    setResidents(await fetchResidentRows());
+  }, []);
+
   const loadResidents = useCallback(async () => {
     setLoading(true);
-    setResidents(await fetchResidentRows());
+    await refreshResidents();
     setLoading(false);
-  }, []);
+  }, [refreshResidents]);
 
   useEffect(() => {
     if (authLoading || !profile) return;
@@ -187,6 +193,8 @@ export default function ResidentsPage() {
           <p className="mt-1 text-sm text-ink/50">Manage resident profiles and room assignments.</p>
         </div>
       </div>
+
+      <ResidencyRequests onApproved={refreshResidents} />
 
       <div className="mt-6 flex flex-wrap gap-3">
         <input type="text" placeholder="Search by name, email, or room…" value={search} onChange={(e) => setSearch(e.target.value)}

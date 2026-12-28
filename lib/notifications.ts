@@ -268,6 +268,35 @@ export function adminVisitDenied(opts: {
   });
 }
 
+/** Someone asked to live here → notify the hostel's admins */
+export function residencyRequested(opts: { adminIds: string[]; residentName: string }) {
+  return createNotifications(
+    opts.adminIds.map((userId) => ({
+      userId,
+      title: "Resident Waiting for Approval",
+      message: `${opts.residentName} asked to join your hostel.`,
+      kind: "alert" as const,
+      entityType: "profile" as const,
+      link: `/dashboard/admin/residents`,
+    }))
+  );
+}
+
+/** Admin decided on a residency request → notify the applicant */
+export function residencyDecided(opts: { residentId: string; approved: boolean }) {
+  return createNotification({
+    userId: opts.residentId,
+    title: opts.approved ? "Residency Approved" : "Residency Not Approved",
+    message: opts.approved
+      ? "Your hostel approved you. You can now invite visitors."
+      : "Your hostel did not approve your request. Open your dashboard for details.",
+    kind: opts.approved ? "notification" : "alert",
+    entityType: "profile",
+    entityId: opts.residentId,
+    link: `/dashboard/resident`,
+  });
+}
+
 /** Admin: room change → notify admin */
 export function roomChanged(opts: {
   adminUserId: string;

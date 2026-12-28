@@ -52,6 +52,10 @@ The profile is re-read per request, so role changes and bans apply immediately
   per-request DB profile read supplies freshness.
 - Registration is open (residents/visitors self-signup with DPA consent);
   admin/guard accounts are created by an admin.
+- A self-registered resident belongs to no hostel until an admin approves their
+  request (`residency_requests`, `lib/residency.ts`) and picks the room.
+- Deactivating a user ends their sessions, blocks login, frees their room and
+  cancels their planned visits. It can be undone; the role is kept.
 - Password reset and invitations travel by email (Nodemailer). Without SMTP
   settings no email is sent; in development the reset link is printed in the
   terminal instead. It is never logged in production.
@@ -153,11 +157,11 @@ Properties:
 | Zod validation on every mutating route | per-route schemas |
 | Audit log of sensitive actions | `audit_logs` table |
 
-## Data model (18 tables)
+## Data model (19 tables)
 
 - **Identity**: `profiles`, `password_reset_tokens`, `consents`
 - **Tenancy**: `hostels`, `rooms`
-- **Domain**: `resident_profiles`, `visitor_profiles`, `vehicles`,
+- **Domain**: `resident_profiles`, `residency_requests`, `visitor_profiles`, `vehicles`,
   `favourite_visitors`
 - **Lifecycle**: `invitations`, `visits`, `visit_logs`, `verifications`
 - **Platform**: `audit_logs`, `activity_reviews`, `notifications`,

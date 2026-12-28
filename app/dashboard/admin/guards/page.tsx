@@ -303,7 +303,7 @@ export default function GuardsPage() {
           setDeleteTarget(null);
         }}
         title="Deactivate Guard"
-        message={`Are you sure you want to deactivate ${deleteTarget?.full_name}? This will change their role to visitor.`}
+        message={`Are you sure you want to deactivate ${deleteTarget?.full_name}? They will be logged out and can no longer log in. You can switch the account back on under Users.`}
         confirmLabel="Deactivate"
         variant="danger"
       />
