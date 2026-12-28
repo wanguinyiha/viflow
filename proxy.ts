@@ -117,7 +117,10 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!api|_next/static|_next/image|_next/data|favicon.ico).*)",
+    // Static assets never need rate limiting or a session check — excluding
+    // them here (manifest, sw, images, icons, fonts) keeps the proxy off the
+    // critical path of every page load.
+    "/((?!api|_next/static|_next/image|_next/data|favicon.ico|manifest.webmanifest|sw.js|images/|icon-|apple-touch-icon|.*\\.(?:png|jpg|jpeg|svg|ico|webmanifest|woff2?|css|js)$).*)",
     "/api/auth/callback/credentials",
     "/api/auth/register",
     "/api/auth/forgot-password",

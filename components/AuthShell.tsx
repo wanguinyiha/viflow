@@ -41,7 +41,6 @@ export default function AuthShell({
           alt=""
           aria-hidden="true"
           fill
-          loading="eager"
           sizes="50vw"
           className="object-cover opacity-25"
         />

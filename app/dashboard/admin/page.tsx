@@ -42,20 +42,14 @@ export default function AdminDashboard() {
     if (authLoading || !profile) return;
     async function load() {
       try {
-        const [statsRes, activityRes, visitsRes, analyticsRes] = await Promise.all([
-          fetch("/api/admin/data?type=stats"),
-          fetch("/api/admin/data?type=recent_activity"),
-          fetch("/api/admin/data?type=recent_visits"),
-          fetch("/api/admin/data?type=analytics&days=7"),
-        ]);
-        const statsData = await statsRes.json();
-        const activityData = await activityRes.json();
-        const visitsData = await visitsRes.json();
-        const analyticsData = await analyticsRes.json();
-        setStats(statsData);
-        setRecentActivity(activityData.activities ?? []);
-        setRecentVisits(visitsData.visits ?? []);
-        setMini(analyticsData);
+        // Single overview request (stats + analytics + recents in parallel
+        // server-side) instead of four separate calls.
+        const res = await fetch("/api/admin/data?type=overview&days=7");
+        const json = await res.json();
+        setStats(json.stats);
+        setRecentActivity(json.activities ?? []);
+        setRecentVisits(json.visits ?? []);
+        setMini(json.analytics);
       } catch {
         setStats({
           totalVisitors: 9, totalResidents: 1, totalGuards: 1,

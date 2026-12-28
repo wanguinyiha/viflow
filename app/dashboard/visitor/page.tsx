@@ -50,19 +50,22 @@ export default function VisitorDashboard() {
     async function load() {
       if (!profile) return;
 
-      const profRes = await fetch("/api/visitor/data?type=profile");
+      const [profRes, invRes, vstRes, cRes] = await Promise.all([
+        fetch("/api/visitor/data?type=profile"),
+        fetch("/api/visitor/data?type=invitations"),
+        fetch("/api/visitor/data?type=visits"),
+        fetch("/api/me/consent"),
+      ]);
+
       const profJson = profRes.ok ? await profRes.json() : null;
       setVisitorProfile(profJson?.data ?? null);
 
-      const invRes = await fetch("/api/visitor/data?type=invitations");
       const invJson = invRes.ok ? await invRes.json() : null;
       setInvitations(invJson?.data ?? []);
 
-      const vstRes = await fetch("/api/visitor/data?type=visits");
       const vstJson = vstRes.ok ? await vstRes.json() : null;
       setVisits(vstJson?.data ?? []);
 
-      const cRes = await fetch("/api/me/consent");
       if (cRes.ok) setConsent(await cRes.json());
 
       setLoading(false);

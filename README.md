@@ -90,6 +90,18 @@ npm run seed:demo        # demo data — only runs on an empty database
 npm run dev
 ```
 
+> **Dev vs. production speed** — `next dev` ships ~3.7 MB of JavaScript per
+> page (React dev + devtools) and compiles each route the first time you open
+> it, so first loads take seconds. The production build ships ~600 KB and
+> renders in a few hundred milliseconds:
+>
+> ```bash
+> npm run start:prod    # next build && next start → http://localhost:3000
+> ```
+>
+> Use `npm run dev` while editing and `npm run start:prod` to see the real
+> performance.
+
 Open http://localhost:3000 and sign in with a demo account:
 
 | Role | Email | Password |

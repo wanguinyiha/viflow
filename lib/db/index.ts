@@ -13,7 +13,7 @@ function createPool(): pg.Pool {
       "DATABASE_URL is not set — copy .env.example to .env and run npm run db:migrate"
     );
   }
-  return new pg.Pool({ connectionString: url, max: 10 });
+  return new pg.Pool({ connectionString: url, max: 16 });
 }
 
 export const pool = globalForDb.__pgPool ?? createPool();

@@ -102,27 +102,17 @@ Result: **0 vulnerabilities** after remediation.
 
 ## 8. Screenshots
 
-> Save screenshots outside the source tree if desired, or place them in the repository under `docs/screenshots/`.
-
-### 8.1 Architecture Diagram
-
-![VIFlow architecture](screenshots/architecture.png)
-
-### 8.2 Coverage Summary
-
-![Coverage summary](screenshots/coverage-summary.png)
-
-### 8.3 End-to-End Evidence (Cross-Browser / Mobile)
-
-![E2E result](screenshots/e2e-auth-rbac.png)
-
-### 8.4 Load Test Summary
-
-![k6 results](screenshots/k6-results.png)
-
-### 8.5 Security Audit Summary
-
-![npm audit](screenshots/npm-audit.png)
+> Screenshots are generated on demand and not committed. Produce them with
+> `node scripts/screenshot-ui.mjs` (writes to `docs/screenshots/`) and drop
+> the files below into that folder to render them here:
+>
+> | Expected file | What it shows |
+> |---------------|---------------|
+> | `screenshots/architecture.png` | Architecture diagram |
+> | `screenshots/coverage-summary.png` | Vitest coverage summary |
+> | `screenshots/e2e-auth-rbac.png` | Playwright cross-browser/mobile result |
+> | `screenshots/k6-results.png` | Load test summary |
+> | `screenshots/npm-audit.png` | `npm audit` output |
 
 ## 9. How to Generate Outputs (what / how / where to run)
 

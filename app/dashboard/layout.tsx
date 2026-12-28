@@ -1,11 +1,17 @@
-"use client";
-
 import { AuthProvider } from "@/lib/context/AuthContext";
+import { getMeProfile } from "@/lib/session";
 
-export default function DashboardLayout({
+/**
+ * Server component: resolves the session once per request and seeds the
+ * client AuthProvider with the profile, so dashboard pages render content
+ * on first paint instead of blocking on a client-side /api/me round-trip.
+ */
+export default async function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return <AuthProvider>{children}</AuthProvider>;
+  const initialProfile = await getMeProfile();
+
+  return <AuthProvider initialProfile={initialProfile}>{children}</AuthProvider>;
 }

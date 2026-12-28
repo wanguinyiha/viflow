@@ -146,53 +146,55 @@ export default function DashboardShell({
     }
   }, [panelOpen]);
 
-  // Fetch unread count + notifications
+  // Fetch unread count + notifications — one request returns both. Runs on
+  // mount, on a 60s poll, and (separately) when the bell opens; never twice
+  // for the same event.
   useEffect(() => {
     if (!authUser?.id) return;
-
     const userId = authUser.id;
+    let active = true;
 
-    async function fetchCount() {
+    async function load() {
       const res = await fetch(
         `/api/notifications?userId=${encodeURIComponent(userId)}&limit=15`
       );
-      if (!res.ok) return;
+      if (!res.ok || !active) return;
       const json = await res.json();
+      if (!active) return;
+      setNotifications(json.data ?? []);
       setUnreadCount(json.unread_count ?? 0);
     }
 
-    async function fetchNotifications() {
+    load();
+    const interval = setInterval(load, 60_000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, [authUser?.id]);
+
+  // Refresh the list when the bell opens (it may be stale since the poll)
+  useEffect(() => {
+    if (!panelOpen || !authUser?.id) return;
+    const userId = authUser.id;
+    let active = true;
+
+    async function load() {
       const res = await fetch(
         `/api/notifications?userId=${encodeURIComponent(userId)}&limit=15`
       );
-      if (!res.ok) return;
+      if (!res.ok || !active) return;
       const json = await res.json();
+      if (!active) return;
       setNotifications(json.data ?? []);
+      setUnreadCount(json.unread_count ?? 0);
     }
 
-    fetchCount();
-    fetchNotifications();
-
-    const interval = setInterval(() => {
-      fetchCount();
-      if (panelOpen) fetchNotifications();
-    }, 30000);
-    return () => clearInterval(interval);
-  }, [authUser, panelOpen]);
-
-  // Refetch notifications when panel opens
-  useEffect(() => {
-    if (!panelOpen || !authUser?.id) return;
-    async function load() {
-      const res = await fetch(
-        `/api/notifications?userId=${encodeURIComponent(authUser!.id)}&limit=15`
-      );
-      if (!res.ok) return;
-      const json = await res.json();
-      setNotifications(json.data ?? []);
-    }
     load();
-  }, [panelOpen, authUser]);
+    return () => {
+      active = false;
+    };
+  }, [panelOpen, authUser?.id]);
 
   async function markRead(id: string) {
     if (!authUser?.id) return;

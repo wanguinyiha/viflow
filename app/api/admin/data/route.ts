@@ -30,6 +30,202 @@ async function countRows(table: AnyPgTable, where?: SQL): Promise<number> {
   return row?.value ?? 0;
 }
 
+type ScopeAuth = { hostelId: string | null };
+
+function buildScopes(auth: ScopeAuth) {
+  const scopeProfiles = hostelScope(auth.hostelId, profiles.hostelId);
+  const scopeRooms = hostelScope(auth.hostelId, rooms.hostelId);
+  const scopeVisits = hostelScope(auth.hostelId, visits.hostelId);
+  const scopeInvitations = hostelScope(auth.hostelId, invitations.hostelId);
+  const scopeAudit = hostelScope(auth.hostelId, auditLogs.hostelId);
+  // resident_profiles carries no hostel_id — resolve it through the room.
+  const scopeResidents = auth.hostelId
+    ? sql`exists (
+        select 1 from rooms
+        where rooms.id = ${residentProfiles.roomId}
+          and (rooms.hostel_id is null or rooms.hostel_id = ${auth.hostelId})
+      )`
+    : undefined;
+  return {
+    scopeProfiles,
+    scopeRooms,
+    scopeVisits,
+    scopeInvitations,
+    scopeAudit,
+    scopeResidents,
+  };
+}
+
+async function fetchStats(auth: ScopeAuth) {
+  const { scopeProfiles, scopeRooms, scopeVisits, scopeInvitations, scopeResidents } =
+    buildScopes(auth);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const [
+    totalVisitors,
+    totalResidents,
+    totalGuards,
+    activeVisits,
+    todaysVisits,
+    totalRooms,
+    roomsOccupied,
+    pendingInvitations,
+    pendingVerifications,
+    flaggedActivity,
+  ] = await Promise.all([
+    countRows(profiles, and(eq(profiles.role, "visitor"), scopeProfiles)),
+    countRows(
+      residentProfiles,
+      and(eq(residentProfiles.status, "active"), scopeResidents)
+    ),
+    countRows(profiles, and(eq(profiles.role, "guard"), scopeProfiles)),
+    countRows(visits, and(eq(visits.status, "checked_in"), scopeVisits)),
+    countRows(visits, and(gte(visits.checkedInAt, today), scopeVisits)),
+    countRows(rooms, scopeRooms),
+    countRows(rooms, and(eq(rooms.isOccupied, true), scopeRooms)),
+    countRows(
+      invitations,
+      and(eq(invitations.status, "pending"), scopeInvitations)
+    ),
+    countRows(verifications, eq(verifications.status, "pending")),
+    countRows(activityReviews, eq(activityReviews.action, "flagged")),
+  ]);
+
+  // Manual camelCase keys — pages read `stats.totalVisitors`.
+  return {
+    totalVisitors,
+    totalResidents,
+    totalGuards,
+    activeVisits,
+    todaysVisits,
+    pendingVerifications,
+    flaggedActivity,
+    roomsOccupied,
+    totalRooms,
+    pendingInvitations,
+  };
+}
+
+async function fetchAnalytics(auth: ScopeAuth, days: number) {
+  const { scopeRooms, scopeVisits, scopeInvitations } = buildScopes(auth);
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  start.setDate(start.getDate() - (days - 1));
+
+  const dayKey = (col: SQL | AnyPgColumn) =>
+    sql<string>`to_char(date_trunc('day', ${col}), 'YYYY-MM-DD')`;
+
+  const [
+    visitDayRows,
+    inviteDayRows,
+    checkinDayRows,
+    hourlyRows,
+    visitStatusRows,
+    inviteStatusRows,
+    totalRooms,
+    roomsOccupied,
+  ] = await Promise.all([
+    db
+      .select({ day: dayKey(visits.createdAt), count: sql<number>`count(*)::int` })
+      .from(visits)
+      .where(and(gte(visits.createdAt, start), scopeVisits))
+      .groupBy(dayKey(visits.createdAt)),
+    db
+      .select({ day: dayKey(invitations.createdAt), count: sql<number>`count(*)::int` })
+      .from(invitations)
+      .where(and(gte(invitations.createdAt, start), scopeInvitations))
+      .groupBy(dayKey(invitations.createdAt)),
+    db
+      .select({ day: dayKey(visits.checkedInAt), count: sql<number>`count(*)::int` })
+      .from(visits)
+      .where(and(gte(visits.checkedInAt, start), scopeVisits))
+      .groupBy(dayKey(visits.checkedInAt)),
+    db
+      .select({
+        hour: sql<number>`extract(hour from ${visits.checkedInAt})::int`,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(visits)
+      .where(and(gte(visits.checkedInAt, start), scopeVisits))
+      .groupBy(sql`extract(hour from ${visits.checkedInAt})`),
+    db
+      .select({ status: visits.status, count: sql<number>`count(*)::int` })
+      .from(visits)
+      .where(and(gte(visits.createdAt, start), scopeVisits))
+      .groupBy(visits.status),
+    db
+      .select({ status: invitations.status, count: sql<number>`count(*)::int` })
+      .from(invitations)
+      .where(and(gte(invitations.createdAt, start), scopeInvitations))
+      .groupBy(invitations.status),
+    countRows(rooms, scopeRooms),
+    countRows(rooms, and(eq(rooms.isOccupied, true), scopeRooms)),
+  ]);
+
+  // Dense-fill every day in the range so charts have no gaps.
+  const visitMap = new Map(visitDayRows.map((r) => [r.day, r.count]));
+  const inviteMap = new Map(inviteDayRows.map((r) => [r.day, r.count]));
+  const checkinMap = new Map(checkinDayRows.map((r) => [r.day, r.count]));
+  const series: { date: string; visits: number; invitations: number; checkIns: number }[] = [];
+  for (let i = 0; i < days; i++) {
+    const d = new Date(start);
+    d.setDate(start.getDate() + i);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+      d.getDate()
+    ).padStart(2, "0")}`;
+    series.push({
+      date: key,
+      visits: visitMap.get(key) ?? 0,
+      invitations: inviteMap.get(key) ?? 0,
+      checkIns: checkinMap.get(key) ?? 0,
+    });
+  }
+
+  const hourly = Array.from({ length: 24 }, (_, hour) => ({
+    hour,
+    count: hourlyRows.find((r) => r.hour === hour)?.count ?? 0,
+  }));
+
+  // Manual camelCase keys — the reports page reads `totals.checkIns`, etc.
+  return {
+    days,
+    series,
+    hourly,
+    visitBreakdown: visitStatusRows.map((r) => ({ status: r.status, count: r.count })),
+    invitationBreakdown: inviteStatusRows.map((r) => ({ status: r.status, count: r.count })),
+    totals: {
+      visits: series.reduce((s, d) => s + d.visits, 0),
+      invitations: series.reduce((s, d) => s + d.invitations, 0),
+      checkIns: series.reduce((s, d) => s + d.checkIns, 0),
+    },
+    occupancy: { occupied: roomsOccupied, total: totalRooms },
+  };
+}
+
+async function fetchRecentActivity(auth: ScopeAuth) {
+  const { scopeAudit } = buildScopes(auth);
+  return db.query.auditLogs.findMany({
+    with: { user: { columns: { fullName: true, email: true } } },
+    where: scopeAudit,
+    orderBy: desc(auditLogs.createdAt),
+    limit: 10,
+  });
+}
+
+async function fetchRecentVisits(auth: ScopeAuth) {
+  const { scopeVisits } = buildScopes(auth);
+  return db.query.visits.findMany({
+    with: {
+      invitation: { columns: { visitorName: true, reason: true } },
+      room: { columns: { roomNumber: true, block: true } },
+    },
+    where: scopeVisits,
+    orderBy: desc(visits.createdAt),
+    limit: 5,
+  });
+}
+
 export async function GET(request: Request) {
   const auth = await requireUser(["admin"]);
   if (!auth.ok) return auth.response;
@@ -48,167 +244,39 @@ export async function GET(request: Request) {
   const userId = searchParams.get("user_id");
 
   try {
-    const scopeProfiles = hostelScope(auth.hostelId, profiles.hostelId);
-    const scopeRooms = hostelScope(auth.hostelId, rooms.hostelId);
-    const scopeVisits = hostelScope(auth.hostelId, visits.hostelId);
-    const scopeInvitations = hostelScope(auth.hostelId, invitations.hostelId);
-    const scopeAudit = hostelScope(auth.hostelId, auditLogs.hostelId);
-    // resident_profiles carries no hostel_id — resolve it through the room.
-    const scopeResidents = auth.hostelId
-      ? sql`exists (
-          select 1 from rooms
-          where rooms.id = ${residentProfiles.roomId}
-            and (rooms.hostel_id is null or rooms.hostel_id = ${auth.hostelId})
-        )`
-      : undefined;
+    const {
+      scopeProfiles,
+      scopeRooms,
+      scopeVisits,
+      scopeInvitations,
+      scopeAudit,
+      scopeResidents,
+    } = buildScopes(auth);
 
     switch (type) {
-      case "stats": {
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-
-        const [
-          totalVisitors,
-          totalResidents,
-          totalGuards,
-          activeVisits,
-          todaysVisits,
-          totalRooms,
-          roomsOccupied,
-          pendingInvitations,
-          pendingVerifications,
-          flaggedActivity,
-        ] = await Promise.all([
-          countRows(profiles, and(eq(profiles.role, "visitor"), scopeProfiles)),
-          countRows(
-            residentProfiles,
-            and(eq(residentProfiles.status, "active"), scopeResidents)
-          ),
-          countRows(profiles, and(eq(profiles.role, "guard"), scopeProfiles)),
-          countRows(visits, and(eq(visits.status, "checked_in"), scopeVisits)),
-          countRows(visits, and(gte(visits.checkedInAt, today), scopeVisits)),
-          countRows(rooms, scopeRooms),
-          countRows(rooms, and(eq(rooms.isOccupied, true), scopeRooms)),
-          countRows(
-            invitations,
-            and(eq(invitations.status, "pending"), scopeInvitations)
-          ),
-          countRows(verifications, eq(verifications.status, "pending")),
-          countRows(activityReviews, eq(activityReviews.action, "flagged")),
+      case "overview": {
+        // One request for the whole admin dashboard: stats + 7-day analytics
+        // + recent activity + recent visits, all resolved in parallel
+        // (single auth check instead of four).
+        const daysParam = parseInt(searchParams.get("days") ?? "7", 10);
+        const days = Math.min(Math.max(Number.isFinite(daysParam) ? daysParam : 7, 7), 90);
+        const [stats, analytics, activities, recentVisits] = await Promise.all([
+          fetchStats(auth),
+          fetchAnalytics(auth, days),
+          fetchRecentActivity(auth),
+          fetchRecentVisits(auth),
         ]);
+        return json({ stats, analytics, activities, visits: recentVisits });
+      }
 
-        // Manual camelCase keys — pages read `stats.totalVisitors`, so this
-        // case must bypass the snake_case row conversion used everywhere else.
-        return NextResponse.json({
-          totalVisitors,
-          totalResidents,
-          totalGuards,
-          activeVisits,
-          todaysVisits,
-          pendingVerifications,
-          flaggedActivity,
-          roomsOccupied,
-          totalRooms,
-          pendingInvitations,
-        });
+      case "stats": {
+        return NextResponse.json(await fetchStats(auth));
       }
 
       case "analytics": {
         const daysParam = parseInt(searchParams.get("days") ?? "30", 10);
         const days = Math.min(Math.max(Number.isFinite(daysParam) ? daysParam : 30, 7), 90);
-        const start = new Date();
-        start.setHours(0, 0, 0, 0);
-        start.setDate(start.getDate() - (days - 1));
-
-        const dayKey = (col: SQL | AnyPgColumn) =>
-          sql<string>`to_char(date_trunc('day', ${col}), 'YYYY-MM-DD')`;
-
-        const [
-          visitDayRows,
-          inviteDayRows,
-          checkinDayRows,
-          hourlyRows,
-          visitStatusRows,
-          inviteStatusRows,
-          totalRooms,
-          roomsOccupied,
-        ] = await Promise.all([
-          db
-            .select({ day: dayKey(visits.createdAt), count: sql<number>`count(*)::int` })
-            .from(visits)
-            .where(and(gte(visits.createdAt, start), scopeVisits))
-            .groupBy(dayKey(visits.createdAt)),
-          db
-            .select({ day: dayKey(invitations.createdAt), count: sql<number>`count(*)::int` })
-            .from(invitations)
-            .where(and(gte(invitations.createdAt, start), scopeInvitations))
-            .groupBy(dayKey(invitations.createdAt)),
-          db
-            .select({ day: dayKey(visits.checkedInAt), count: sql<number>`count(*)::int` })
-            .from(visits)
-            .where(and(gte(visits.checkedInAt, start), scopeVisits))
-            .groupBy(dayKey(visits.checkedInAt)),
-          db
-            .select({
-              hour: sql<number>`extract(hour from ${visits.checkedInAt})::int`,
-              count: sql<number>`count(*)::int`,
-            })
-            .from(visits)
-            .where(and(gte(visits.checkedInAt, start), scopeVisits))
-            .groupBy(sql`extract(hour from ${visits.checkedInAt})`),
-          db
-            .select({ status: visits.status, count: sql<number>`count(*)::int` })
-            .from(visits)
-            .where(and(gte(visits.createdAt, start), scopeVisits))
-            .groupBy(visits.status),
-          db
-            .select({ status: invitations.status, count: sql<number>`count(*)::int` })
-            .from(invitations)
-            .where(and(gte(invitations.createdAt, start), scopeInvitations))
-            .groupBy(invitations.status),
-          countRows(rooms, scopeRooms),
-          countRows(rooms, and(eq(rooms.isOccupied, true), scopeRooms)),
-        ]);
-
-        // Dense-fill every day in the range so charts have no gaps.
-        const visitMap = new Map(visitDayRows.map((r) => [r.day, r.count]));
-        const inviteMap = new Map(inviteDayRows.map((r) => [r.day, r.count]));
-        const checkinMap = new Map(checkinDayRows.map((r) => [r.day, r.count]));
-        const series: { date: string; visits: number; invitations: number; checkIns: number }[] = [];
-        for (let i = 0; i < days; i++) {
-          const d = new Date(start);
-          d.setDate(start.getDate() + i);
-          const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
-            d.getDate()
-          ).padStart(2, "0")}`;
-          series.push({
-            date: key,
-            visits: visitMap.get(key) ?? 0,
-            invitations: inviteMap.get(key) ?? 0,
-            checkIns: checkinMap.get(key) ?? 0,
-          });
-        }
-
-        const hourly = Array.from({ length: 24 }, (_, hour) => ({
-          hour,
-          count: hourlyRows.find((r) => r.hour === hour)?.count ?? 0,
-        }));
-
-        // Manual camelCase keys — same exception as `stats` above: the
-        // reports page reads `totals.checkIns`, `visitBreakdown`, etc.
-        return NextResponse.json({
-          days,
-          series,
-          hourly,
-          visitBreakdown: visitStatusRows.map((r) => ({ status: r.status, count: r.count })),
-          invitationBreakdown: inviteStatusRows.map((r) => ({ status: r.status, count: r.count })),
-          totals: {
-            visits: series.reduce((s, d) => s + d.visits, 0),
-            invitations: series.reduce((s, d) => s + d.invitations, 0),
-            checkIns: series.reduce((s, d) => s + d.checkIns, 0),
-          },
-          occupancy: { occupied: roomsOccupied, total: totalRooms },
-        });
+        return NextResponse.json(await fetchAnalytics(auth, days));
       }
 
       case "profiles":
@@ -465,26 +533,11 @@ export async function GET(request: Request) {
       }
 
       case "recent_activity": {
-        const rows = await db.query.auditLogs.findMany({
-          with: { user: { columns: { fullName: true, email: true } } },
-          where: scopeAudit,
-          orderBy: desc(auditLogs.createdAt),
-          limit: 10,
-        });
-        return json({ activities: rows });
+        return json({ activities: await fetchRecentActivity(auth) });
       }
 
       case "recent_visits": {
-        const rows = await db.query.visits.findMany({
-          with: {
-            invitation: { columns: { visitorName: true, reason: true } },
-            room: { columns: { roomNumber: true, block: true } },
-          },
-          where: scopeVisits,
-          orderBy: desc(visits.createdAt),
-          limit: 5,
-        });
-        return json({ visits: rows });
+        return json({ visits: await fetchRecentVisits(auth) });
       }
 
       default:

@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useState,
   type ReactNode,
 } from "react";
@@ -27,13 +28,23 @@ export function useAuth() {
 }
 
 /**
- * Loads the signed-in user's profile from /api/me (Auth.js session cookie).
- * Keeps the exact `{ user: Profile | null, loading }` contract every
- * dashboard page already depends on.
+ * Loads the signed-in user's profile. The dashboard layout (server) seeds it
+ * with `initialProfile` so the first render already has the user — no
+ * /api/me round-trip before content can paint. Falls back to fetching
+ * /api/me when no seed is provided, and `refresh()` re-fetches on demand
+ * (e.g. after a profile edit). Keeps the exact `{ user, loading }` contract
+ * every dashboard page already depends on.
  */
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<Profile | null>(null);
-  const [loading, setLoading] = useState(true);
+export function AuthProvider({
+  children,
+  initialProfile,
+}: {
+  children: ReactNode;
+  initialProfile?: Profile | null;
+}) {
+  const seeded = initialProfile !== undefined;
+  const [user, setUser] = useState<Profile | null>(seeded ? initialProfile : null);
+  const [loading, setLoading] = useState(!seeded);
 
   // Fetch only — no state updates, so the effect below can call it freely.
   const fetchProfile = useCallback(async (): Promise<Profile | null> => {
@@ -50,9 +61,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setLoading(false);
   }, [fetchProfile]);
 
-  // State updates happen inside promise callbacks (after the await), never
-  // synchronously during the effect body.
+  // Unseeded mounts fetch once; seeded mounts are already up to date.
   useEffect(() => {
+    if (seeded) return;
     let active = true;
     fetchProfile()
       .then((profile) => {
@@ -64,11 +75,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, [fetchProfile]);
+  }, [seeded, fetchProfile]);
 
-  return (
-    <AuthContext.Provider value={{ user, loading, refresh }}>
-      {children}
-    </AuthContext.Provider>
+  const value = useMemo(
+    () => ({ user, loading, refresh }),
+    [user, loading, refresh]
   );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

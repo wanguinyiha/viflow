@@ -1,8 +1,9 @@
+import { cache } from "react";
 import { eq } from "drizzle-orm";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { profiles } from "@/lib/db/schema";
-import type { UserRole } from "@/lib/types";
+import type { Profile, UserRole } from "@/lib/types";
 
 export type SessionUser = {
   userId: string;
@@ -13,37 +14,60 @@ export type SessionUser = {
 };
 
 /**
- * Resolves the caller AND re-validates their profile against the database on
- * every request. A valid JWT alone is never trusted for authorization: if an
- * admin changes or suspends a user, the very next request sees the new state.
+ * The caller's full profile (snake_case, password_hash never selected).
  *
- * Used by proxy.ts (page redirects), requireUser() (API routes), and server
- * components (data access).
+ * Wrapped in React.cache so every consumer inside one request — proxy,
+ * the dashboard layout, /api/me, requireUser — shares a single profile
+ * round-trip instead of re-querying the same row per call.
  */
-export async function getSessionUser(): Promise<SessionUser | null> {
+export const getMeProfile = cache(async (): Promise<
+  (Profile & { hostel_id: string | null }) | null
+> => {
   const session = await auth();
   const id = session?.user?.id;
   if (!id) return null;
 
-  const [profile] = await db
+  const [row] = await db
     .select({
       id: profiles.id,
-      fullName: profiles.fullName,
+      full_name: profiles.fullName,
       email: profiles.email,
+      phone: profiles.phone,
       role: profiles.role,
-      hostelId: profiles.hostelId,
+      hostel_id: profiles.hostelId,
+      created_at: profiles.createdAt,
+      updated_at: profiles.updatedAt,
     })
     .from(profiles)
     .where(eq(profiles.id, id))
     .limit(1);
 
+  if (!row) return null;
+  // Profile types timestamps as ISO strings (matches the JSON the API returns)
+  return {
+    ...row,
+    created_at: row.created_at.toISOString(),
+    updated_at: row.updated_at.toISOString(),
+  };
+});
+
+/**
+ * Resolves the caller AND re-validates their profile against the database on
+ * every request. A valid JWT alone is never trusted for authorization: if an
+ * admin changes or suspends a user, the very next request sees the new state.
+ *
+ * Used by proxy.ts (page redirects), requireUser() (API routes), and server
+ * components (data access). Memoized per request via getMeProfile().
+ */
+export async function getSessionUser(): Promise<SessionUser | null> {
+  const profile = await getMeProfile();
   if (!profile) return null;
 
   return {
     userId: profile.id,
     role: profile.role,
-    fullName: profile.fullName,
+    fullName: profile.full_name,
     email: profile.email,
-    hostelId: profile.hostelId,
+    hostelId: profile.hostel_id,
   };
 }

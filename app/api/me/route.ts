@@ -2,37 +2,29 @@ import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { profiles } from "@/lib/db/schema";
-import { getSessionUser } from "@/lib/session";
+import { getMeProfile, getSessionUser } from "@/lib/session";
 
 /**
  * The caller's own profile in the snake_case shape the dashboard pages
  * already consume. password_hash is never selected — zero-leakage by design.
+ * Served from the request-scoped profile cache (one query shared with the
+ * dashboard layout and proxy).
  */
 export async function GET() {
-  const user = await getSessionUser();
-  if (!user) {
+  const profile = await getMeProfile();
+  if (!profile) {
     return NextResponse.json({ error: "Authentication required" }, { status: 401 });
   }
 
-  const [profile] = await db
-    .select({
-      id: profiles.id,
-      full_name: profiles.fullName,
-      email: profiles.email,
-      phone: profiles.phone,
-      role: profiles.role,
-      created_at: profiles.createdAt,
-      updated_at: profiles.updatedAt,
-    })
-    .from(profiles)
-    .where(eq(profiles.id, user.userId))
-    .limit(1);
-
-  if (!profile) {
-    return NextResponse.json({ error: "Profile not found" }, { status: 401 });
-  }
-
-  return NextResponse.json(profile);
+  return NextResponse.json({
+    id: profile.id,
+    full_name: profile.full_name,
+    email: profile.email,
+    phone: profile.phone,
+    role: profile.role,
+    created_at: profile.created_at,
+    updated_at: profile.updated_at,
+  });
 }
 
 /** Update the caller's own name/phone (guard + resident profile pages). */

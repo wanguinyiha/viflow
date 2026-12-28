@@ -31,21 +31,21 @@ function CreateInvitationContent() {
     async function load() {
       if (!profile) return;
 
-      // Get resident's room from resident_profiles
-      const roomRes = await fetch("/api/resident/data?type=room");
-      const roomJson = await roomRes.json();
+      // Room, active-visit count and favourites are independent — fetch together.
+      const [roomRes, activeRes, favRes] = await Promise.all([
+        fetch("/api/resident/data?type=room"),
+        fetch("/api/resident/data?type=active"),
+        fetch("/api/resident/data?type=favourites"),
+      ]);
 
+      const roomJson = await roomRes.json();
       if (roomJson.room_id) {
         setResidentRoomId(roomJson.room_id);
       }
 
-      // Check active visit count
-      const activeRes = await fetch("/api/resident/data?type=active");
       const activeJson = await activeRes.json();
       setActiveVisits((activeJson.data ?? []).length);
 
-      // Load favourites
-      const favRes = await fetch("/api/resident/data?type=favourites");
       const favJson = await favRes.json();
       const favs = (favJson.data ?? []) as FavouriteVisitor[];
       setFavourites(favs);
