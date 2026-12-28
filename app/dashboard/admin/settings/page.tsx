@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import DashboardShell from "@/components/DashboardShell";
 import ChangePasswordButton from "@/components/ChangePasswordButton";
+import CurfewSetting from "@/components/CurfewSetting";
 import IdPhotoSetting from "@/components/IdPhotoSetting";
 import PageHeader from "@/components/ui/PageHeader";
 import { useAuth } from "@/lib/context/AuthContext";
@@ -12,12 +13,17 @@ import { fetchJson } from "@/lib/fetch-json";
 import { useLoadError } from "@/lib/use-load-error";
 import { MAX_ACTIVE_VISITS } from "@/lib/visit-window";
 
+interface Settings {
+  id_photo_days: number;
+  curfew: string | null;
+}
+
 export default function AdminSettingsPage() {
   const { user: profile, loading: authLoading } = useAuth();
   const router = useRouter();
   const showLoadError = useLoadError();
   const [totalRooms, setTotalRooms] = useState<number | null>(null);
-  const [idPhotoDays, setIdPhotoDays] = useState<number | null>(null);
+  const [settings, setSettings] = useState<Settings | null>(null);
   const [loading, setLoading] = useState(true);
   const [signingOut, setSigningOut] = useState(false);
 
@@ -26,10 +32,10 @@ export default function AdminSettingsPage() {
     async function load() {
       const [stats, settings] = await Promise.all([
         fetchJson<{ totalRooms: number }>("/api/admin/data?type=stats"),
-        fetchJson<{ id_photo_days: number }>("/api/admin/settings"),
+        fetchJson<Settings>("/api/admin/settings"),
       ]);
       setTotalRooms(stats.totalRooms);
-      setIdPhotoDays(settings.id_photo_days);
+      setSettings(settings);
       setLoading(false);
     }
     load().catch(showLoadError);
@@ -76,9 +82,16 @@ export default function AdminSettingsPage() {
         </section>
 
         <section>
+          <h2 className="font-display text-xl text-ink">Curfew</h2>
+          <div className="mt-4">
+            {settings && <CurfewSetting initialCurfew={settings.curfew} />}
+          </div>
+        </section>
+
+        <section>
           <h2 className="font-display text-xl text-ink">Privacy</h2>
           <div className="mt-4">
-            {idPhotoDays !== null && <IdPhotoSetting initialDays={idPhotoDays} />}
+            {settings && <IdPhotoSetting initialDays={settings.id_photo_days} />}
           </div>
         </section>
 

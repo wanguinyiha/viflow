@@ -1,0 +1,1 @@
+ALTER TABLE "visits" ADD COLUMN "late_alert_at" timestamp with time zone;

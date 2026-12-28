@@ -57,6 +57,13 @@
       "when": 1798475212902,
       "tag": "0007_watchlist",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798477678972,
+      "tag": "0008_late_visitors",
+      "breakpoints": true
     }
   ]
 }

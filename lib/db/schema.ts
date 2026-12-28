@@ -75,6 +75,7 @@ export const hostels = pgTable(
     logoUrl: text("logo_url"),
     coverPhotoUrl: text("cover_photo_url"),
     visitingHours: text("visiting_hours").notNull().default("8:00 AM - 9:00 PM"),
+    // When visitors must have left (lib/curfew.ts); empty = the end of each visit
     curfewEnd: time("curfew_end"),
     // Days an ID photo is kept after the visitor's last visit (lib/cleanup.ts)
     idPhotoDays: integer("id_photo_days").notNull().default(DEFAULT_ID_PHOTO_DAYS),
@@ -379,6 +380,8 @@ export const visits = pgTable(
     status: visitStatus("status").notNull().default("pending"),
     checkedInAt: timestamp("checked_in_at", { withTimezone: true }),
     checkedOutAt: timestamp("checked_out_at", { withTimezone: true }),
+    // When people were told that this visitor stayed too long
+    lateAlertAt: timestamp("late_alert_at", { withTimezone: true }),
     createdAt: timestamptz("created_at"),
     updatedAt: updatedAt(),
   },
