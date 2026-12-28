@@ -51,7 +51,7 @@ carousel carries the story.
 
 > Before any request reaches business logic:
 >
-> • per-IP rate limits on login / signup / password reset
+> • rate limits on login / signup / password reset
 > • role-based redirects at the proxy
 > • strict security headers
 >
@@ -74,9 +74,9 @@ carousel carries the story.
 > Every PR runs:
 >
 > ✅ ESLint + strict TypeScript
-> ✅ 135 unit/integration tests against real Postgres
+> ✅ unit and integration tests against real Postgres
 > ✅ production build
-> ✅ Playwright e2e across 4 browser projects
+> ✅ Playwright e2e tests in Chromium
 >
 > Green badge, no excuses.
 
@@ -89,7 +89,7 @@ carousel carries the story.
 >
 > Full architecture, trade-offs, and code in the repo → [link]
 >
-> What would you add next? Redis rate limiting? A verification queue?
+> What would you add next? A retry queue for email? A verification queue?
 > Tell me below.
 
 ---
@@ -103,7 +103,7 @@ carousel carries the story.
 > with zero connectivity, a fail-closed state machine for the visit
 > lifecycle, and local OCR so ID photos never leave the server.
 >
-> 135 tests + a four-project e2e suite run on every PR.
+> Unit, integration and browser tests run on every PR.
 >
 > Repo + architecture notes in the comments. #webdevelopment #typescript
 > #nextjs #postgresql #security

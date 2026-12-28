@@ -61,9 +61,15 @@ browser only ever holds the public key.
 
 **Q: How fresh is offline data?**
 Bounded by design: each entry expires individually, and the snapshot carries
-`issued_at` which the UI displays. Stale entries simply fail `exp` checks;
-the app re-syncs when connectivity returns. We trade "maybe deny an expired
-code" for "never honor a revoked one forever."
+`issued_at`. The guard sees the age of the list, is warned after an hour, and
+can let nobody in on it after a day. The trade-off: an invitation cancelled
+after the last download can still be accepted offline until then.
+
+**Q: What about check-ins made while offline?**
+They wait in the browser and are sent in order when the connection returns. The
+server judges each one by the rules of the moment it happened, recognises
+repeats, and alerts the admins about anything it cannot save. The device sends
+how long ago it happened instead of a time, so a wrong clock does no harm.
 
 **Q: Why not QR codes?**
 Typable short codes + signatures cover the same ground with fewer
@@ -89,12 +95,16 @@ of the extracted data.
 ## Security
 
 **Q: Where's rate limiting implemented, and what's its weakness?**
-`proxy.ts` + `lib/rate-limit.ts`: fixed-window counters per IP+path,
-in-memory, applied before any handler runs (429 + `Retry-After`). The honest
-weakness: single-process — resets on restart, not shared across nodes, and
-per-IP is spoofable behind proxies without trusted `x-forwarded-for` parsing.
-It's the right size for a single-node deployment and the interface is
-swappable for Redis when scale demands it.
+`proxy.ts` + `lib/rate-limit.ts`: fixed-window counters per address and path,
+kept in Postgres with one atomic upsert, checked before any handler runs (429 +
+`Retry-After`). The first version was in memory and read the first
+`X-Forwarded-For` entry, which the caller writes themselves, so it could be
+bypassed by changing a header. Now the address is counted from the end of the
+header, where our own proxy writes. Wrong passwords are also counted per
+account, which stops an attacker with many addresses. The weaknesses left: fixed
+windows allow a double burst around the boundary, the app must stand behind a
+proxy, and someone can use up an account's 20 attempts on purpose. The owner can
+then still get in by resetting the password.
 
 **Q: How do you handle privacy/GDPR-style consent?**
 Versioned policy (`POLICY_VERSION` in `lib/policy.ts`); signup is refused
@@ -123,9 +133,11 @@ checked the old one.
 Three layers, each earning its keep: **unit** for pure logic (state-machine
 transitions, OCR parsing, rate-limit windows), **integration** for route
 handlers — real Postgres, real SQL, auth mocked at the `requireUser` seam —
-and **e2e** Playwright across four browser projects for the flows that span
+and **e2e** Playwright for the flows that span
 UI + API + proxy (RBAC redirects, invitation lifecycle, offline snapshot,
-PWA). CI runs all three on every PR against a fresh Postgres service.
+PWA). CI runs all three on every PR against a
+fresh Postgres service, with the browser tests in Chromium. Firefox, WebKit and
+an iPhone profile are configured for local runs.
 
 **Q: Why do e2e tests run with one worker?**
 The suite shares one database: seeding wipes rows, and active-visit limits
@@ -140,6 +152,6 @@ Pages were already written against snake_case JSON. `json()` in
 their native conventions and the conversion lives in exactly one place.
 
 **Q: What would you do next with more time?**
-Redis-backed rate limiting (multi-node), a retry queue for outbound email,
+A retry queue for outbound email,
 moving OCR to a queue so spikes can't touch request latency, and per-tenant
 usage dashboards.

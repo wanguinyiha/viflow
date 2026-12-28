@@ -33,7 +33,7 @@ export async function PUT() {
   if (!user) return signedOut();
   if (!user.mustConfirmEmail) return NextResponse.json({ ok: true });
 
-  const limit = rateLimit(`email-code:${user.userId}`, 5, 60 * 60_000);
+  const limit = await rateLimit(`email-code:${user.userId}`, 5, 60 * 60_000);
   if (!limit.ok) {
     return NextResponse.json(
       { error: "Too many codes were sent. Please try again in an hour." },

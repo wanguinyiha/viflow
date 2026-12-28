@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { profiles } from "@/lib/db/schema";
 import { sendPasswordReset } from "@/lib/password-reset";
+import { rateLimit } from "@/lib/rate-limit";
 
 const schema = z.object({ email: z.email().max(254) });
 
@@ -28,8 +29,11 @@ export async function POST(request: Request) {
     .where(and(sql`lower(${profiles.email}) = lower(${email})`, isNull(profiles.deactivatedAt)))
     .limit(1);
 
-  // Always answer the same way — never reveal whether an account exists
-  if (profile) await sendPasswordReset(profile);
+  // Always answer the same way — never reveal whether an account exists, nor
+  // that its mailbox already got enough links.
+  if (profile && (await rateLimit(`reset-email:${profile.id}`, 5, 60 * 60_000)).ok) {
+    await sendPasswordReset(profile);
+  }
 
   return NextResponse.json({ ok: true });
 }

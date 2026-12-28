@@ -2,14 +2,6 @@ import { and, desc, eq, isNull } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { consents } from "@/lib/db/schema";
 
-/** First hop of x-forwarded-for, else x-real-ip, else null (local dev). */
-export function clientIp(request: Request): string | null {
-  const forwarded = request.headers.get("x-forwarded-for");
-  const first = forwarded?.split(",")[0]?.trim();
-  if (first) return first;
-  return request.headers.get("x-real-ip") || null;
-}
-
 /**
  * Record a DPA consent grant for the current policy version, unless the user
  * already has an active (non-withdrawn) consent for that same version.

@@ -4,7 +4,8 @@ import crypto from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { requireUser } from "@/lib/api-auth";
-import { clientIp, recordConsent } from "@/lib/consent";
+import { clientIp } from "@/lib/client-ip";
+import { recordConsent } from "@/lib/consent";
 import { db } from "@/lib/db";
 import {
   invitations,
@@ -298,7 +299,7 @@ export async function POST(request: Request) {
       await deleteUpload("id-documents", visitor.idDocumentUrl.split("/").pop()!);
     }
 
-    await recordConsent(saved.userId, POLICY_VERSION, clientIp(request));
+    await recordConsent(saved.userId, POLICY_VERSION, clientIp(request.headers));
 
     if (linkedInvitation) {
       // Notify resident that visitor accepted their invitation

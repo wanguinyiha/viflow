@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   const auth = await requireUser(["resident"]);
   if (!auth.ok) return auth.response;
 
-  const limit = rateLimit(`residency-request:${auth.userId}`, 5, 10 * 60_000);
+  const limit = await rateLimit(`residency-request:${auth.userId}`, 5, 10 * 60_000);
   if (!limit.ok) {
     return NextResponse.json(
       { error: "Too many requests. Please try again shortly." },

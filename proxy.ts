@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { rateLimit } from "./lib/rate-limit";
+import { clientIp, ipGroup } from "./lib/client-ip";
 
 /**
  * Brute-force / abuse brake on the endpoints where repeated POSTs hurt most.
@@ -17,16 +17,15 @@ const RATE_RULES: Record<string, { limit: number; windowMs: number }> = {
   "/api/visitor/register": { limit: 20, windowMs: 5 * 60_000 },
 };
 
-function applyRateLimit(request: NextRequest): NextResponse | null {
+async function applyRateLimit(request: NextRequest): Promise<NextResponse | null> {
   if (request.method !== "POST") return null;
 
   const rule = RATE_RULES[request.nextUrl.pathname];
   if (!rule) return null;
 
-  const forwarded = request.headers.get("x-forwarded-for");
-  const ip = forwarded?.split(",")[0]?.trim() || "unknown";
-  const result = rateLimit(
-    `${request.nextUrl.pathname}:${ip}`,
+  const { rateLimit } = await import("./lib/rate-limit");
+  const result = await rateLimit(
+    `${request.nextUrl.pathname}:${ipGroup(clientIp(request.headers))}`,
     rule.limit,
     rule.windowMs
   );
@@ -45,7 +44,7 @@ function applyRateLimit(request: NextRequest): NextResponse | null {
 
 export async function proxy(request: NextRequest) {
   // Cheap check first — never hash a session for a request we're about to drop
-  const limited = applyRateLimit(request);
+  const limited = await applyRateLimit(request);
   if (limited) return limited;
 
   const pathname = request.nextUrl.pathname;

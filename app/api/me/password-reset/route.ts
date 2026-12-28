@@ -11,7 +11,7 @@ export async function POST() {
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
 
-  const limit = rateLimit(`password-reset:${auth.userId}`, 5, 10 * 60_000);
+  const limit = await rateLimit(`password-reset:${auth.userId}`, 5, 10 * 60_000);
   if (!limit.ok) {
     return NextResponse.json(
       { error: "Too many requests. Please try again shortly." },

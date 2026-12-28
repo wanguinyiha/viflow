@@ -1,10 +1,11 @@
+import crypto from "node:crypto";
+import { eq, lte, sql } from "drizzle-orm";
+import { db } from "@/lib/db";
+import { rateLimits } from "@/lib/db/schema";
+
 /**
- * Fixed-window in-memory rate limiter.
- *
- * The store lives in this process, which matches the standalone single-node
- * deployment (`output: "standalone"`). If ViFlow is ever scaled across
- * instances, swap the Map for a shared store (Redis/Postgres) behind the
- * same `rateLimit()` signature.
+ * Counts attempts per key in fixed periods. The counts are in the database, so
+ * a restart does not clear them and several servers share them.
  */
 export type RateLimitResult = {
   ok: boolean;
@@ -12,46 +13,57 @@ export type RateLimitResult = {
   retryAfterSeconds: number;
 };
 
-type Bucket = { count: number; resetAt: number };
+/** Keys hold addresses and emails, which do not need to be readable. */
+const stored = (key: string) => crypto.createHash("sha256").update(key).digest("hex");
 
-const buckets = new Map<string, Bucket>();
-
-export function rateLimit(
+export async function rateLimit(
   key: string,
   limit: number,
   windowMs: number,
-  now: number = Date.now()
-): RateLimitResult {
-  if (process.env.RATE_LIMIT_DISABLED === "1") {
-    return { ok: true, remaining: limit, retryAfterSeconds: 0 };
+  now: Date = new Date()
+): Promise<RateLimitResult> {
+  const allowed = { ok: true, remaining: limit, retryAfterSeconds: 0 };
+  if (process.env.RATE_LIMIT_DISABLED === "1") return allowed;
+
+  const resetAt = new Date(now.getTime() + windowMs);
+  const over = sql`${rateLimits.resetAt} <= ${now.toISOString()}::timestamptz`;
+  let row: { count: number; resetAt: Date };
+  try {
+    // One statement, so attempts made at the same moment are all counted.
+    [row] = await db
+      .insert(rateLimits)
+      .values({ key: stored(key), count: 1, resetAt })
+      .onConflictDoUpdate({
+        target: rateLimits.key,
+        set: {
+          count: sql`case when ${over} then 1 else least(${rateLimits.count}, ${limit}) + 1 end`,
+          resetAt: sql`case when ${over} then excluded.reset_at else ${rateLimits.resetAt} end`,
+        },
+      })
+      .returning({ count: rateLimits.count, resetAt: rateLimits.resetAt });
+  } catch (error) {
+    // Everything behind a limit needs the database too, so nothing gets past
+    // this; it only keeps the real error visible.
+    console.error("[rate-limit] could not count:", error);
+    return allowed;
   }
 
-  // Bound memory: once the map grows large, drop expired windows.
-  if (buckets.size > 1000) {
-    for (const [k, bucket] of buckets) {
-      if (bucket.resetAt <= now) buckets.delete(k);
-    }
-  }
-
-  const bucket = buckets.get(key);
-  if (!bucket || bucket.resetAt <= now) {
-    buckets.set(key, { count: 1, resetAt: now + windowMs });
-    return { ok: true, remaining: limit - 1, retryAfterSeconds: 0 };
-  }
-
-  if (bucket.count >= limit) {
-    return {
-      ok: false,
-      remaining: 0,
-      retryAfterSeconds: Math.max(1, Math.ceil((bucket.resetAt - now) / 1000)),
-    };
-  }
-
-  bucket.count += 1;
-  return { ok: true, remaining: limit - bucket.count, retryAfterSeconds: 0 };
+  const ok = row.count <= limit;
+  return {
+    ok,
+    remaining: Math.max(0, limit - row.count),
+    retryAfterSeconds: ok
+      ? 0
+      : Math.max(1, Math.ceil((row.resetAt.getTime() - now.getTime()) / 1000)),
+  };
 }
 
-/** Test helper — clears every bucket. */
-export function resetRateLimits(): void {
-  buckets.clear();
+/** Forgets the attempts of a key, for example after a successful login. */
+export async function clearRateLimit(key: string): Promise<void> {
+  await db.delete(rateLimits).where(eq(rateLimits.key, stored(key)));
+}
+
+/** Housekeeping: periods that are over no longer count. */
+export async function deleteOldRateLimits(now: Date = new Date()): Promise<void> {
+  await db.delete(rateLimits).where(lte(rateLimits.resetAt, now));
 }

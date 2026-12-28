@@ -1,10 +1,7 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
-import bcrypt from "bcryptjs";
-import { sql } from "drizzle-orm";
 import { z } from "zod";
-import { db } from "@/lib/db";
-import { profiles } from "@/lib/db/schema";
+import { checkLogin } from "@/lib/login";
 import { passwordVersion } from "@/lib/password-version";
 import type { UserRole } from "@/lib/types";
 
@@ -27,17 +24,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const parsed = credentialsSchema.safeParse(credentials);
         if (!parsed.success) return null;
 
-        const { email, password } = parsed.data;
-        const [profile] = await db
-          .select()
-          .from(profiles)
-          .where(sql`lower(${profiles.email}) = lower(${email})`)
-          .limit(1);
-
-        if (!profile?.passwordHash) return null;
-
-        const valid = await bcrypt.compare(password, profile.passwordHash);
-        if (!valid || profile.deactivatedAt) return null;
+        const profile = await checkLogin(parsed.data.email, parsed.data.password);
+        if (!profile) return null;
 
         return {
           id: profile.id,

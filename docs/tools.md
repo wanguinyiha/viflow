@@ -30,16 +30,18 @@ Why each dependency is in the stack — and what was considered and rejected.
 | **Cloud OCR (AWS Textract, Google Vision)** | Per-image cost, data-protection friction (ID documents crossing the network), and a hard availability dependency. Local tesseract.js keeps the promise "IDs stay on your server". |
 | **Prisma** | Heavier runtime, generated client churn, and SQL that's harder to eyeball. Drizzle's schema-as-code matched the team's SQL-first preference. |
 | **DB session table** | Every request would hit Redis/Postgres just to read a session. JWT cookie + per-request *profile* read buys freshness only where it matters (authorization), not for session existence. |
-| **Redis-backed rate limiting** | Correct answer at multi-node scale; an in-memory fixed window is honest for a single-node deployment (documented limitation, `RATE_LIMIT_DISABLED=1` escape for tests, swappable behind `lib/rate-limit.ts`). |
+| **Redis-backed rate limiting** | One more service to run. The limits sit on a few rarely called endpoints that query Postgres anyway, so counting there costs one extra statement and already survives restarts and works across servers. |
 | **Schema-per-tenant multi-tenancy** | Migration and connection-pool complexity for isolation that row-level `hostel_id` scoping already provides at this scale. |
 | **Monorepo / separate API service** | One Next.js app serves both; splitting would add deploy surface without a scaling need. |
 
 ## Deliberate limitations (documented, not accidental)
 
-- **Rate limiting is per-process** — resets on restart, not shared across
-  nodes. Upgrade path: same interface, Redis store.
+- **Rate limits use fixed periods**, so a burst around the end of a period can
+  reach twice the limit. They need a proxy in front that sets
+  `X-Forwarded-For`; without one, a caller can fake their address.
 - **OCR is best-effort** — failures register the visitor anyway with an
   `ocr_failed` flag; humans review, the machine never auto-rejects.
 - **Offline snapshot has bounded staleness** — entries carry individual
-  `exp` timestamps; guards see `issued_at` and re-sync when online.
+  `exp` timestamps; guards see the age of the list, are warned after an hour,
+  and can let nobody in on it after a day.
 - **Emails are fire-and-forget** — no retry queue; SMTP is optional.

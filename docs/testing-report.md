@@ -1,5 +1,9 @@
 ﻿# VIFlow - Software Testing Report
 
+> **Historical record.** This report describes an early version built on
+> Supabase. The numbers, architecture and commands below no longer match the
+> application. The current state is in [test-summary.md](test-summary.md).
+
 ## 1. Executive Summary
 
 Automated testing was executed across the VIFlow system covering unit, integration, end-to-end, load, coverage, and dependency-security layers.
