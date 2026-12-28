@@ -5,6 +5,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import VisitorPass from "@/components/ui/VisitorPass";
 import Logo from "@/components/ui/Logo";
+import { formatDate, formatTime } from "@/lib/hostel-time";
 
 interface InvitationData {
   id: string;
@@ -158,8 +159,8 @@ export default function PassPage() {
           residentName={invitation.resident?.full_name ?? "Resident"}
           hostel={invitation.hostel?.name ?? "Hostel"}
           room={`${invitation.room?.room_number ?? "?"}, ${invitation.room?.block ?? "?"}`}
-          visitDate={start.toLocaleDateString()}
-          validFrom={start.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+          visitDate={formatDate(start)}
+          validFrom={formatTime(start)}
           visitCode={invitation.visit_code ?? ""}
         />
 

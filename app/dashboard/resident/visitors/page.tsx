@@ -8,6 +8,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import FilterBar from "@/components/ui/FilterBar";
 import { useAuth } from "@/lib/context/AuthContext";
 import type { VisitorProfile } from "@/lib/types";
+import { formatDate } from "@/lib/hostel-time";
 
 interface VisitorRecord {
   id: string;
@@ -77,7 +78,7 @@ export default function MyVisitorsPage() {
       ),
     },
     { key: "visit_count", label: "Visits", render: (row) => <span className="font-mono text-sm">{row.visit_count}</span> },
-    { key: "last_visit", label: "Last Visit", render: (row) => row.last_visit ? new Date(row.last_visit).toLocaleDateString() : "—" },
+    { key: "last_visit", label: "Last Visit", render: (row) => row.last_visit ? formatDate(row.last_visit) : "—" },
     { key: "id_verified", label: "ID Verified", render: (row) => row.id_verified ? <span className="text-sage-dim text-sm">Yes</span> : <span className="text-ink/40 text-sm">No</span> },
   ];
 

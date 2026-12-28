@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { z } from "zod";
 import {
   assignableRole,
   deactivateUserSchema,
@@ -27,7 +28,14 @@ import {
   roomChanged,
 } from "@/lib/notifications";
 import { sendPasswordReset } from "@/lib/password-reset";
-import { lockRoom } from "@/lib/residency";
+import {
+  changeRoom,
+  countResidents,
+  lockRoom,
+  placeInRoom,
+  removeFromRoom,
+  ResidencyError,
+} from "@/lib/residency";
 import { hostelScope } from "@/lib/tenancy";
 import { residentScope, visitorScope, visitScope } from "@/lib/tenant-scopes";
 import {
@@ -48,6 +56,11 @@ const GUARD_ACTIONS = new Set([
 ]);
 
 type Row = Record<string, unknown>;
+
+const roomCapacitySchema = z.object({
+  roomId: z.uuid(),
+  capacity: z.number().int().min(1).max(50),
+});
 
 async function logAudit(
   action: string,
@@ -107,6 +120,7 @@ export async function POST(request: Request) {
   if (!auth.hostelId) {
     return json({ error: "Your account is not linked to a hostel" }, { status: 403 });
   }
+  const hostelId = auth.hostelId;
 
   try {
     const body = await request.json();
@@ -169,30 +183,7 @@ export async function POST(request: Request) {
               .returning({ id: profiles.id, email: profiles.email });
 
             if (role === "resident") {
-              if (!(await lockRoom(tx, auth.hostelId, roomId!))) {
-                throw new Error("Room not found");
-              }
-              const [occupant] = await tx
-                .select({ id: residentProfiles.id })
-                .from(residentProfiles)
-                .where(eq(residentProfiles.roomId, roomId!))
-                .limit(1);
-              if (occupant) {
-                throw Object.assign(new Error("Room is already occupied"), {
-                  code: "ROOM_OCCUPIED",
-                });
-              }
-
-              await tx.insert(residentProfiles).values({
-                userId: profile.id,
-                roomId: roomId!,
-                studentNumber: studentNumber || null,
-                status: "active",
-              });
-              await tx
-                .update(rooms)
-                .set({ isOccupied: true })
-                .where(eq(rooms.id, roomId!));
+              await placeInRoom(tx, { userId: profile.id, hostelId, roomId: roomId!, studentNumber });
             }
 
             if (role === "visitor") {
@@ -218,12 +209,6 @@ export async function POST(request: Request) {
 
           return json({ user }, { status: 201 });
         } catch (error) {
-          if (error instanceof Error && error.message === "Room not found") {
-            return json({ error: error.message }, { status: 404 });
-          }
-          if (error instanceof Error && error.message === "Room is already occupied") {
-            return json({ error: error.message }, { status: 400 });
-          }
           if (pgErrorCode(error) === "23505") {
             return json({ error: "An account with this email already exists." }, {
               status: 400,
@@ -292,13 +277,7 @@ export async function POST(request: Request) {
           const user = await findManageableUser(tx, auth.hostelId, eq(profiles.id, userId));
           if (!user) return null;
 
-          const [residence] = await tx
-            .delete(residentProfiles)
-            .where(eq(residentProfiles.userId, userId))
-            .returning({ roomId: residentProfiles.roomId });
-          if (residence) {
-            await tx.update(rooms).set({ isOccupied: false }).where(eq(rooms.id, residence.roomId));
-          }
+          const roomFreed = await removeFromRoom(tx, userId);
 
           // The role stays, so the account can be switched back on as it was.
           await tx
@@ -318,7 +297,7 @@ export async function POST(request: Request) {
             entityId: userId,
             details: {
               previous_role: user.role,
-              room_freed: !!residence,
+              room_freed: roomFreed,
               cancelled_invitations: cancelled.length,
             },
             userId: auth.userId,
@@ -388,56 +367,14 @@ export async function POST(request: Request) {
           return json({ error: "roomId and userId required" }, { status: 400 });
         }
 
-        try {
-          const found = await db.transaction(async (tx) => {
-            const user = await findManageableUser(tx, auth.hostelId, eq(profiles.id, userId));
-            const room = await lockRoom(tx, auth.hostelId, roomId);
-            if (!user || !room) return false;
-
-            const [existing] = await tx
-              .select({ id: residentProfiles.id })
-              .from(residentProfiles)
-              .where(eq(residentProfiles.roomId, roomId))
-              .limit(1);
-            if (existing) {
-              throw Object.assign(new Error("Room is already occupied"), {
-                code: "ROOM_OCCUPIED",
-              });
-            }
-
-            const [existingUser] = await tx
-              .select({ id: residentProfiles.id })
-              .from(residentProfiles)
-              .where(eq(residentProfiles.userId, userId))
-              .limit(1);
-            if (existingUser) {
-              throw Object.assign(new Error("User already has a room assigned"), {
-                code: "USER_HAS_ROOM",
-              });
-            }
-
-            await tx.insert(residentProfiles).values({
-              userId,
-              roomId,
-              status: "active",
-            });
-            await tx
-              .update(rooms)
-              .set({ isOccupied: true })
-              .where(eq(rooms.id, roomId));
-            return true;
-          });
-          if (!found) return json({ error: "User or room not found" }, { status: 404 });
-        } catch (error) {
-          if (
-            error instanceof Error &&
-            (error.message === "Room is already occupied" ||
-              error.message === "User already has a room assigned")
-          ) {
-            return json({ error: error.message }, { status: 400 });
-          }
-          throw error;
-        }
+        const found = await db.transaction(async (tx) => {
+          await lockResidentSlots(tx, userId);
+          const user = await findManageableUser(tx, hostelId, eq(profiles.id, userId));
+          if (!user) return false;
+          await placeInRoom(tx, { userId, hostelId, roomId });
+          return true;
+        });
+        if (!found) return json({ error: "User not found" }, { status: 404 });
 
         return json({ success: true }, { status: 201 });
       }
@@ -459,16 +396,7 @@ export async function POST(request: Request) {
           if (!resident) return null;
           await lockResidentSlots(tx, resident.userId);
 
-          const [profile] = await tx
-            .delete(residentProfiles)
-            .where(eq(residentProfiles.id, residentProfileId))
-            .returning({ roomId: residentProfiles.roomId });
-          if (!profile) return null;
-
-          await tx
-            .update(rooms)
-            .set({ isOccupied: false })
-            .where(eq(rooms.id, profile.roomId));
+          if (!(await removeFromRoom(tx, resident.userId))) return null;
           return cancelPlannedVisits(tx, resident.userId, auth.userId);
         });
 
@@ -486,92 +414,31 @@ export async function POST(request: Request) {
           return json({ error: "residentProfileId and newRoomId required" }, { status: 400 });
         }
 
-        const [currentProfile] = await db
-          .select({ roomId: residentProfiles.roomId, userId: residentProfiles.userId })
-          .from(residentProfiles)
-          .where(
-            and(eq(residentProfiles.id, residentProfileId), residentScope(auth.hostelId))
-          )
-          .limit(1);
-        if (!currentProfile) return json({ error: "Resident not found" }, { status: 404 });
-
-        const [newRoom] = await db
-          .select({ roomNumber: rooms.roomNumber, block: rooms.block })
-          .from(rooms)
-          .where(and(eq(rooms.id, newRoomId), hostelScope(auth.hostelId, rooms.hostelId)))
-          .limit(1);
-        if (!newRoom) return json({ error: "Room not found" }, { status: 404 });
-
-        const [newRoomOccupant] = await db
-          .select({ id: residentProfiles.id })
-          .from(residentProfiles)
-          .where(eq(residentProfiles.roomId, newRoomId))
-          .limit(1);
-        if (newRoomOccupant) {
-          return json({ error: "New room is already occupied" }, { status: 400 });
-        }
-
-        const [oldRoom, residentUser] = await Promise.all([
-          currentProfile.roomId
-            ? db
-                .select({ roomNumber: rooms.roomNumber, block: rooms.block })
-                .from(rooms)
-                .where(eq(rooms.id, currentProfile.roomId))
-                .limit(1)
-                .then((r) => r[0])
-            : Promise.resolve(undefined),
-          db
-            .select({ fullName: profiles.fullName })
-            .from(profiles)
-            .where(eq(profiles.id, currentProfile.userId))
-            .limit(1)
-            .then((r) => r[0]),
-        ]);
-
-        await db.transaction(async (tx) => {
-          await tx
-            .update(residentProfiles)
-            .set({ roomId: newRoomId })
-            .where(eq(residentProfiles.id, residentProfileId));
-          if (currentProfile.roomId) {
-            await tx
-              .update(rooms)
-              .set({ isOccupied: false })
-              .where(eq(rooms.id, currentProfile.roomId));
-          }
-          await tx
-            .update(rooms)
-            .set({ isOccupied: true })
-            .where(eq(rooms.id, newRoomId));
-
+        const { fullName, oldRoom, newRoom } = await db.transaction(async (tx) => {
+          const moved = await changeRoom(tx, { residentProfileId, hostelId, roomId: newRoomId });
           await tx.insert(auditLogs).values({
             action: "room_changed",
             entityType: "resident_profile",
             entityId: residentProfileId,
-            details: {
-              old_room_id: currentProfile.roomId,
-              new_room_id: newRoomId,
-            },
+            details: { old_room_id: moved.oldRoom.id, new_room_id: newRoomId },
             userId: auth.userId,
-            hostelId: auth.hostelId,
+            hostelId,
           });
+          return moved;
         });
 
-        if (residentUser && oldRoom) {
-          const adminIds = await listAdminIds(auth.hostelId);
-          await Promise.all(
-            adminIds.map((adminId) =>
-              roomChanged({
-                adminUserId: adminId,
-                residentName: residentUser.fullName ?? "A resident",
-                oldRoom: `${oldRoom.block} — ${oldRoom.roomNumber}`,
-                newRoom: `${newRoom.block} — ${newRoom.roomNumber}`,
-                residentId: residentProfileId,
-              })
-            )
-          );
-        }
-
+        const adminIds = await listAdminIds(hostelId);
+        await Promise.all(
+          adminIds.map((adminId) =>
+            roomChanged({
+              adminUserId: adminId,
+              residentName: fullName,
+              oldRoom: `${oldRoom.block} — ${oldRoom.roomNumber}`,
+              newRoom: `${newRoom.block} — ${newRoom.roomNumber}`,
+              residentId: residentProfileId,
+            })
+          )
+        );
         return json({ success: true });
       }
 
@@ -669,6 +536,33 @@ export async function POST(request: Request) {
         } catch (error) {
           return json({ error: pgMessage(error) }, { status: 400 });
         }
+      }
+
+      case "set_room_capacity": {
+        const parsed = roomCapacitySchema.safeParse(data);
+        if (!parsed.success) {
+          return json({ error: "Enter a number of places from 1 to 50" }, { status: 400 });
+        }
+        const { roomId, capacity } = parsed.data;
+
+        await db.transaction(async (tx) => {
+          const room = await lockRoom(tx, hostelId, roomId);
+          if (!room) throw new ResidencyError("Room not found", 404);
+          const living = await countResidents(tx, roomId);
+          if (capacity < living) {
+            throw new ResidencyError(`${living} residents live here. Move someone out first.`);
+          }
+          await tx.update(rooms).set({ capacity }).where(eq(rooms.id, roomId));
+          await tx.insert(auditLogs).values({
+            action: "room_capacity_changed",
+            entityType: "room",
+            entityId: roomId,
+            details: { old_capacity: room.capacity, new_capacity: capacity },
+            userId: auth.userId,
+            hostelId,
+          });
+        });
+        return json({ success: true });
       }
 
       case "delete_room": {
@@ -862,7 +756,7 @@ export async function POST(request: Request) {
         return json({ error: "Unknown action" }, { status: 400 });
     }
   } catch (error) {
-    if (error instanceof VisitRuleError) {
+    if (error instanceof VisitRuleError || error instanceof ResidencyError) {
       return json({ error: error.message }, { status: error.status });
     }
     console.error("Admin CRUD error:", error);

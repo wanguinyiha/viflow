@@ -1,7 +1,7 @@
 import { asc, and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { requireUser } from "@/lib/api-auth";
-import { json, pgErrorCode } from "@/lib/api-response";
+import { json } from "@/lib/api-response";
 import { db } from "@/lib/db";
 import { auditLogs, profiles, residencyRequests } from "@/lib/db/schema";
 import { residencyDecided } from "@/lib/notifications";
@@ -97,10 +97,6 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof ResidencyError) {
       return json({ error: error.message }, { status: error.status });
-    }
-    // Another admin filled the room a moment earlier.
-    if (pgErrorCode(error) === "23505") {
-      return json({ error: "Room is already occupied" }, { status: 409 });
     }
     throw error;
   }

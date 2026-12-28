@@ -9,6 +9,7 @@ import { useAuth } from "@/lib/context/AuthContext";
 import { lookupSnapshot, SNAPSHOT_STORAGE_KEY, verifySnapshot, type SignedSnapshot, type SnapshotEntry } from "@/lib/access-code";
 import { lookupVisit } from "@/lib/guard-lookup";
 import Image from "next/image";
+import { formatDate, formatDateTime, formatTime } from "@/lib/hostel-time";
 
 interface CachedSnapshot {
   publicKey: string;
@@ -304,7 +305,7 @@ export default function VerifyVisitorPage() {
                   <>
                     <div className="flex justify-between text-sm">
                       <span className="text-ink/60">Arrival Date</span>
-                      <span className="text-ink">{new Date(result.invitation.visit_start).toLocaleDateString()}</span>
+                      <span className="text-ink">{formatDate(result.invitation.visit_start)}</span>
                     </div>
                     {result.invitation.reason && (
                       <div className="flex justify-between text-sm">
@@ -330,7 +331,7 @@ export default function VerifyVisitorPage() {
                 {result.checked_in_at && (
                   <div className="flex justify-between text-sm">
                     <span className="text-ink/60">Checked in at</span>
-                    <span className="text-ink">{new Date(result.checked_in_at).toLocaleTimeString()}</span>
+                    <span className="text-ink">{formatTime(result.checked_in_at)}</span>
                   </div>
                 )}
               </div>
@@ -409,13 +410,13 @@ export default function VerifyVisitorPage() {
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-ink/60">Valid until</span>
-                  <span className="text-ink">{new Date(offline.entry.exp * 1000).toLocaleString()}</span>
+                  <span className="text-ink">{formatDateTime(offline.entry.exp * 1000)}</span>
                 </div>
               </div>
 
               <div className="mt-4 rounded-sm border border-azure/30 bg-azure/10 px-4 py-3 text-sm text-azure-dark">
                 Signature verified offline against a snapshot from{" "}
-                {new Date(offline.issuedAt * 1000).toLocaleTimeString()}. Check-in and check-out
+                {formatTime(offline.issuedAt * 1000)}. Check-in and check-out
                 require a connection.
               </div>
 

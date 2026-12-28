@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
 import type { Transporter } from "nodemailer";
+import { formatDate } from "@/lib/hostel-time";
 
 let transporter: Transporter | null = null;
 
@@ -77,8 +78,8 @@ export async function sendInvitationEmail({
         </p>
         <div style="background: #F6F9FE; padding: 20px; border-radius: 8px; margin: 20px 0;">
           <p style="margin: 8px 0; color: #12294A;"><strong>Room:</strong> Block ${escapeHtml(block)} — Room ${escapeHtml(roomNumber)}</p>
-          <p style="margin: 8px 0; color: #12294A;"><strong>Valid From:</strong> ${new Date(visitStart).toLocaleDateString()}</p>
-          ${visitEnd ? `<p style="margin: 8px 0; color: #12294A;"><strong>Valid Until:</strong> ${new Date(visitEnd).toLocaleDateString()}</p>` : ""}
+          <p style="margin: 8px 0; color: #12294A;"><strong>Valid From:</strong> ${formatDate(visitStart)}</p>
+          ${visitEnd ? `<p style="margin: 8px 0; color: #12294A;"><strong>Valid Until:</strong> ${formatDate(visitEnd)}</p>` : ""}
         </div>
         <p style="color: #666; font-size: 14px;">Click the button below to accept the invitation and complete your details. You will receive your visit code after registration.</p>
         <div style="text-align: center; margin: 30px 0;">
@@ -87,7 +88,7 @@ export async function sendInvitationEmail({
           </a>
         </div>
         <p style="color: #999; font-size: 12px; margin-top: 30px; border-top: 1px solid #eee; padding-top: 15px;">
-          This invitation will expire${visitEnd ? ` on ${new Date(visitEnd).toLocaleDateString()}` : ""}. If you did not expect this invitation, please ignore this email.
+          This invitation will expire${visitEnd ? ` on ${formatDate(visitEnd)}` : ""}. If you did not expect this invitation, please ignore this email.
         </p>
       </div>
     </div>

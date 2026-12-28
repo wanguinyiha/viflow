@@ -6,6 +6,7 @@ import SlideOver from "@/components/ui/SlideOver";
 import { useAuth } from "@/lib/context/AuthContext";
 import type { VisitorProfile } from "@/lib/types";
 import Image from "next/image";
+import { formatDate } from "@/lib/hostel-time";
 
 async function fetchVisitorRows(): Promise<VisitorProfile[]> {
   try {
@@ -133,7 +134,7 @@ export default function AdminVisitorsPage() {
                     </span>
                   )}
                 </td>
-                <td className="px-4 py-3 text-ink/50">{new Date(v.created_at).toLocaleDateString()}</td>
+                <td className="px-4 py-3 text-ink/50">{formatDate(v.created_at)}</td>
                 <td className="px-4 py-3 text-right">
                   <button
                     onClick={() => setSelectedVisitor(v)}
@@ -192,7 +193,7 @@ export default function AdminVisitorsPage() {
               </div>
               <div>
                 <span className="text-ink/50">Registered</span>
-                <p className="font-medium text-ink">{new Date(selectedVisitor.created_at).toLocaleDateString()}</p>
+                <p className="font-medium text-ink">{formatDate(selectedVisitor.created_at)}</p>
               </div>
             </div>
 

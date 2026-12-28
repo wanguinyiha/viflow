@@ -10,6 +10,7 @@ import { Select } from "@/components/ui/FormField";
 import EmptyState from "@/components/ui/EmptyState";
 import { useAuth } from "@/lib/context/AuthContext";
 import type { Visit } from "@/lib/types";
+import { formatDate, formatTime } from "@/lib/hostel-time";
 
 export default function VisitHistoryPage() {
   const { user: profile, loading: authLoading } = useAuth();
@@ -37,11 +38,11 @@ export default function VisitHistoryPage() {
   });
 
   const columns: Column<Visit>[] = [
-    { key: "created_at", label: "Date", render: (row) => new Date(row.created_at).toLocaleDateString(), sortable: true },
+    { key: "created_at", label: "Date", render: (row) => formatDate(row.created_at), sortable: true },
     { key: "visitor", label: "Visitor", render: (row) => row.visitor?.full_name ?? "—" },
     { key: "room", label: "Room", render: (row) => (row.room ? `Block ${row.room.block} — Room ${row.room.room_number.replace(/^[AB]-/, "")}` : "—") },
-    { key: "checked_in_at", label: "Check In", render: (row) => row.checked_in_at ? new Date(row.checked_in_at).toLocaleTimeString() : "—" },
-    { key: "checked_out_at", label: "Check Out", render: (row) => row.checked_out_at ? new Date(row.checked_out_at).toLocaleTimeString() : "—" },
+    { key: "checked_in_at", label: "Check In", render: (row) => row.checked_in_at ? formatTime(row.checked_in_at) : "—" },
+    { key: "checked_out_at", label: "Check Out", render: (row) => row.checked_out_at ? formatTime(row.checked_out_at) : "—" },
     { key: "status", label: "Status", render: (row) => <StatusBadge status={row.status} type="visit" /> },
   ];
 

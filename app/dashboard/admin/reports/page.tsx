@@ -13,6 +13,7 @@ import Sparkline from "@/components/charts/Sparkline";
 import { useAuth } from "@/lib/context/AuthContext";
 import { fetchJson } from "@/lib/fetch-json";
 import type { Visit } from "@/lib/types";
+import { formatDate } from "@/lib/hostel-time";
 
 const AreaTrend = dynamic(() => import("@/components/charts/AreaTrend"), { ssr: false });
 const BarSeries = dynamic(() => import("@/components/charts/BarSeries"), { ssr: false });
@@ -47,9 +48,10 @@ function humanize(status: string) {
 }
 
 function dayLabel(iso: string) {
-  return new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", {
     month: "short",
     day: "numeric",
+    timeZone: "UTC",
   });
 }
 
@@ -146,7 +148,7 @@ export default function ReportsPage() {
     {
       key: "created_at",
       label: "Date",
-      render: (row) => new Date(row.created_at).toLocaleDateString(),
+      render: (row) => formatDate(row.created_at),
       sortable: true,
     },
   ];

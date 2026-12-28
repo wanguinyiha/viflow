@@ -11,6 +11,7 @@ import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { showToast } from "@/components/ui/Toast";
 import { useAuth } from "@/lib/context/AuthContext";
+import { formatDate } from "@/lib/hostel-time";
 
 interface InvitationRow {
   id: string;
@@ -139,13 +140,13 @@ export default function AdminInvitationsPage() {
       label: "Arrival Date",
       render: (row) =>
         row.visit_start
-          ? new Date(row.visit_start).toLocaleDateString()
+          ? formatDate(row.visit_start)
           : "\u2014",
     },
     {
       key: "created_at",
       label: "Created",
-      render: (row) => new Date(row.created_at).toLocaleDateString(),
+      render: (row) => formatDate(row.created_at),
       sortable: true,
     },
   ];
@@ -285,7 +286,7 @@ export default function AdminInvitationsPage() {
                   <span className="text-ink/50">Arrival Date</span>
                   <p className="font-medium text-ink">
                     {selectedInvitation.visit_start
-                      ? new Date(selectedInvitation.visit_start).toLocaleDateString()
+                      ? formatDate(selectedInvitation.visit_start)
                       : "\u2014"}
                   </p>
                 </div>
@@ -311,13 +312,13 @@ export default function AdminInvitationsPage() {
                 <div>
                   <span className="text-ink/50">Created</span>
                   <p className="font-medium text-ink">
-                    {new Date(selectedInvitation.created_at).toLocaleDateString()}
+                    {formatDate(selectedInvitation.created_at)}
                   </p>
                 </div>
                 <div>
                   <span className="text-ink/50">Updated</span>
                   <p className="font-medium text-ink">
-                    {new Date(selectedInvitation.updated_at).toLocaleDateString()}
+                    {formatDate(selectedInvitation.updated_at)}
                   </p>
                 </div>
               </div>

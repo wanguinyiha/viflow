@@ -9,7 +9,8 @@ import {
   visits,
   visitorProfiles,
 } from "@/lib/db/schema";
-import { generateVisitCode, toTSTZ } from "@/lib/visit-code";
+import { parseHostelTime } from "@/lib/hostel-time";
+import { generateVisitCode } from "@/lib/visit-code";
 import { residentVisitorScope } from "@/lib/tenant-scopes";
 import {
   assertLivesIn,
@@ -64,8 +65,8 @@ export async function POST(request: NextRequest) {
           );
         }
 
-        const start = new Date(toTSTZ(visitStart) ?? visitStart);
-        const end = visitEnd ? new Date(toTSTZ(visitEnd) ?? visitEnd) : null;
+        const start = parseHostelTime(visitStart);
+        const end = visitEnd ? parseHostelTime(visitEnd) : null;
         if (Number.isNaN(start.getTime()) || (end && Number.isNaN(end.getTime()))) {
           return json({ error: "Invalid visit date" }, { status: 400 });
         }

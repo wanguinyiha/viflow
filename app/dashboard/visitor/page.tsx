@@ -5,6 +5,7 @@ import Link from "next/link";
 import DashboardShell from "@/components/DashboardShell";
 import { useAuth } from "@/lib/context/AuthContext";
 import type { VisitorProfile } from "@/lib/types";
+import { formatDate, formatDateTime } from "@/lib/hostel-time";
 
 interface ConsentState {
   policy_version: string;
@@ -164,12 +165,12 @@ export default function VisitorDashboard() {
                 <>
                   Consent to the Privacy Policy (v{consent.policy_version}) recorded
                   {consent.granted_at
-                    ? ` on ${new Date(consent.granted_at).toLocaleDateString()}`
+                    ? ` on ${formatDate(consent.granted_at)}`
                     : ""}
                   .
                 </>
               ) : consent?.status === "withdrawn" ? (
-                <>Consent withdrawn on {consent.withdrawn_at ? new Date(consent.withdrawn_at).toLocaleDateString() : "an earlier date"}.</>
+                <>Consent withdrawn on {consent.withdrawn_at ? formatDate(consent.withdrawn_at) : "an earlier date"}.</>
               ) : (
                 <>No consent on record for the current privacy policy.</>
               )}
@@ -199,7 +200,7 @@ export default function VisitorDashboard() {
                 <div>
                   <p className="text-[15px] text-ink">{inv.resident?.full_name ?? "Resident"}</p>
                   <p className="text-sm text-ink/60">
-                    {inv.visit_start ? new Date(inv.visit_start).toLocaleString() : "TBD"}
+                    {inv.visit_start ? formatDateTime(inv.visit_start) : "TBD"}
                     {inv.reason ? ` · ${inv.reason}` : ""}
                   </p>
                 </div>
@@ -239,7 +240,7 @@ export default function VisitorDashboard() {
                 {visits.map((v) => (
                   <tr key={v.id} className="border-b border-ink/10 last:border-b-0">
                     <td className="px-6 py-3 font-mono text-sm text-ink/70">
-                      {new Date(v.created_at).toLocaleDateString()}
+                      {formatDate(v.created_at)}
                     </td>
                     <td className="px-6 py-3 text-[15px] text-ink">{v.resident?.full_name ?? "—"}</td>
                     <td className="px-6 py-3 text-[15px] text-ink/70">

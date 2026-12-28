@@ -7,6 +7,7 @@ import DataTable, { type Column } from "@/components/ui/DataTable";
 import FilterBar from "@/components/ui/FilterBar";
 import SlideOver from "@/components/ui/SlideOver";
 import { useAuth } from "@/lib/context/AuthContext";
+import { formatDate } from "@/lib/hostel-time";
 
 interface VehicleRow {
   id: string;
@@ -219,13 +220,13 @@ export default function AdminVehiclesPage() {
                 <div>
                   <span className="text-ink/50">Registered</span>
                   <p className="font-medium text-ink">
-                    {new Date(selectedVehicle.created_at).toLocaleDateString()}
+                    {formatDate(selectedVehicle.created_at)}
                   </p>
                 </div>
                 <div>
                   <span className="text-ink/50">Last Updated</span>
                   <p className="font-medium text-ink">
-                    {new Date(selectedVehicle.updated_at).toLocaleDateString()}
+                    {formatDate(selectedVehicle.updated_at)}
                   </p>
                 </div>
               </div>

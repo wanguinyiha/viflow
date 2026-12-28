@@ -12,6 +12,7 @@ import { Select } from "@/components/ui/FormField";
 import EmptyState from "@/components/ui/EmptyState";
 import { useAuth } from "@/lib/context/AuthContext";
 import type { Invitation } from "@/lib/types";
+import { formatDate } from "@/lib/hostel-time";
 
 export default function InvitationsPage() {
   const router = useRouter();
@@ -42,8 +43,8 @@ export default function InvitationsPage() {
   const columns: Column<Invitation>[] = [
     { key: "visitor_email", label: "Visitor", render: (row) => row.visitor?.full_name || row.visitor_email },
     { key: "status", label: "Status", render: (row) => <StatusBadge status={row.status} type="invitation" /> },
-    { key: "visit_start", label: "Arrival Date", render: (row) => new Date(row.visit_start).toLocaleDateString() },
-    { key: "created_at", label: "Created", render: (row) => new Date(row.created_at).toLocaleDateString() },
+    { key: "visit_start", label: "Arrival Date", render: (row) => formatDate(row.visit_start) },
+    { key: "created_at", label: "Created", render: (row) => formatDate(row.created_at) },
     { key: "reason", label: "Reason" },
   ];
 

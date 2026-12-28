@@ -9,6 +9,7 @@ import Sparkline from "@/components/charts/Sparkline";
 import { useAuth } from "@/lib/context/AuthContext";
 import { fetchJson } from "@/lib/fetch-json";
 import type { DashboardStats } from "@/lib/types";
+import { formatTime } from "@/lib/hostel-time";
 
 interface MiniAnalytics {
   series: { date: string; visits: number; invitations: number }[];
@@ -168,8 +169,8 @@ export default function AdminDashboard() {
                       {v.room ? `Room ${v.room.block}${v.room.room_number.replace(/^[AB]-/, "")}` : ""} &middot; {v.invitation?.reason ?? ""}
                     </p>
                     <p className="text-xs text-ink/40 mt-0.5">
-                      {v.checked_in_at ? `In: ${new Date(v.checked_in_at).toLocaleTimeString()}` : ""}
-                      {v.checked_out_at ? ` — Out: ${new Date(v.checked_out_at).toLocaleTimeString()}` : ""}
+                      {v.checked_in_at ? `In: ${formatTime(v.checked_in_at)}` : ""}
+                      {v.checked_out_at ? ` — Out: ${formatTime(v.checked_out_at)}` : ""}
                     </p>
                   </div>
                   <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${

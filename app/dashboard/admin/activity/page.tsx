@@ -9,6 +9,7 @@ import SlideOver from "@/components/ui/SlideOver";
 import { Select } from "@/components/ui/FormField";
 import { useAuth } from "@/lib/context/AuthContext";
 import type { Visit } from "@/lib/types";
+import { formatDateTime } from "@/lib/hostel-time";
 
 interface ActivityLog {
   id: string;
@@ -61,7 +62,7 @@ export default function ActivityReviewPage() {
     {
       key: "created_at",
       label: "Time",
-      render: (row) => new Date(row.created_at).toLocaleString(),
+      render: (row) => formatDateTime(row.created_at),
       sortable: true,
     },
     {
@@ -147,7 +148,7 @@ export default function ActivityReviewPage() {
               <div>
                 <h3 className="text-sm text-ink/50">Time</h3>
                 <p className="mt-1 font-medium text-ink">
-                  {new Date(selectedLog.created_at).toLocaleString()}
+                  {formatDateTime(selectedLog.created_at)}
                 </p>
               </div>
               <div>
@@ -185,7 +186,7 @@ export default function ActivityReviewPage() {
                     <div className="mt-1 flex justify-between">
                       <span className="text-ink/50">Checked In</span>
                       <span className="text-ink">
-                        {new Date(selectedLog.visit.checked_in_at).toLocaleString()}
+                        {formatDateTime(selectedLog.visit.checked_in_at)}
                       </span>
                     </div>
                   )}
@@ -193,7 +194,7 @@ export default function ActivityReviewPage() {
                     <div className="mt-1 flex justify-between">
                       <span className="text-ink/50">Checked Out</span>
                       <span className="text-ink">
-                        {new Date(selectedLog.visit.checked_out_at).toLocaleString()}
+                        {formatDateTime(selectedLog.visit.checked_out_at)}
                       </span>
                     </div>
                   )}

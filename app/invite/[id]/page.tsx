@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import Logo from "@/components/ui/Logo";
+import { formatDate, formatTime } from "@/lib/hostel-time";
 
 interface InvitationData {
   id: string;
@@ -185,7 +186,7 @@ export default function InvitePage() {
             <div className="flex justify-between border-b border-ink/10 pb-3">
               <span className="text-sm text-ink/60">Arrival Date</span>
               <span className="text-sm font-medium text-ink">
-                {start.toLocaleDateString()} {start.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                {formatDate(start)} {formatTime(start)}
               </span>
             </div>
             {invitation.reason && (

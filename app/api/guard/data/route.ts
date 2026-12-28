@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/api-auth";
 import { json } from "@/lib/api-response";
 import { signSnapshot, type SnapshotEntry } from "@/lib/access-code";
 import { db } from "@/lib/db";
+import { startOfHostelDay } from "@/lib/hostel-time";
 import { hostelScope } from "@/lib/tenancy";
 import { visitScope } from "@/lib/tenant-scopes";
 import { INVITATION_ENTRY_STATES } from "@/lib/state-machine";
@@ -33,12 +34,6 @@ async function countRows(
   return row?.value ?? 0;
 }
 
-function startOfToday(): Date {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return d;
-}
-
 /**
  * Read dispatcher for guard pages: dashboard stats, active visits, the
  * activity log, flagged reviews, and the verify-code lookup chain.
@@ -53,7 +48,7 @@ export async function GET(request: NextRequest) {
   try {
     switch (type) {
       case "stats": {
-        const today = startOfToday();
+        const today = startOfHostelDay();
         const [visitorsToday, currentlyInside, pendingVerification, flaggedActivity, logRows] =
           await Promise.all([
             countRows(visits, and(gte(visits.createdAt, today), scope)),

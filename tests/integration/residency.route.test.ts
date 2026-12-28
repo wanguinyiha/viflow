@@ -176,10 +176,10 @@ describe("deciding on a request", () => {
     expect(await db.select().from(residentProfiles)).toHaveLength(0);
   });
 
-  it("two admins approving into the same room cannot both succeed", async () => {
+  it("two admins approving into the last place of a room cannot both succeed", async () => {
     const first = await pendingRequest();
     const second = await pendingRequest();
-    const room = await createRoom();
+    const room = await createRoom({ capacity: 1 });
     signIn(admin);
     const results = await Promise.all(
       [first, second].map(({ request }) =>

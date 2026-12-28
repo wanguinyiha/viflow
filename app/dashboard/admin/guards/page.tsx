@@ -8,6 +8,7 @@ import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { showToast } from "@/components/ui/Toast";
 import { useAuth } from "@/lib/context/AuthContext";
 import type { Profile } from "@/lib/types";
+import { formatDate } from "@/lib/hostel-time";
 
 async function fetchGuardRows(): Promise<Profile[]> {
   try {
@@ -170,7 +171,7 @@ export default function GuardsPage() {
                 </td>
                 <td className="px-4 py-3 text-ink/60">{g.email}</td>
                 <td className="px-4 py-3 text-ink/60">{g.phone || "�"}</td>
-                <td className="px-4 py-3 text-ink/50">{new Date(g.created_at).toLocaleDateString()}</td>
+                <td className="px-4 py-3 text-ink/50">{formatDate(g.created_at)}</td>
                 <td className="px-4 py-3 text-right">
                   <button
                     onClick={() => setSelectedGuard(g)}
@@ -283,7 +284,7 @@ export default function GuardsPage() {
               </div>
               <div>
                 <span className="text-ink/50">Created</span>
-                <p className="font-medium text-ink">{new Date(selectedGuard.created_at).toLocaleDateString()}</p>
+                <p className="font-medium text-ink">{formatDate(selectedGuard.created_at)}</p>
               </div>
               <div>
                 <span className="text-ink/50">User ID</span>
