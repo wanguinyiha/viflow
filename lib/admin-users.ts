@@ -1,7 +1,8 @@
-import { and, eq, ne, type SQL } from "drizzle-orm";
+import { and, eq, isNull, ne, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { profiles } from "@/lib/db/schema";
+import { hostelScope } from "@/lib/tenancy";
 
 /** Roles a hostel admin may hand out. super_admin is deliberately missing. */
 export const assignableRole = z.enum(["admin", "resident", "guard", "visitor"]);
@@ -37,4 +38,19 @@ export async function findManageableUser(
     .limit(1)
     .for("update");
   return user;
+}
+
+/** The admins of a hostel, to notify them. */
+export async function listAdminIds(hostelId: string | null): Promise<string[]> {
+  const rows = await db
+    .select({ id: profiles.id })
+    .from(profiles)
+    .where(
+      and(
+        eq(profiles.role, "admin"),
+        isNull(profiles.deactivatedAt),
+        hostelScope(hostelId, profiles.hostelId)
+      )
+    );
+  return rows.map((r) => r.id);
 }

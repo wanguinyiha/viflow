@@ -168,13 +168,22 @@ The offline story is signature-based, not QR-based (see
    for offline use.
 4. Offline, `lookupSnapshot()` verifies the signature with the public key
    *in the browser* (WebCrypto — no server round-trip), resolves the typed
-   code, and enforces per-entry start and expiry.
+   code, and enforces per-entry start and expiry. The key arrives inside the
+   page, not next to the snapshot, so editing the stored data is noticed.
+5. Check-ins and check-outs made offline wait in the browser
+   (`lib/gate-queue.ts`) and are sent in order to
+   `/api/guard/offline-actions`. They carry how long ago they happened, so a
+   wrong device clock does not matter, and are judged by the rules of that
+   moment. Repeats are recognised. What cannot be saved alerts the admins.
 
 Properties:
 
 - **Tamper-proof**: any altered field breaks the signature.
-- **Bounded staleness**: entries expire individually; the snapshot's
-  `issued_at` is displayed so guards know how fresh their data is.
+- **Bounded staleness**: entries expire individually; guards see the age of the
+  list, are warned after an hour, and can let nobody in on it after a day.
+- **Limits**: this protects against edited data and stolen or old lists, not
+  against someone who controls the guard's browser completely. Invitations
+  without a visit, and denials, still need a connection.
 - **No QR infrastructure**: codes are short human-typable strings
   (`VF-XXXXX`); the signature covers the data, so display medium is free.
 

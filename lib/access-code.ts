@@ -25,9 +25,16 @@ export interface SignedSnapshot extends AccessSnapshot {
   sig: string;
 }
 
+/** After this long without a refresh the guard is warned. */
+export const SNAPSHOT_STALE_S = 60 * 60;
+/** Too much may have been cancelled since; nobody is let in on an older list. */
+export const SNAPSHOT_MAX_S = 24 * 60 * 60;
+/** Small differences between two clocks are normal. */
+const CLOCK_SLACK_S = 5 * 60;
+
 export type LookupResult =
   | { ok: true; entry: SnapshotEntry; issued_at: number }
-  | { ok: false; error: "invalid_snapshot" | "invalid_signature" | "not_found" | "not_started" | "expired" };
+  | { ok: false; error: "invalid_snapshot" | "invalid_signature" | "not_found" | "not_started" | "expired" | "too_old" | "wrong_clock" };
 
 function toBase64Url(bytes: Uint8Array): string {
   let binary = "";
@@ -127,11 +134,17 @@ export async function verifySnapshot(
   }
 }
 
-/** Verify the signature, then resolve a short visit code within the snapshot. */
+/**
+ * Verify the signature, then resolve a short visit code within the snapshot.
+ * The key must come from the page, never from where the snapshot is stored:
+ * whoever can change the one could change the other. `changes` holds newer
+ * statuses by visit id, from actions still waiting on this device.
+ */
 export async function lookupSnapshot(
   publicKeyB64url: string,
   signed: SignedSnapshot,
-  code: string
+  code: string,
+  changes: ReadonlyMap<string, string> = new Map()
 ): Promise<LookupResult> {
   const verified = await verifySnapshot(publicKeyB64url, signed);
   if (!verified.ok) return { ok: false, error: verified.error };
@@ -139,11 +152,15 @@ export async function lookupSnapshot(
   const wanted = code.trim().toUpperCase();
   const entry = verified.snapshot.codes.find((c) => c.code.trim().toUpperCase() === wanted);
   if (!entry) return { ok: false, error: "not_found" };
+  const status = changes.get(entry.id) ?? entry.status;
   // Someone already inside must still be found, however late it is.
-  if (entry.status !== "checked_in") {
+  if (status !== "checked_in" && status !== "checked_out") {
     const now = Math.floor(Date.now() / 1000);
+    const age = now - verified.snapshot.issued_at;
+    if (age < -CLOCK_SLACK_S) return { ok: false, error: "wrong_clock" };
+    if (age > SNAPSHOT_MAX_S) return { ok: false, error: "too_old" };
     if (entry.nbf !== undefined && entry.nbf > now) return { ok: false, error: "not_started" };
     if (entry.exp <= now) return { ok: false, error: "expired" };
   }
-  return { ok: true, entry, issued_at: verified.snapshot.issued_at };
+  return { ok: true, entry: { ...entry, status }, issued_at: verified.snapshot.issued_at };
 }
