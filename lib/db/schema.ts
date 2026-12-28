@@ -395,6 +395,7 @@ export const visits = pgTable(
     index("idx_visits_visit_code").on(t.visitCode),
     index("idx_visits_hostel").on(t.hostelId),
     index("idx_visits_hostel_status").on(t.hostelId, t.status),
+    index("idx_visits_hostel_created").on(t.hostelId, t.createdAt),
   ]
 );
 
@@ -415,6 +416,7 @@ export const visitLogs = pgTable(
   (t) => [
     index("idx_visit_logs_visit_id").on(t.visitId),
     index("idx_visit_logs_action").on(t.action),
+    index("idx_visit_logs_created").on(t.createdAt),
   ]
 );
 

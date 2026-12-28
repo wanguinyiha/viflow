@@ -54,53 +54,69 @@ function nameWords(value: string): string[] {
 }
 
 /** Any order, and a missing middle name still counts: "Kamau Peter" is "Peter N. Kamau". */
-export function sameName(a: string, b: string): boolean {
-  const [short, long] = [nameWords(a), nameWords(b)].sort((x, y) => x.length - y.length);
+export const sameName = (a: string, b: string) => sameWords(nameWords(a), nameWords(b));
+
+function sameWords(a: string[], b: string[]): boolean {
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
   if (short.length === 0) return false;
   if (short.length === 1 && long.length > 1) return false;
   return short.every((word) => long.includes(word));
 }
 
-function shares(
-  listed: string | null,
-  known: string[],
-  key: (value: string) => string | null
-): boolean {
-  const wanted = listed && key(listed);
-  return !!wanted && known.some((value) => key(value) === wanted);
-}
+const keysOf = (values: string[], key: (value: string) => string | null) =>
+  new Set(values.map(key).filter((value) => value !== null));
 
-function compare(entry: ListedPerson, person: KnownPerson): WatchlistMatch | null {
-  const certain = [
-    shares(entry.idNumber, person.idNumbers, idKey) && "ID number",
-    shares(entry.email, person.emails, emailKey) && "email address",
-  ].filter((label) => label !== false);
-  const unsure = [
-    shares(entry.idNumber, person.scannedIdNumbers, idKey) && "ID photo",
-    shares(entry.phone, person.phones, phoneKey) && "phone number",
-    shares(entry.plate, person.plates, plateKey) && "number plate",
-    person.names.some((name) => sameName(entry.fullName, name)) && "name",
-  ].filter((label) => label !== false);
-
-  const by = [...certain, ...unsure];
-  if (by.length === 0) return null;
-  const id = entry.idNumber && idKey(entry.idNumber);
-  return {
-    level: certain.length > 0 ? "blocked" : "possible",
-    by,
+/**
+ * Prepares a list for comparing many people with it: the offline list compares
+ * hundreds at once, and the server can do nothing else in the meantime. The
+ * result gives the most certain match, or null when nobody resembles them.
+ */
+export function watchlistMatcher(list: ListedPerson[]) {
+  const entries = list.map((entry) => ({
     name: entry.fullName,
-    id_ending: id ? id.slice(-3) : null,
+    words: nameWords(entry.fullName),
+    id: entry.idNumber && idKey(entry.idNumber),
+    email: entry.email && emailKey(entry.email),
+    phone: entry.phone && phoneKey(entry.phone),
+    plate: entry.plate && plateKey(entry.plate),
+  }));
+
+  return (person: KnownPerson): WatchlistMatch | null => {
+    const names = person.names.map(nameWords);
+    const ids = keysOf(person.idNumbers, idKey);
+    const scannedIds = keysOf(person.scannedIdNumbers, idKey);
+    const emails = keysOf(person.emails, emailKey);
+    const phones = keysOf(person.phones, phoneKey);
+    const plates = keysOf(person.plates, plateKey);
+
+    let best: WatchlistMatch | null = null;
+    for (const entry of entries) {
+      const certain = [
+        entry.id && ids.has(entry.id) && "ID number",
+        entry.email && emails.has(entry.email) && "email address",
+      ].filter((label) => !!label) as string[];
+      const unsure = [
+        entry.id && scannedIds.has(entry.id) && "ID photo",
+        entry.phone && phones.has(entry.phone) && "phone number",
+        entry.plate && plates.has(entry.plate) && "number plate",
+        names.some((name) => sameWords(entry.words, name)) && "name",
+      ].filter((label) => !!label) as string[];
+
+      const by = [...certain, ...unsure];
+      if (by.length === 0) continue;
+      const match: WatchlistMatch = {
+        level: certain.length > 0 ? "blocked" : "possible",
+        by,
+        name: entry.name,
+        id_ending: entry.id ? entry.id.slice(-3) : null,
+      };
+      if (match.level === "blocked") return match;
+      if (!best || by.length > best.by.length) best = match;
+    }
+    return best;
   };
 }
 
-/** The most certain match, or null when nobody on the list resembles them. */
-export function findMatch(list: ListedPerson[], person: KnownPerson): WatchlistMatch | null {
-  let best: WatchlistMatch | null = null;
-  for (const entry of list) {
-    const match = compare(entry, person);
-    if (!match) continue;
-    if (match.level === "blocked") return match;
-    if (!best || match.by.length > best.by.length) best = match;
-  }
-  return best;
-}
+/** The same for one person. */
+export const findMatch = (list: ListedPerson[], person: KnownPerson) =>
+  watchlistMatcher(list)(person);
