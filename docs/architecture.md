@@ -146,7 +146,7 @@ Properties:
 | Role guards (API) | `lib/api-auth.ts` `requireUser(roles)` |
 | Security headers (nosniff, frame-deny, referrer, permissions-policy) | `next.config.ts` |
 | DPA consent (versioned, withdrawable) | `lib/policy.ts`, `lib/consent.ts` |
-| Upload validation (type/size) + traversal-safe serving | `lib/storage.ts`, `app/api/uploads/[...path]` |
+| Upload validation (content/size); ID photos served to owner and own-hostel admins, audited | `lib/storage.ts`, `app/api/uploads/[...path]` |
 | OCR review flags (human-in-the-loop, never auto-reject) | `lib/ocr.ts` |
 | Zod validation on every mutating route | per-route schemas |
 | Audit log of sensitive actions | `audit_logs` table |

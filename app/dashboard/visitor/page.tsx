@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import DashboardShell from "@/components/DashboardShell";
 import { useAuth } from "@/lib/context/AuthContext";
 import type { VisitorProfile } from "@/lib/types";
@@ -205,9 +206,12 @@ export default function VisitorDashboard() {
                 <div className="flex items-center gap-3">
                   <span className="font-mono text-xs text-azure-dark capitalize">{inv.status}</span>
                   {inv.status === "pending" && (
-                    <button className="focus-ring rounded-card bg-navy px-4 py-2 text-sm text-on-navy hover:bg-navy-light">
+                    <Link
+                      href={`/register?invitation=${inv.id}`}
+                      className="focus-ring rounded-card bg-navy px-4 py-2 text-sm text-on-navy hover:bg-navy-light"
+                    >
                       Respond
-                    </button>
+                    </Link>
                   )}
                 </div>
               </div>

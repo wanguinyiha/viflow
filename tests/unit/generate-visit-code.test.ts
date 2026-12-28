@@ -10,8 +10,8 @@ describe("generateVisitCode", () => {
     expect(generateVisitCode()).toHaveLength(8);
   });
 
-  it("uses only unambiguous characters (no I, O, 0, 1)", () => {
-    expect(generateVisitCode()).toMatch(/^VF-[A-HJ-NP-Z2-9]{5}$/);
+  it("uses only unambiguous characters (no I, L, O, 0, 1)", () => {
+    expect(generateVisitCode()).toMatch(/^VF-[A-HJKMNP-Z2-9]{5}$/);
   });
 
   it("produces mostly unique codes across 1000 runs", () => {

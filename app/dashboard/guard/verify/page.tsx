@@ -6,10 +6,8 @@ import PageHeader from "@/components/ui/PageHeader";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { showToast } from "@/components/ui/Toast";
 import { useAuth } from "@/lib/context/AuthContext";
-import { lookupSnapshot, verifySnapshot, type SignedSnapshot, type SnapshotEntry } from "@/lib/access-code";
+import { lookupSnapshot, SNAPSHOT_STORAGE_KEY, verifySnapshot, type SignedSnapshot, type SnapshotEntry } from "@/lib/access-code";
 import Image from "next/image";
-
-const SNAPSHOT_STORAGE_KEY = "viflow_access_snapshot";
 
 interface CachedSnapshot {
   publicKey: string;

@@ -103,10 +103,19 @@ users can withdraw via `POST /api/me/consent`, and the privacy page shows the
 current version. Withdrawal is as easy as acceptance.
 
 **Q: Are uploads safe?**
-`lib/storage.ts` validates type (jpeg/png/webp) and size (5 MB), writes to
-UUID filenames (no client-controlled paths), and the serving route
-(`app/api/uploads/[...path]`) requires an authenticated user and matches
-filenames against a strict UUID regex — path traversal has no surface.
+`lib/storage.ts` checks the size (5 MB) and reads the type (jpeg/png/webp) from
+the file's first bytes rather than trusting the browser, then writes to a UUID
+filename. The serving route (`app/api/uploads/[...path]`) only answers the
+visitor the photo belongs to and admins of a hostel they were invited to;
+everyone else gets a 404. Admin views are audited, responses are `no-store`,
+and a strict UUID regex rules out path traversal.
+
+**Q: Registration is public. What stops me editing someone else's details?**
+Knowing an email address proves nothing, so an email that already has an
+account can only be edited by its signed-in owner. An anonymous visitor holding
+an invitation sent to that address can accept it, but the saved details stay.
+Changing an ID number or photo clears the "verified" mark, because a guard
+checked the old one.
 
 ## Testing & delivery
 

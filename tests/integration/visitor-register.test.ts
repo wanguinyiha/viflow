@@ -6,6 +6,9 @@ const { extractIdFromImageMock } = vi.hoisted(() => ({
   extractIdFromImageMock: vi.fn(),
 }));
 
+vi.mock("@/lib/api-auth", () => ({
+  requireUser: vi.fn().mockResolvedValue({ ok: false }),
+}));
 vi.mock("@/lib/ocr", () => ({
   extractIdFromImage: extractIdFromImageMock,
 }));

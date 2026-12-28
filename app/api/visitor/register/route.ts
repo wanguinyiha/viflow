@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import crypto from "node:crypto";
-import { and, eq, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
+import { requireUser } from "@/lib/api-auth";
 import { clientIp, recordConsent } from "@/lib/consent";
 import { db } from "@/lib/db";
 import {
@@ -17,7 +18,7 @@ import { pgErrorCode } from "@/lib/api-response";
 import { extractIdFromImage, type OcrResult } from "@/lib/ocr";
 import { POLICY_VERSION } from "@/lib/policy";
 import { checkInvitationTransition } from "@/lib/state-machine";
-import { saveUpload, UploadError } from "@/lib/storage";
+import { deleteUpload, saveUpload, UploadError } from "@/lib/storage";
 import { assertAllowed, lockInvitation, VisitRuleError } from "@/lib/visit-rules";
 import { visitWindow } from "@/lib/visit-window";
 
@@ -52,8 +53,18 @@ function generateRandomPassword() {
   return password;
 }
 
+const ACCOUNT_EXISTS =
+  "An account with this email already exists. Log in to update your details.";
+
+/**
+ * Visitor registration, open to the public. Because anyone can type any email
+ * address, an email that already has an account is only ever edited by its
+ * signed-in owner. Someone holding an invitation sent to that address may still
+ * accept it, but the saved details stay as they are (see `mayFillBlanks`).
+ */
 export async function POST(request: Request) {
-  let invitationId: string | null | undefined;
+  // Set while a new ID photo is on disk but not yet saved to a profile.
+  let unsavedFile: string | null = null;
   try {
     let body: unknown;
     const contentType = request.headers.get("content-type") ?? "";
@@ -109,7 +120,7 @@ export async function POST(request: Request) {
       invitationId: invId,
       file,
     } = parsed.data;
-    invitationId = invId;
+    const invitationId = invId ?? undefined;
 
     // Validate the invitation up front: only a pending one may be accepted,
     // and a broken link must fail before any account is created.
@@ -127,16 +138,50 @@ export async function POST(request: Request) {
       if (violation) {
         return NextResponse.json({ error: violation }, { status: 409 });
       }
+      if (row.visitorEmail.trim().toLowerCase() !== email.toLowerCase()) {
+        return NextResponse.json(
+          { error: "Use the email address this invitation was sent to." },
+          { status: 400 }
+        );
+      }
       linkedInvitation = row;
     }
 
+    const [account] = await db
+      .select({ id: profiles.id })
+      .from(profiles)
+      .where(sql`lower(${profiles.email}) = lower(${email})`)
+      .limit(1);
+    const [visitor] = account
+      ? await db
+          .select()
+          .from(visitorProfiles)
+          .where(eq(visitorProfiles.userId, account.id))
+          .limit(1)
+      : [];
+
+    let isOwner = false;
+    if (account) {
+      const auth = await requireUser();
+      isOwner = auth.ok && auth.userId === account.id;
+      if (!isOwner && !linkedInvitation) {
+        return NextResponse.json({ error: ACCOUNT_EXISTS }, { status: 409 });
+      }
+    }
+
+    // A profile created by plain signup has no ID yet. Its first invitation may
+    // add one, but nothing already saved or verified is ever replaced.
+    const mayFillBlanks =
+      !!visitor && !visitor.idVerified && !visitor.idNumber && !visitor.idDocumentUrl;
+    const mayEdit = !visitor || isOwner || mayFillBlanks;
+
     // Optional ID photo: store it and read the ID number locally (tesseract.js).
-    let idDocumentUrl: string | null = null;
-    let ocrResult: OcrResult | null = null;
-    if (file) {
+    const details: Partial<typeof visitorProfiles.$inferInsert> = {};
+    if (file && mayEdit) {
       try {
         const saved = await saveUpload(file, "id-documents");
-        idDocumentUrl = saved.url;
+        unsavedFile = saved.fileName;
+        details.idDocumentUrl = saved.url;
       } catch (err) {
         if (err instanceof UploadError) {
           return NextResponse.json({ error: err.message }, { status: 400 });
@@ -144,175 +189,140 @@ export async function POST(request: Request) {
         throw err;
       }
 
+      let ocr: OcrResult;
       try {
-        ocrResult = await extractIdFromImage(
-          new Uint8Array(await file.arrayBuffer()),
-          { declaredIdNumber: idNumber }
-        );
+        ocr = await extractIdFromImage(new Uint8Array(await file.arrayBuffer()), {
+          declaredIdNumber: idNumber,
+        });
       } catch (err) {
         console.error("ID OCR failed:", err);
         // Registration still succeeds — flag the row for manual review.
-        ocrResult = {
-          extractedIdNumber: null,
-          aiConfidenceScore: null,
-          aiFlags: ["ocr_failed"],
-        };
+        ocr = { extractedIdNumber: null, aiConfidenceScore: null, aiFlags: ["ocr_failed"] };
+      }
+      details.extractedIdNumber = ocr.extractedIdNumber;
+      details.aiConfidenceScore =
+        ocr.aiConfidenceScore != null ? String(ocr.aiConfidenceScore) : null;
+      details.aiFlags = ocr.aiFlags;
+    }
+
+    if (mayEdit) {
+      if (phone && (isOwner || !visitor?.phone)) details.phone = phone;
+      if (idNumber) details.idNumber = idNumber;
+      if (isOwner) details.fullName = fullName;
+      // A guard checked the old ID, not this one.
+      if (details.idDocumentUrl || (idNumber && idNumber !== visitor?.idNumber)) {
+        details.idVerified = false;
       }
     }
 
-    // Idempotent: reuse an existing visitor profile for this email
-    const [existingVisitor] = await db
-      .select({ id: visitorProfiles.id, userId: visitorProfiles.userId })
-      .from(visitorProfiles)
-      .where(eq(visitorProfiles.email, email))
-      .limit(1);
+    const passwordHash = account ? null : await bcrypt.hash(generateRandomPassword(), 10);
+    const plate =
+      vehiclePlate && vehiclePlate.toUpperCase() !== "N/A" ? vehiclePlate : null;
 
-    let userId = existingVisitor?.userId;
-    let visitorProfileId = existingVisitor?.id;
+    // Everything is saved together, or not at all.
+    const saved = await db.transaction(async (tx) => {
+      if (linkedInvitation) {
+        // It may have been cancelled since the first check (OCR is slow).
+        assertAllowed(
+          acceptError(await lockInvitation(tx, eq(invitations.id, linkedInvitation.id)))
+        );
+      }
 
-    if (!existingVisitor) {
-      const [existingProfile] = await db
-        .select({ id: profiles.id })
-        .from(profiles)
-        .where(sql`lower(${profiles.email}) = lower(${email})`)
-        .limit(1);
-
-      if (existingProfile) {
-        userId = existingProfile.id;
-      } else {
-        // Create the account (random password — visitor can reset via email)
-        const passwordHash = await bcrypt.hash(generateRandomPassword(), 10);
-        const [created] = await db
+      let userId = account?.id;
+      if (!userId) {
+        // Random password — the visitor can set their own with a reset email.
+        const [created] = await tx
           .insert(profiles)
-          .values({
-            fullName,
-            email,
-            phone: phone || null,
-            role: "visitor",
-            passwordHash,
-          })
+          .values({ fullName, email, phone: phone || null, role: "visitor", passwordHash })
           .returning({ id: profiles.id });
         userId = created.id;
       }
 
-      const [newVisitorProfile] = await db
-        .insert(visitorProfiles)
-        .values({
-          userId: userId!,
-          fullName,
-          email,
-          phone: phone || null,
-          idNumber: idNumber || null,
-          idDocumentUrl,
-          extractedIdNumber: ocrResult?.extractedIdNumber ?? null,
-          aiConfidenceScore:
-            ocrResult?.aiConfidenceScore != null
-              ? String(ocrResult.aiConfidenceScore)
-              : null,
-          aiFlags: ocrResult?.aiFlags ?? [],
-        })
-        .returning({ id: visitorProfiles.id });
-
-      visitorProfileId = newVisitorProfile.id;
-    } else {
-      const updates: Partial<typeof visitorProfiles.$inferInsert> = {
-        fullName,
-        phone: phone || null,
-        idNumber: idNumber || null,
-      };
-      if (idDocumentUrl) updates.idDocumentUrl = idDocumentUrl;
-      if (ocrResult) {
-        updates.extractedIdNumber = ocrResult.extractedIdNumber;
-        updates.aiConfidenceScore =
-          ocrResult.aiConfidenceScore != null
-            ? String(ocrResult.aiConfidenceScore)
-            : null;
-        updates.aiFlags = ocrResult.aiFlags;
+      let visitorProfileId = visitor?.id;
+      if (!visitorProfileId) {
+        const [created] = await tx
+          .insert(visitorProfiles)
+          .values({ ...details, userId, fullName, email })
+          .returning({ id: visitorProfiles.id });
+        visitorProfileId = created.id;
+      } else if (Object.keys(details).length > 0) {
+        await tx
+          .update(visitorProfiles)
+          .set(details)
+          .where(eq(visitorProfiles.id, visitorProfileId));
       }
-      await db
-        .update(visitorProfiles)
-        .set(updates)
-        .where(eq(visitorProfiles.id, existingVisitor.id));
-    }
 
-    if (!visitorProfileId) {
-      return NextResponse.json({ error: "Failed to create visitor profile" }, { status: 400 });
-    }
-
-    await recordConsent(userId!, POLICY_VERSION, clientIp(request));
-
-    // Add vehicle if provided and not N/A
-    if (vehiclePlate && vehiclePlate.toUpperCase() !== "N/A") {
-      const [existingVehicle] = await db
-        .select({ id: vehicles.id })
-        .from(vehicles)
-        .where(
-          and(
-            eq(vehicles.visitorId, visitorProfileId),
-            eq(vehicles.registrationNumber, vehiclePlate)
-          )
-        )
-        .limit(1);
-
-      if (!existingVehicle) {
-        try {
-          await db.insert(vehicles).values({
-            visitorId: visitorProfileId,
-            registrationNumber: vehiclePlate,
-          });
-        } catch (err) {
-          console.error("Vehicle error:", err);
-        }
+      if (plate && mayEdit) {
+        // A plate already registered to someone stays with them.
+        await tx
+          .insert(vehicles)
+          .values({ visitorId: visitorProfileId, registrationNumber: plate })
+          .onConflictDoNothing();
       }
-    }
 
-    // Link the invitation + create the authorized visit in one transaction
-    if (invitationId && linkedInvitation) {
-      const linkedInvitationId: string = invitationId;
-      const invitation = linkedInvitation;
-
-      await db.transaction(async (tx) => {
-        // It may have been cancelled since the first check (OCR is slow).
-        assertAllowed(
-          acceptError(await lockInvitation(tx, eq(invitations.id, linkedInvitationId)))
-        );
+      const visitorName = details.fullName ?? visitor?.fullName ?? fullName;
+      if (linkedInvitation) {
         await tx
           .update(invitations)
           .set({
             visitorId: visitorProfileId,
-            visitorName: fullName,
+            visitorName,
             status: "accepted",
             updatedAt: new Date(),
+            ...(plate && { vehicleRegistration: plate }),
           })
-          .where(eq(invitations.id, linkedInvitationId));
+          .where(eq(invitations.id, linkedInvitation.id));
 
-        await tx.insert(visits).values({
-          invitationId: linkedInvitationId,
-          visitCode: invitation.visitCode,
-          visitorId: visitorProfileId!,
-          residentId: invitation.residentId,
-          roomId: invitation.roomId,
-          hostelId: invitation.hostelId,
-          status: "authorized",
-        });
-      });
+        // The visit already exists if a guard admitted them before this.
+        await tx
+          .insert(visits)
+          .values({
+            invitationId: linkedInvitation.id,
+            visitCode: linkedInvitation.visitCode,
+            visitorId: visitorProfileId,
+            residentId: linkedInvitation.residentId,
+            roomId: linkedInvitation.roomId,
+            hostelId: linkedInvitation.hostelId,
+            status: "authorized",
+          })
+          .onConflictDoNothing({ target: visits.invitationId });
+      }
 
+      return { userId, visitorProfileId, visitorName };
+    });
+    unsavedFile = null;
+
+    // The replaced ID photo is no longer needed, so do not keep it.
+    if (details.idDocumentUrl && visitor?.idDocumentUrl) {
+      await deleteUpload("id-documents", visitor.idDocumentUrl.split("/").pop()!);
+    }
+
+    await recordConsent(saved.userId, POLICY_VERSION, clientIp(request));
+
+    if (linkedInvitation) {
       // Notify resident that visitor accepted their invitation
       invitationAccepted({
-        residentId: invitation.residentId,
-        visitorName: fullName,
-        invitationId: linkedInvitationId,
+        residentId: linkedInvitation.residentId,
+        visitorName: saved.visitorName,
+        invitationId: linkedInvitation.id,
       });
     }
 
-    return NextResponse.json({ success: true, visitorProfileId, invitationId });
+    return NextResponse.json({
+      success: true,
+      visitorProfileId: saved.visitorProfileId,
+      invitationId,
+      // Tells the form that what was typed did not replace the saved details.
+      detailsKept: !mayEdit,
+    });
   } catch (error) {
+    if (unsavedFile) await deleteUpload("id-documents", unsavedFile);
     if (error instanceof VisitRuleError) {
       return NextResponse.json({ error: error.message }, { status: error.status });
     }
-    // Unique violation: another request created the same visit row
+    // Unique violation: the same email registered a moment earlier
     if (pgErrorCode(error) === "23505") {
-      return NextResponse.json({ success: true, invitationId });
+      return NextResponse.json({ error: ACCOUNT_EXISTS }, { status: 409 });
     }
     console.error("Visitor registration error:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

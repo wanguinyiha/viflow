@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { and, eq } from "drizzle-orm";
 import { POST } from "@/app/api/visitor/register/route";
 import { db } from "@/lib/db";
@@ -16,6 +16,13 @@ import {
   createVisitor,
   resetDb,
 } from "../helpers/db";
+
+const { requireUserMock } = vi.hoisted(() => ({ requireUserMock: vi.fn() }));
+vi.mock("@/lib/api-auth", () => ({ requireUser: requireUserMock }));
+
+function signIn(userId: string) {
+  requireUserMock.mockResolvedValue({ ok: true, userId, role: "visitor", hostelId: null });
+}
 
 function post(body: unknown) {
   return new Request("http://localhost/api/visitor/register", {
@@ -46,6 +53,7 @@ async function waitForNotification(userId: string, title: string, timeoutMs = 20
 }
 
 beforeEach(async () => {
+  requireUserMock.mockResolvedValue({ ok: false });
   await resetDb();
 });
 
@@ -91,8 +99,9 @@ describe("POST /api/visitor/register", () => {
     expect(visitorRows[0].userId).toBe(profileRows[0].id);
   });
 
-  it("reuses an existing visitor profile instead of creating a new one", async () => {
+  it("lets a signed-in visitor update their existing profile", async () => {
     const { visitor } = await createVisitor();
+    signIn(visitor.userId);
     const res = await POST(
       post({
         email: visitor.email,
@@ -140,6 +149,11 @@ describe("POST /api/visitor/register", () => {
     expect(naVehicles).toHaveLength(0);
 
     // A real plate does create a row, so the N/A assertion is not vacuous
+    const [{ userId }] = await db
+      .select({ userId: visitorProfiles.userId })
+      .from(visitorProfiles)
+      .where(eq(visitorProfiles.id, body.visitorProfileId));
+    signIn(userId);
     const res2 = await POST(
       post({
         email: "jane@example.com",
@@ -187,7 +201,8 @@ describe("POST /api/visitor/register", () => {
     expect(invitationRow).toMatchObject({
       status: "accepted",
       visitorId: visitor.id,
-      visitorName: "Jane Doe",
+      // Not signed in, so the name already on the account is kept.
+      visitorName: visitor.fullName,
     });
 
     const visitRows = await db

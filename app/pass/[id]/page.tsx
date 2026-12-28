@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import VisitorPass from "@/components/ui/VisitorPass";
 import Logo from "@/components/ui/Logo";
 
 interface InvitationData {
   id: string;
-  visit_code: string;
+  visit_code: string | null;
   status: string;
   visit_start: string;
   resident: { full_name: string } | null;
@@ -54,6 +54,7 @@ function StatusShell({
 
 export default function PassPage() {
   const params = useParams();
+  const detailsKept = useSearchParams().get("details") === "kept";
   const [invitation, setInvitation] = useState<InvitationData | null>(null);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
@@ -135,7 +136,7 @@ export default function PassPage() {
 
   async function copyCode() {
     try {
-      await navigator.clipboard.writeText(invitation!.visit_code);
+      await navigator.clipboard.writeText(invitation!.visit_code ?? "");
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -159,7 +160,7 @@ export default function PassPage() {
           room={`${invitation.room?.room_number ?? "?"}, ${invitation.room?.block ?? "?"}`}
           visitDate={start.toLocaleDateString()}
           validFrom={start.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-          visitCode={invitation.visit_code}
+          visitCode={invitation.visit_code ?? ""}
         />
 
         <button
@@ -168,6 +169,13 @@ export default function PassPage() {
         >
           {copied ? "Copied!" : "Copy visit code"}
         </button>
+
+        {detailsKept && (
+          <p className="mx-auto mt-6 max-w-sm rounded-sm border border-azure/30 bg-azure/10 px-4 py-3 text-sm text-azure-dark">
+            You already have an account, so we kept the details saved on it. To change
+            them, log in and choose Respond on your next invitation.
+          </p>
+        )}
 
         <p className="mt-8 max-w-sm mx-auto text-sm text-ink/50">
           Present this invitation pass to the hostel guard when you arrive.
