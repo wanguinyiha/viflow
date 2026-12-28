@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
-import { and, asc, desc, eq, gte, isNull, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, gte, isNull, sql, type SQL } from "drizzle-orm";
 import type { AnyPgColumn, AnyPgTable } from "drizzle-orm/pg-core";
 import { requireUser } from "@/lib/api-auth";
 import { json } from "@/lib/api-response";
 import { db } from "@/lib/db";
 import { HOSTEL_TIME_ZONE, hostelDay, startOfHostelDay } from "@/lib/hostel-time";
+import { compareRooms } from "@/lib/room-label";
 import { hostelScope } from "@/lib/tenancy";
 import { residentScope, userScope, visitorScope, visitScope } from "@/lib/tenant-scopes";
 import {
@@ -411,10 +412,8 @@ export async function GET(request: Request) {
             },
           },
           where: scopeRooms,
-          orderBy: [asc(rooms.block), asc(rooms.roomNumber)],
         });
-        const total = await countRows(rooms, scopeRooms);
-        return json({ rooms: rows, total });
+        return json({ rooms: rows.sort(compareRooms), total: rows.length });
       }
 
       case "invitations": {

@@ -11,6 +11,8 @@ import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { showToast } from "@/components/ui/Toast";
 import { useAuth } from "@/lib/context/AuthContext";
+import { fetchJson } from "@/lib/fetch-json";
+import { useLoadError } from "@/lib/use-load-error";
 import { formatDate, formatDateTime } from "@/lib/hostel-time";
 
 interface VisitRow {
@@ -39,17 +41,12 @@ interface VisitRow {
 }
 
 async function fetchVisitRows(): Promise<VisitRow[]> {
-  try {
-    const res = await fetch("/api/admin/data?type=visits");
-    const data = await res.json();
-    return data.visits ?? [];
-  } catch {
-    return [];
-  }
+  return (await fetchJson<{ visits: VisitRow[] }>("/api/admin/data?type=visits")).visits;
 }
 
 export default function AdminVisitsPage() {
   const { user: profile, loading: authLoading } = useAuth();
+  const showLoadError = useLoadError();
   const [visits, setVisits] = useState<VisitRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -61,18 +58,18 @@ export default function AdminVisitsPage() {
 
   const loadVisits = useCallback(async () => {
     setLoading(true);
-    setVisits(await fetchVisitRows());
+    await fetchVisitRows().then(setVisits, showLoadError);
     setLoading(false);
-  }, []);
+  }, [showLoadError]);
 
   useEffect(() => {
     if (authLoading || !profile) return;
     async function fetchInitialVisits() {
-      setVisits(await fetchVisitRows());
+      await fetchVisitRows().then(setVisits, showLoadError);
       setLoading(false);
     }
     fetchInitialVisits();
-  }, [authLoading, profile]);
+  }, [authLoading, profile, showLoadError]);
 
   async function handleDeny(visit: VisitRow) {
     try {

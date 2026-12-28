@@ -7,6 +7,8 @@ import DataTable, { type Column } from "@/components/ui/DataTable";
 import EmptyState from "@/components/ui/EmptyState";
 import FilterBar from "@/components/ui/FilterBar";
 import { useAuth } from "@/lib/context/AuthContext";
+import { fetchJson } from "@/lib/fetch-json";
+import { useLoadError } from "@/lib/use-load-error";
 import type { VisitorProfile } from "@/lib/types";
 import { formatDate } from "@/lib/hostel-time";
 
@@ -23,6 +25,7 @@ interface VisitorRecord {
 
 export default function MyVisitorsPage() {
   const { user: profile, loading: authLoading } = useAuth();
+  const showLoadError = useLoadError();
   const [visitors, setVisitors] = useState<VisitorRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -31,12 +34,12 @@ export default function MyVisitorsPage() {
     async function load() {
       if (!profile) return;
 
-      const res = await fetch("/api/resident/data?type=visitors");
-      const json = await res.json();
+      type Row = { visitor_id: string; visitor: VisitorProfile | null; created_at: string };
+      const { data } = await fetchJson<{ data: Row[] }>("/api/resident/data?type=visitors");
 
       // Deduplicate visitors
       const visitorMap = new Map<string, VisitorRecord>();
-      (json.data ?? []).forEach((v: { visitor_id: string; visitor: VisitorProfile | null; created_at: string }) => {
+      data.forEach((v) => {
         const vid = v.visitor_id;
         if (!visitorMap.has(vid) && v.visitor) {
           visitorMap.set(vid, {
@@ -58,8 +61,8 @@ export default function MyVisitorsPage() {
       setVisitors(Array.from(visitorMap.values()));
       setLoading(false);
     }
-    load();
-  }, [profile]);
+    load().catch(showLoadError);
+  }, [profile, showLoadError]);
 
   const columns: Column<VisitorRecord>[] = [
     {

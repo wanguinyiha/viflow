@@ -11,6 +11,8 @@ import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { showToast } from "@/components/ui/Toast";
 import { useAuth } from "@/lib/context/AuthContext";
+import { fetchJson } from "@/lib/fetch-json";
+import { useLoadError } from "@/lib/use-load-error";
 import { formatDate } from "@/lib/hostel-time";
 
 interface InvitationRow {
@@ -32,17 +34,12 @@ interface InvitationRow {
 }
 
 async function fetchInvitationRows(): Promise<InvitationRow[]> {
-  try {
-    const res = await fetch("/api/admin/data?type=invitations");
-    const data = await res.json();
-    return data.invitations ?? [];
-  } catch {
-    return [];
-  }
+  return (await fetchJson<{ invitations: InvitationRow[] }>("/api/admin/data?type=invitations")).invitations;
 }
 
 export default function AdminInvitationsPage() {
   const { user: profile, loading: authLoading } = useAuth();
+  const showLoadError = useLoadError();
   const [invitations, setInvitations] = useState<InvitationRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -54,18 +51,18 @@ export default function AdminInvitationsPage() {
 
   const loadInvitations = useCallback(async () => {
     setLoading(true);
-    setInvitations(await fetchInvitationRows());
+    await fetchInvitationRows().then(setInvitations, showLoadError);
     setLoading(false);
-  }, []);
+  }, [showLoadError]);
 
   useEffect(() => {
     if (authLoading || !profile) return;
     async function fetchInitialInvitations() {
-      setInvitations(await fetchInvitationRows());
+      await fetchInvitationRows().then(setInvitations, showLoadError);
       setLoading(false);
     }
     fetchInitialInvitations();
-  }, [authLoading, profile]);
+  }, [authLoading, profile, showLoadError]);
 
   async function handleCancel(invitation: InvitationRow) {
     try {

@@ -8,6 +8,8 @@ import FilterBar from "@/components/ui/FilterBar";
 import { Select } from "@/components/ui/FormField";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useAuth } from "@/lib/context/AuthContext";
+import { fetchJson } from "@/lib/fetch-json";
+import { useLoadError } from "@/lib/use-load-error";
 import { formatDateTime } from "@/lib/hostel-time";
 
 interface LogEntry {
@@ -19,6 +21,7 @@ interface LogEntry {
 
 export default function VisitLogPage() {
   const { user: profile, loading: authLoading } = useAuth();
+  const showLoadError = useLoadError();
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -28,14 +31,11 @@ export default function VisitLogPage() {
     if (authLoading || !profile) return;
 
     async function load() {
-      const res = await fetch("/api/guard/data?type=log");
-      const json = await res.json();
-
-      setLogs((json.data ?? []) as LogEntry[]);
+      setLogs((await fetchJson<{ data: LogEntry[] }>("/api/guard/data?type=log")).data);
       setLoading(false);
     }
-    load();
-  }, [authLoading, profile]);
+    load().catch(showLoadError);
+  }, [authLoading, profile, showLoadError]);
 
   const filtered = logs.filter((l) => {
     if (actionFilter && l.action !== actionFilter) return false;

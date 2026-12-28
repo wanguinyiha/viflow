@@ -4,23 +4,20 @@ import { useEffect, useState } from "react";
 import DashboardShell from "@/components/DashboardShell";
 import SlideOver from "@/components/ui/SlideOver";
 import { useAuth } from "@/lib/context/AuthContext";
+import { fetchJson } from "@/lib/fetch-json";
+import { useLoadError } from "@/lib/use-load-error";
 import type { VisitorProfile } from "@/lib/types";
 import Image from "next/image";
 import { formatDate } from "@/lib/hostel-time";
 
 async function fetchVisitorRows(): Promise<VisitorProfile[]> {
-  try {
-    const res = await fetch("/api/admin/data?type=visitors");
-    const data = await res.json();
-    return data.visitors ?? [];
-  } catch {
-    return [];
-  }
+  return (await fetchJson<{ visitors: VisitorProfile[] }>("/api/admin/data?type=visitors")).visitors;
 }
 
 
 export default function AdminVisitorsPage() {
   const { user: profile, loading: authLoading } = useAuth();
+  const showLoadError = useLoadError();
   const [visitors, setVisitors] = useState<VisitorProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -31,11 +28,11 @@ export default function AdminVisitorsPage() {
   useEffect(() => {
     if (authLoading || !profile) return;
     async function fetchInitialVisitors() {
-      setVisitors(await fetchVisitorRows());
+      await fetchVisitorRows().then(setVisitors, showLoadError);
       setLoading(false);
     }
     fetchInitialVisitors();
-  }, [authLoading, profile]);
+  }, [authLoading, profile, showLoadError]);
 
 
   const filtered = visitors.filter((v) => {

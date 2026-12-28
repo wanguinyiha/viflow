@@ -9,6 +9,8 @@ import FormField, { Input } from "@/components/ui/FormField";
 import { showToast } from "@/components/ui/Toast";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { useAuth } from "@/lib/context/AuthContext";
+import { fetchJson } from "@/lib/fetch-json";
+import { useLoadError } from "@/lib/use-load-error";
 import type { FavouriteVisitor } from "@/lib/types";
 import Image from "next/image";
 
@@ -23,6 +25,7 @@ interface SearchResult {
 
 export default function FavouritesPage() {
   const { user: profile } = useAuth();
+  const showLoadError = useLoadError();
   const [favourites, setFavourites] = useState<FavouriteVisitor[]>([]);
   const [loading, setLoading] = useState(true);
   const [removeId, setRemoveId] = useState<string | null>(null);
@@ -44,13 +47,11 @@ export default function FavouritesPage() {
   useEffect(() => {
     async function load() {
       if (!profile) return;
-      const res = await fetch("/api/resident/data?type=favourites");
-      const json = await res.json();
-      setFavourites((json.data ?? []) as FavouriteVisitor[]);
+      setFavourites((await fetchJson<{ data: FavouriteVisitor[] }>("/api/resident/data?type=favourites")).data);
       setLoading(false);
     }
-    load();
-  }, [profile]);
+    load().catch(showLoadError);
+  }, [profile, showLoadError]);
 
   const handleSearch = useCallback(async (query: string) => {
     setSearchQuery(query);
@@ -59,11 +60,14 @@ export default function FavouritesPage() {
       return;
     }
     setSearching(true);
-    const res = await fetch(
-      `/api/resident/data?type=search_visitors&q=${encodeURIComponent(query)}`
-    );
-    const json = await res.json();
-    setSearchResults((json.data ?? []) as SearchResult[]);
+    try {
+      const found = await fetchJson<{ data: SearchResult[] }>(
+        `/api/resident/data?type=search_visitors&q=${encodeURIComponent(query)}`
+      );
+      setSearchResults(found.data);
+    } catch {
+      showToast("The search did not work. Check your connection.", "error");
+    }
     setSearching(false);
   }, []);
 

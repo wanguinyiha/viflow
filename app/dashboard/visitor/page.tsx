@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import DashboardShell from "@/components/DashboardShell";
 import { useAuth } from "@/lib/context/AuthContext";
+import { fetchJson } from "@/lib/fetch-json";
+import { useLoadError } from "@/lib/use-load-error";
 import type { VisitorProfile } from "@/lib/types";
 import { formatDate, formatDateTime } from "@/lib/hostel-time";
 
@@ -39,6 +41,7 @@ interface Visit {
 
 export default function VisitorDashboard() {
   const { user: profile, loading: authLoading } = useAuth();
+  const showLoadError = useLoadError();
   const [visitorProfile, setVisitorProfile] = useState<VisitorProfile | null>(null);
   const [invitations, setInvitations] = useState<Invitation[]>([]);
   const [visits, setVisits] = useState<Visit[]>([]);
@@ -52,28 +55,21 @@ export default function VisitorDashboard() {
     async function load() {
       if (!profile) return;
 
-      const [profRes, invRes, vstRes, cRes] = await Promise.all([
-        fetch("/api/visitor/data?type=profile"),
-        fetch("/api/visitor/data?type=invitations"),
-        fetch("/api/visitor/data?type=visits"),
-        fetch("/api/me/consent"),
+      const [visitor, invited, visited, consentState] = await Promise.all([
+        fetchJson<{ data: VisitorProfile | null }>("/api/visitor/data?type=profile"),
+        fetchJson<{ data: Invitation[] }>("/api/visitor/data?type=invitations"),
+        fetchJson<{ data: Visit[] }>("/api/visitor/data?type=visits"),
+        fetchJson<ConsentState>("/api/me/consent"),
       ]);
-
-      const profJson = profRes.ok ? await profRes.json() : null;
-      setVisitorProfile(profJson?.data ?? null);
-
-      const invJson = invRes.ok ? await invRes.json() : null;
-      setInvitations(invJson?.data ?? []);
-
-      const vstJson = vstRes.ok ? await vstRes.json() : null;
-      setVisits(vstJson?.data ?? []);
-
-      if (cRes.ok) setConsent(await cRes.json());
+      setVisitorProfile(visitor.data);
+      setInvitations(invited.data);
+      setVisits(visited.data);
+      setConsent(consentState);
 
       setLoading(false);
     }
-    load();
-  }, [authLoading, profile]);
+    load().catch(showLoadError);
+  }, [authLoading, profile, showLoadError]);
 
   async function withdrawConsent() {
     setWithdrawing(true);

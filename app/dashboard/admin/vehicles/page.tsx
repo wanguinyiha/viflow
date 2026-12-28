@@ -7,6 +7,8 @@ import DataTable, { type Column } from "@/components/ui/DataTable";
 import FilterBar from "@/components/ui/FilterBar";
 import SlideOver from "@/components/ui/SlideOver";
 import { useAuth } from "@/lib/context/AuthContext";
+import { fetchJson } from "@/lib/fetch-json";
+import { useLoadError } from "@/lib/use-load-error";
 import { formatDate } from "@/lib/hostel-time";
 
 interface VehicleRow {
@@ -27,17 +29,12 @@ interface VehicleRow {
 }
 
 async function fetchVehicleRows(): Promise<VehicleRow[]> {
-  try {
-    const res = await fetch("/api/admin/data?type=vehicles");
-    const data = await res.json();
-    return data.vehicles ?? [];
-  } catch {
-    return [];
-  }
+  return (await fetchJson<{ vehicles: VehicleRow[] }>("/api/admin/data?type=vehicles")).vehicles;
 }
 
 export default function AdminVehiclesPage() {
   const { user: profile, loading: authLoading } = useAuth();
+  const showLoadError = useLoadError();
   const [vehicles, setVehicles] = useState<VehicleRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -47,11 +44,11 @@ export default function AdminVehiclesPage() {
   useEffect(() => {
     if (authLoading || !profile) return;
     async function fetchInitialVehicles() {
-      setVehicles(await fetchVehicleRows());
+      await fetchVehicleRows().then(setVehicles, showLoadError);
       setLoading(false);
     }
     fetchInitialVehicles();
-  }, [authLoading, profile]);
+  }, [authLoading, profile, showLoadError]);
 
   const columns: Column<VehicleRow>[] = [
     {

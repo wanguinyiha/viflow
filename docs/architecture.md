@@ -87,6 +87,15 @@ goes through `lib/residency.ts`, which locks the room before counting, so two
 admins cannot fill the last place twice. When a resident changes room, their
 planned visits follow.
 
+Admins add many rooms at once from a CSV file (`lib/room-import.ts`). The same
+endpoint previews and saves; saving is all or nothing and never changes a room
+that exists. "A-04", "04" and "4" in block A count as the same room.
+
+### Failed loads
+
+Dashboard pages load with `fetchJson` and pass failures to `useLoadError`, which
+shows `app/dashboard/error.tsx`. An empty list therefore always means "none".
+
 ### Time
 
 A day always means a Kenyan day (`lib/hostel-time.ts`), whatever time zone the
