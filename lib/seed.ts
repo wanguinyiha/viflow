@@ -91,6 +91,7 @@ export async function seedDemo(db: Db): Promise<string[]> {
         passwordHash,
         role: u.role,
         hostelId,
+        emailVerifiedAt: new Date(),
       })
       .returning({ id: profiles.id });
     userIds[u.role] = profile.id;

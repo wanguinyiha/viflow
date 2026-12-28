@@ -50,6 +50,11 @@ The profile is re-read per request, so role changes and bans apply immediately
 - **Auth.js v5** with the credentials provider: email + password (bcryptjs).
 - Sessions are **JWT cookies** (no session table) — cheap to verify, and the
   per-request DB profile read supplies freshness.
+- A self-registered account must confirm its email address with a 6-digit code
+  before the dashboard or any private API opens (`lib/email-confirmation.ts`).
+  Accounts made by an admin, or whose password was set through an emailed link,
+  count as confirmed. **Without SMTP settings this check is off**, because no
+  code could arrive, so production needs SMTP.
 - Registration is open (residents/visitors self-signup with DPA consent);
   admin/guard accounts are created by an admin.
 - A self-registered resident belongs to no hostel until an admin approves their

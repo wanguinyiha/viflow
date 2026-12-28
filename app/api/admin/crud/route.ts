@@ -179,6 +179,8 @@ export async function POST(request: Request) {
                 phone: phone || null,
                 role,
                 hostelId: auth.hostelId,
+                // The admin vouches for the address.
+                emailVerifiedAt: new Date(),
               })
               .returning({ id: profiles.id, email: profiles.email });
 

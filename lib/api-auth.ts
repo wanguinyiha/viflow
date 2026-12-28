@@ -20,7 +20,7 @@ function deny(status: number, error: string): AuthError {
 /**
  * Route-handler guard. Resolves the caller from the Auth.js session cookie and
  * re-reads their profile from Postgres. Fails closed: no session -> 401,
- * role not in `roles` -> 403, unexpected error -> 500.
+ * email not confirmed or role not in `roles` -> 403, unexpected error -> 500.
  */
 export async function requireUser(roles?: UserRole[]): Promise<AuthResult> {
   try {
@@ -28,6 +28,10 @@ export async function requireUser(roles?: UserRole[]): Promise<AuthResult> {
 
     if (!user) {
       return deny(401, "Authentication required");
+    }
+
+    if (user.mustConfirmEmail) {
+      return deny(403, "Confirm your email address first");
     }
 
     if (roles && !roles.includes(user.role)) {

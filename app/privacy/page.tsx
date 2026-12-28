@@ -62,9 +62,9 @@ export default function Privacy() {
               <div>
                 <h2 className="font-display text-xl text-ink">Data security</h2>
                 <p className="mt-3">
-                  ViFlow uses industry-standard encryption for data in transit and at rest. Access to sensitive
-                  information is restricted by role-based access controls. Regular security audits are conducted
-                  to ensure data protection.
+                  Connections to ViFlow are encrypted. Passwords are stored only in a scrambled form that cannot
+                  be turned back. What each person can see depends on their role and their hostel, and every time an
+                  administrator opens a photo of an identity document, it is recorded.
                 </p>
               </div>
               <div>

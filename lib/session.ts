@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { profiles } from "@/lib/db/schema";
+import { emailConfigured } from "@/lib/email-config";
 import { passwordVersion } from "@/lib/password-version";
 import type { Profile, UserRole } from "@/lib/types";
 
@@ -12,6 +13,7 @@ export type SessionUser = {
   fullName: string;
   email: string;
   hostelId: string | null;
+  mustConfirmEmail: boolean;
 };
 
 /**
@@ -25,7 +27,7 @@ export type SessionUser = {
  * a deactivated account.
  */
 export const getMeProfile = cache(async (): Promise<
-  (Profile & { hostel_id: string | null }) | null
+  (Profile & { hostel_id: string | null; must_confirm_email: boolean }) | null
 > => {
   const session = await auth();
   const id = session?.user?.id;
@@ -43,19 +45,22 @@ export const getMeProfile = cache(async (): Promise<
       updated_at: profiles.updatedAt,
       password_changed_at: profiles.passwordChangedAt,
       deactivated_at: profiles.deactivatedAt,
+      email_verified_at: profiles.emailVerifiedAt,
     })
     .from(profiles)
     .where(eq(profiles.id, id))
     .limit(1);
 
   if (!row) return null;
-  const { password_changed_at, deactivated_at, ...profile } = row;
+  const { password_changed_at, deactivated_at, email_verified_at, ...profile } = row;
   if (deactivated_at) return null;
   if (session.user.passwordVersion !== passwordVersion(password_changed_at)) return null;
 
   // Profile types timestamps as ISO strings (matches the JSON the API returns)
   return {
     ...profile,
+    // Without email settings no code could arrive, so nobody is held up.
+    must_confirm_email: !email_verified_at && emailConfigured(),
     created_at: profile.created_at.toISOString(),
     updated_at: profile.updated_at.toISOString(),
   };
@@ -79,5 +84,6 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     fullName: profile.full_name,
     email: profile.email,
     hostelId: profile.hostel_id,
+    mustConfirmEmail: profile.must_confirm_email,
   };
 }

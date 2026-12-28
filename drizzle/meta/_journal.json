@@ -43,6 +43,13 @@
       "when": 1798468330165,
       "tag": "0005_id_photo_retention",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798469517546,
+      "tag": "0006_email_confirmation",
+      "breakpoints": true
     }
   ]
 }
