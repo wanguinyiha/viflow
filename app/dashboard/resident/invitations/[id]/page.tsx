@@ -34,11 +34,16 @@ export default function InvitationDetailPage() {
 
   async function handleCancel() {
     if (!invitation) return;
-    await fetch("/api/resident/crud", {
+    const res = await fetch("/api/resident/crud", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "cancel_invitation", invitationId: invitation.id }),
     });
+    if (!res.ok) {
+      const json = await res.json().catch(() => null);
+      showToast(json?.error ?? "Failed to cancel invitation.", "error");
+      return;
+    }
     setInvitation({ ...invitation, status: "cancelled" });
     showToast("Invitation cancelled.");
   }

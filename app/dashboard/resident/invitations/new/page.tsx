@@ -87,13 +87,6 @@ function CreateInvitationContent() {
 
     if (!profile) return;
 
-    // Check 4-active-visitor limit
-    if (activeVisits >= 4) {
-      setError("You have reached the maximum of 4 active visitors. Please wait for a visitor to check out before creating a new invitation.");
-      setSending(false);
-      return;
-    }
-
     if (!residentRoomId) {
       setError("You need a room assigned to create invitations. Contact an administrator.");
       setSending(false);
@@ -166,19 +159,11 @@ function CreateInvitationContent() {
     );
   }
 
-  const atLimit = activeVisits >= 4;
-
   return (
     <DashboardShell role="resident" roleLabel="Resident" personName={profile.full_name}>
       <PageHeader title="Create Invitation" description="Send an invitation to a visitor." />
 
       <div className="mt-8 max-w-lg">
-        {atLimit && (
-          <div className="mb-6 rounded-sm border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-            You have reached the maximum of 4 active visitors ({activeVisits}/4). You cannot create new invitations until a visitor checks out.
-          </div>
-        )}
-
         {!residentRoomId && (
           <div className="mb-6 rounded-sm border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
             You do not have a room assigned. Contact an administrator to assign a room before creating invitations.
@@ -203,7 +188,6 @@ function CreateInvitationContent() {
                   <button
                     key={fav.id}
                     onClick={() => (isSelected ? clearSelection() : selectFavourite(fav))}
-                    disabled={atLimit}
                     className={`focus-ring inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition-colors disabled:opacity-60 ${
                       isSelected
                         ? "border-ink bg-navy text-on-navy"
@@ -238,23 +222,23 @@ function CreateInvitationContent() {
           </div>
 
           <FormField label="Visitor Email" htmlFor="email" required>
-            <Input id="email" type="email" required value={email} onChange={(e) => { setEmail(e.target.value); setSelectedFavId(null); }} placeholder="visitor@example.com" disabled={atLimit} />
+            <Input id="email" type="email" required value={email} onChange={(e) => { setEmail(e.target.value); setSelectedFavId(null); }} placeholder="visitor@example.com" />
           </FormField>
           <FormField label="Visitor Name (optional)" htmlFor="name" helpText="If the visitor is already registered, this is for reference only.">
-            <Input id="name" type="text" value={visitorName} onChange={(e) => { setVisitorName(e.target.value); setSelectedFavId(null); }} placeholder="Amara Kimani" disabled={atLimit} />
+            <Input id="name" type="text" value={visitorName} onChange={(e) => { setVisitorName(e.target.value); setSelectedFavId(null); }} placeholder="Amara Kimani" />
           </FormField>
           <FormField label="Arrival Date" htmlFor="arrival" required helpText="The guard will log the check-in time when the visitor arrives.">
-            <Input id="arrival" type="date" required value={arrivalDate} onChange={(e) => setArrivalDate(e.target.value)} disabled={atLimit} />
+            <Input id="arrival" type="date" required value={arrivalDate} onChange={(e) => setArrivalDate(e.target.value)} />
           </FormField>
           <FormField label="Reason (optional)" htmlFor="reason">
-            <Textarea id="reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Personal visit, study session, etc." disabled={atLimit} rows={3} />
+            <Textarea id="reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Personal visit, study session, etc." rows={3} />
           </FormField>
           <FormField label="Vehicle Registration (optional)" htmlFor="plate">
-            <Input id="plate" type="text" value={vehiclePlate} onChange={(e) => setVehiclePlate(e.target.value)} placeholder="KDA 214B" disabled={atLimit} />
+            <Input id="plate" type="text" value={vehiclePlate} onChange={(e) => setVehiclePlate(e.target.value)} placeholder="KDA 214B" />
           </FormField>
 
           <div className="flex gap-3 pt-2">
-            <button type="submit" disabled={sending || atLimit || !residentRoomId} className="focus-ring rounded-card bg-navy px-5 py-2.5 text-sm font-medium text-on-navy hover:bg-navy-light disabled:opacity-60">
+            <button type="submit" disabled={sending || !residentRoomId} className="focus-ring rounded-card bg-navy px-5 py-2.5 text-sm font-medium text-on-navy hover:bg-navy-light disabled:opacity-60">
               {sending ? "Sending…" : "Send Invitation"}
             </button>
             <a href="/dashboard/resident" className="focus-ring rounded-card border border-ink/20 px-5 py-2.5 text-sm text-ink hover:border-ink/40">

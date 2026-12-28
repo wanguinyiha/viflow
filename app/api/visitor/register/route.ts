@@ -18,6 +18,8 @@ import { extractIdFromImage, type OcrResult } from "@/lib/ocr";
 import { POLICY_VERSION } from "@/lib/policy";
 import { checkInvitationTransition } from "@/lib/state-machine";
 import { saveUpload, UploadError } from "@/lib/storage";
+import { assertAllowed, lockInvitation, VisitRuleError } from "@/lib/visit-rules";
+import { visitWindow } from "@/lib/visit-window";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +33,14 @@ const registerSchema = z.object({
   consent: z.boolean(),
   file: z.instanceof(File).optional(),
 });
+
+/** Why this invitation can no longer be accepted, or null if it can. */
+function acceptError(invitation: typeof invitations.$inferSelect): string | null {
+  const violation = checkInvitationTransition(invitation.status, "accepted");
+  if (violation) return violation;
+  const { closesAt } = visitWindow(invitation.visitStart, invitation.visitEnd);
+  return closesAt <= new Date() ? "This invitation has expired" : null;
+}
 
 function generateRandomPassword() {
   const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*";
@@ -113,7 +123,7 @@ export async function POST(request: Request) {
       if (!row) {
         return NextResponse.json({ error: "Invitation not found" }, { status: 404 });
       }
-      const violation = checkInvitationTransition(row.status, "accepted");
+      const violation = acceptError(row);
       if (violation) {
         return NextResponse.json({ error: violation }, { status: 409 });
       }
@@ -262,6 +272,10 @@ export async function POST(request: Request) {
       const invitation = linkedInvitation;
 
       await db.transaction(async (tx) => {
+        // It may have been cancelled since the first check (OCR is slow).
+        assertAllowed(
+          acceptError(await lockInvitation(tx, eq(invitations.id, linkedInvitationId)))
+        );
         await tx
           .update(invitations)
           .set({
@@ -293,6 +307,9 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ success: true, visitorProfileId, invitationId });
   } catch (error) {
+    if (error instanceof VisitRuleError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
     // Unique violation: another request created the same visit row
     if (pgErrorCode(error) === "23505") {
       return NextResponse.json({ success: true, invitationId });

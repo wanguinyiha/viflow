@@ -1,11 +1,14 @@
 import { NextRequest } from "next/server";
-import { and, desc, eq, gte, inArray, notExists, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, notExists, or, sql, type SQL } from "drizzle-orm";
 import { requireUser } from "@/lib/api-auth";
 import { json } from "@/lib/api-response";
 import { signSnapshot, type SnapshotEntry } from "@/lib/access-code";
 import { db } from "@/lib/db";
 import { hostelScope } from "@/lib/tenancy";
 import { visitScope } from "@/lib/tenant-scopes";
+import { INVITATION_ENTRY_STATES } from "@/lib/state-machine";
+import { entryError, invitationClosesAt } from "@/lib/visit-rules";
+import { visitWindow } from "@/lib/visit-window";
 import {
   activityReviews,
   invitations,
@@ -240,6 +243,10 @@ async function lookupByCode(code: string, actorHostelId: string | null) {
     const result = {
       ...v.visits,
       is_invitation_fallback: false,
+      entry_error:
+        v.invitations && ["pending", "authorized"].includes(v.visits.status)
+          ? entryError(v.invitations)
+          : null,
       visitor: v.visitor_profiles
         ? {
             id: v.visitor_profiles.id,
@@ -309,6 +316,7 @@ async function lookupByCode(code: string, actorHostelId: string | null) {
     checked_in_at: null as Date | null,
     resident_id: inv.invitations.residentId,
     is_invitation_fallback: true,
+    entry_error: entryError(inv.invitations),
     invitation_id: inv.invitations.id,
     room_id: inv.invitations.roomId,
     visitor: visitor
@@ -365,16 +373,23 @@ async function enrichVehicle<
 }
 
 /**
- * Payload for the offline access snapshot: every still-actionable visit
- * plus every not-yet-visited invitation, capped and freshness-filtered
- * so guards can verify codes without a server round-trip.
+ * Payload for the offline access snapshot: everyone inside, plus every visit
+ * and unused invitation that can be entered now or within two days. Capped so
+ * guards can verify codes without a server round-trip.
  */
 async function buildSnapshotCodes(actorHostelId: string | null): Promise<SnapshotEntry[]> {
-  const now = Math.floor(Date.now() / 1000);
-  const expireAt = (start: Date, end: Date | null) =>
-    Math.floor(
-      (end ?? new Date(start.getTime() + 24 * 60 * 60 * 1000)).getTime() / 1000
-    );
+  const validity = (start: Date, end: Date | null) => {
+    const { opensAt, closesAt } = visitWindow(start, end);
+    return {
+      nbf: Math.floor(opensAt.getTime() / 1000),
+      exp: Math.floor(closesAt.getTime() / 1000),
+    };
+  };
+  const canEnterSoon = and(
+    inArray(invitations.status, [...INVITATION_ENTRY_STATES]),
+    sql`${invitationClosesAt} > now()`,
+    sql`${invitations.visitStart} < now() + interval '48 hours'`
+  );
 
   const visitRows = await db
     .select({
@@ -396,7 +411,10 @@ async function buildSnapshotCodes(actorHostelId: string | null): Promise<Snapsho
     .leftJoin(rooms, eq(visits.roomId, rooms.id))
     .where(
       and(
-        inArray(visits.status, ["pending", "authorized", "checked_in"]),
+        or(
+          eq(visits.status, "checked_in"),
+          and(inArray(visits.status, ["pending", "authorized"]), canEnterSoon)
+        ),
         hostelScope(actorHostelId, visits.hostelId)
       )
     )
@@ -421,7 +439,7 @@ async function buildSnapshotCodes(actorHostelId: string | null): Promise<Snapsho
     .leftJoin(rooms, eq(invitations.roomId, rooms.id))
     .where(
       and(
-        inArray(invitations.status, ["pending", "accepted"]),
+        canEnterSoon,
         notExists(
           db
             .select({ one: sql`1` })
@@ -434,33 +452,29 @@ async function buildSnapshotCodes(actorHostelId: string | null): Promise<Snapsho
     .orderBy(desc(invitations.createdAt))
     .limit(500);
 
-  const visitCodes: SnapshotEntry[] = visitRows
-    .map((r) => ({
-      kind: "visit" as const,
-      id: r.id,
-      code: r.code,
-      status: r.status,
-      name: r.visitorName ?? r.inviteeName ?? "Visitor",
-      resident: r.residentName,
-      room: r.roomNumber,
-      block: r.block,
-      exp: expireAt(r.visitStart, r.visitEnd),
-    }))
-    .filter((e) => e.status === "checked_in" || e.exp > now);
+  const visitCodes: SnapshotEntry[] = visitRows.map((r) => ({
+    kind: "visit" as const,
+    id: r.id,
+    code: r.code,
+    status: r.status,
+    name: r.visitorName ?? r.inviteeName ?? "Visitor",
+    resident: r.residentName,
+    room: r.roomNumber,
+    block: r.block,
+    ...validity(r.visitStart, r.visitEnd),
+  }));
 
-  const invitationCodes: SnapshotEntry[] = invitationRows
-    .map((r) => ({
-      kind: "invitation" as const,
-      id: r.id,
-      code: r.code,
-      status: "authorized",
-      name: r.visitorName ?? r.inviteeName ?? "Visitor",
-      resident: r.residentName,
-      room: r.roomNumber,
-      block: r.block,
-      exp: expireAt(r.visitStart, r.visitEnd),
-    }))
-    .filter((e) => e.exp > now);
+  const invitationCodes: SnapshotEntry[] = invitationRows.map((r) => ({
+    kind: "invitation" as const,
+    id: r.id,
+    code: r.code,
+    status: "authorized",
+    name: r.visitorName ?? r.inviteeName ?? "Visitor",
+    resident: r.residentName,
+    room: r.roomNumber,
+    block: r.block,
+    ...validity(r.visitStart, r.visitEnd),
+  }));
 
   return [...visitCodes, ...invitationCodes];
 }

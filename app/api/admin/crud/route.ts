@@ -29,9 +29,15 @@ import {
   roomChanged,
 } from "@/lib/notifications";
 import { sendPasswordResetEmail } from "@/lib/email";
-import { checkInvitationTransition, checkVisitTransition } from "@/lib/state-machine";
-import { hostelScope, sameHostel } from "@/lib/tenancy";
+import { hostelScope } from "@/lib/tenancy";
 import { residentScope, visitorScope, visitScope } from "@/lib/tenant-scopes";
+import {
+  closeInvitation,
+  lockVisit,
+  moveVisit,
+  VisitRuleError,
+  type Tx,
+} from "@/lib/visit-rules";
 
 export const dynamic = "force-dynamic";
 
@@ -68,8 +74,6 @@ async function listAdminIds(hostelId: string | null): Promise<string[]> {
     .where(and(eq(profiles.role, "admin"), hostelScope(hostelId, profiles.hostelId)));
   return rows.map((r) => r.id);
 }
-
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /** Locks a room of this hostel; undefined when it is missing or elsewhere. */
 async function lockRoom(tx: Tx, hostelId: string | null, roomId: string) {
@@ -642,33 +646,34 @@ export async function POST(request: Request) {
           return json({ error: "invitationId required" }, { status: 400 });
         }
 
-        const [inv] = await db
-          .select({
-            id: invitations.id,
-            status: invitations.status,
-            hostelId: invitations.hostelId,
-            visitorUserId: visitorProfiles.userId,
-          })
-          .from(invitations)
-          .leftJoin(visitorProfiles, eq(invitations.visitorId, visitorProfiles.id))
-          .where(eq(invitations.id, invitationId))
-          .limit(1);
-        if (!inv) return json({ error: "Invitation not found" }, { status: 404 });
-        if (!sameHostel(auth.hostelId, inv.hostelId)) {
-          return json({ error: "Invitation not found" }, { status: 404 });
-        }
-        const cancelViolation = checkInvitationTransition(inv.status, "cancelled");
-        if (cancelViolation) {
-          return json({ error: cancelViolation }, { status: 409 });
-        }
+        const inv = await db.transaction((tx) =>
+          closeInvitation(
+            tx,
+            and(
+              eq(invitations.id, invitationId),
+              hostelScope(auth.hostelId, invitations.hostelId)
+            ),
+            "cancelled",
+            { action: "cancelled_by_admin", performedBy: auth.userId }
+          )
+        );
+        await logAudit(
+          "invitation_cancelled",
+          "invitation",
+          invitationId,
+          { visit_code: inv.visitCode },
+          auth.userId,
+          auth.hostelId
+        );
 
-        await db
-          .update(invitations)
-          .set({ status: "cancelled" })
-          .where(eq(invitations.id, invitationId));
-
+        const [visitor] = inv.visitorId
+          ? await db
+              .select({ userId: visitorProfiles.userId })
+              .from(visitorProfiles)
+              .where(eq(visitorProfiles.id, inv.visitorId))
+          : [];
         await invitationCancelled({
-          visitorUserId: inv.visitorUserId ?? null,
+          visitorUserId: visitor?.userId ?? null,
           residentName: "Your host",
           invitationId,
         });
@@ -680,28 +685,18 @@ export async function POST(request: Request) {
         const { visitId, reason } = data as { visitId?: string; reason?: string };
         if (!visitId) return json({ error: "visitId required" }, { status: 400 });
 
-        const [visit] = await db
-          .select({
-            id: visits.id,
-            status: visits.status,
-            hostelId: visits.hostelId,
-            residentId: visits.residentId,
-            visitorName: visitorProfiles.fullName,
-          })
-          .from(visits)
-          .leftJoin(visitorProfiles, eq(visits.visitorId, visitorProfiles.id))
-          .where(eq(visits.id, visitId))
-          .limit(1);
-        if (!visit) return json({ error: "Visit not found" }, { status: 404 });
-        if (!sameHostel(auth.hostelId, visit.hostelId)) {
-          return json({ error: "Visit not found" }, { status: 404 });
-        }
-        const denyViolation = checkVisitTransition(visit.status, "denied");
-        if (denyViolation) {
-          return json({ error: denyViolation }, { status: 409 });
-        }
-
-        await db.update(visits).set({ status: "denied" }).where(eq(visits.id, visitId));
+        const visit = await db.transaction(async (tx) => {
+          const locked = await lockVisit(
+            tx,
+            and(eq(visits.id, visitId), hostelScope(auth.hostelId, visits.hostelId))
+          );
+          await moveVisit(tx, locked, "denied", {
+            action: "denied",
+            performedBy: auth.userId,
+            notes: reason,
+          });
+          return locked;
+        });
 
         await logAudit(
           "visit_denied",
@@ -712,20 +707,18 @@ export async function POST(request: Request) {
           auth.hostelId
         );
 
-        if (visit?.residentId) {
-          await visitorDenied({
-            residentId: visit.residentId,
-            visitorName: visit.visitorName ?? "A visitor",
-            visitId,
-          });
-        }
+        await visitorDenied({
+          residentId: visit.residentId,
+          visitorName: visit.visitorName,
+          visitId,
+        });
 
         const adminIds = await listAdminIds(auth.hostelId);
         await Promise.all(
           adminIds.map((adminId) =>
             adminVisitDenied({
               adminUserId: adminId,
-              visitorName: visit?.visitorName ?? "A visitor",
+              visitorName: visit.visitorName,
               visitId,
             })
           )
@@ -812,6 +805,9 @@ export async function POST(request: Request) {
         return json({ error: "Unknown action" }, { status: 400 });
     }
   } catch (error) {
+    if (error instanceof VisitRuleError) {
+      return json({ error: error.message }, { status: error.status });
+    }
     console.error("Admin CRUD error:", error);
     return json({ error: pgMessage(error) }, { status: 500 });
   }

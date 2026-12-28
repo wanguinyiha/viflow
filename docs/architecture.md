@@ -103,20 +103,31 @@ visitor from an invitation in `pending` or `accepted`
 (`INVITATION_ENTRY_STATES`) — that creates a *visit* rather than mutating the
 invitation status itself.
 
+**Entry rules** (`lib/visit-rules.ts`, `lib/visit-window.ts`) apply on every
+check-in, inside one transaction with the rows locked:
+
+- The invitation is still `pending` or `accepted`. Cancelling or declining one
+  closes its visit in the same transaction.
+- The time is between one hour before the start and the end. Without an end
+  date, a visit lasts 24 hours from its start.
+- The resident has fewer than four visitors inside. Creating an invitation
+  also requires fewer than four visitors planned for overlapping dates.
+
 ## Offline access codes
 
 The offline story is signature-based, not QR-based (see
 [tools.md](tools.md)):
 
-1. The server collects currently-valid visit/invitation codes into an
-   `AccessSnapshot` (each entry carries its own `exp` — Unix seconds).
+1. The server collects everyone inside, plus visit/invitation codes usable now
+   or within 48 hours, into an `AccessSnapshot` (each entry carries its own
+   `nbf` and `exp`, in Unix seconds).
 2. `signSnapshot()` signs a canonical JSON serialization with the server's
    **Ed25519 private key** (`ACCESS_CODE_PRIVATE_KEY`).
 3. The guard's PWA downloads the `SignedSnapshot` while online and keeps it
    for offline use.
 4. Offline, `lookupSnapshot()` verifies the signature with the public key
    *in the browser* (WebCrypto — no server round-trip), resolves the typed
-   code, and enforces per-entry expiry.
+   code, and enforces per-entry start and expiry.
 
 Properties:
 

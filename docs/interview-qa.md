@@ -21,11 +21,13 @@ scale. Role checks are separate from tenancy — `requireUser(["admin"])` gates
 *who*, tenancy filters *which rows*.
 
 **Q: What happens when two guards check in the same visitor concurrently?**
-Lifecycle writes go through `lib/state-machine.ts` (`checkVisitTransition`)
-inside transactions — an illegal transition returns a violation string and the
-write is refused. Unique-violation races (two requests creating the same visit
-row) are caught by SQLSTATE `23505` via `pgErrorCode()` and resolved
-idempotently rather than surfaced as errors.
+Exactly one succeeds. `lib/visit-rules.ts` reads the visit with `FOR UPDATE`
+inside the transaction and only then checks the transition, so the second
+request waits, sees `checked_in`, and is refused. An earlier version checked
+the status before the transaction, and a test with parallel requests showed
+both could pass. The four-visitor limit uses the same idea with a per-resident
+advisory lock, because there is no single row to lock for a count. Locks are
+always taken in the order resident, invitation, visit, to avoid deadlocks.
 
 ## Auth
 

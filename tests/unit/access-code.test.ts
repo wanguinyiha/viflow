@@ -99,6 +99,31 @@ describe("access-code snapshots (Ed25519)", () => {
     expect(lookup).toEqual({ ok: false, error: "expired" });
   });
 
+  it("returns not_started before the entry opens, and signs that time", async () => {
+    const keys = await generateAccessKeyPair();
+    const nbf = Math.floor(Date.now() / 1000) + 600;
+    const signed = await signSnapshot(keys.privateKey, { codes: [entry({ nbf })] });
+
+    expect(await lookupSnapshot(keys.publicKey, signed, "VF-TEST1")).toEqual({
+      ok: false,
+      error: "not_started",
+    });
+
+    signed.codes[0].nbf = 0;
+    expect(await lookupSnapshot(keys.publicKey, signed, "VF-TEST1")).toEqual({
+      ok: false,
+      error: "invalid_signature",
+    });
+  });
+
+  it("still finds a visitor who is inside after the end time", async () => {
+    const keys = await generateAccessKeyPair();
+    const signed = await signSnapshot(keys.privateKey, {
+      codes: [entry({ status: "checked_in", exp: Math.floor(Date.now() / 1000) - 10 })],
+    });
+    expect((await lookupSnapshot(keys.publicKey, signed, "VF-TEST1")).ok).toBe(true);
+  });
+
   it("propagates an invalid signature through lookup", async () => {
     const author = await generateAccessKeyPair();
     const other = await generateAccessKeyPair();
