@@ -59,7 +59,8 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next({ request: { headers: request.headers } });
   }
 
-  const authRoutes = ["/login", "/signup", "/forgot-password", "/reset-password"];
+  // /reset-password is not listed: its emailed link must also open while logged in.
+  const authRoutes = ["/login", "/signup", "/forgot-password"];
   const isProtectedRoute =
     pathname === "/dashboard" || pathname.startsWith("/dashboard/");
 

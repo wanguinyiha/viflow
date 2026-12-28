@@ -7,6 +7,7 @@ import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { showToast } from "@/components/ui/Toast";
 import { useAuth } from "@/lib/context/AuthContext";
 import { lookupSnapshot, SNAPSHOT_STORAGE_KEY, verifySnapshot, type SignedSnapshot, type SnapshotEntry } from "@/lib/access-code";
+import { lookupVisit } from "@/lib/guard-lookup";
 import Image from "next/image";
 
 interface CachedSnapshot {
@@ -31,6 +32,9 @@ interface VisitResult {
   invitation: { visit_start: string; status: string; visitor_email: string; reason: string | null; vehicle_registration: string | null } | null;
   vehicle?: { registration_number: string; make: string | null; model: string | null; color: string | null } | null;
 }
+
+/** Keeps the offline list recent on a page that stays open all shift. */
+const SNAPSHOT_REFRESH_MS = 5 * 60 * 1000;
 
 const OFFLINE_ERRORS: Record<string, string> = {
   invalid_snapshot: "The cached offline snapshot is malformed. Reconnect to refresh it.",
@@ -73,7 +77,15 @@ export default function VerifyVisitorPage() {
   useEffect(() => {
     let cancelled = false;
 
-    async function loadSnapshot() {
+    // Use the saved snapshot straight away; the refresh below replaces it.
+    try {
+      const raw = localStorage.getItem(SNAPSHOT_STORAGE_KEY);
+      if (raw) snapshotRef.current = JSON.parse(raw) as CachedSnapshot;
+    } catch {
+      // Corrupt cache — ignore; offline lookups will report it.
+    }
+
+    async function refreshSnapshot() {
       try {
         const [keyRes, snapRes] = await Promise.all([
           fetch("/api/public/access-key"),
@@ -90,22 +102,17 @@ export default function VerifyVisitorPage() {
           }
         }
       } catch {
-        // Offline — fall through to the cached snapshot below.
-      }
-
-      if (!snapshotRef.current) {
-        try {
-          const raw = localStorage.getItem(SNAPSHOT_STORAGE_KEY);
-          if (raw) snapshotRef.current = JSON.parse(raw) as CachedSnapshot;
-        } catch {
-          // Corrupt cache — ignore; offline lookups will report it.
-        }
+        // Offline — keep the snapshot we already have.
       }
     }
 
-    loadSnapshot();
+    refreshSnapshot();
+    const timer = setInterval(refreshSnapshot, SNAPSHOT_REFRESH_MS);
+    window.addEventListener("online", refreshSnapshot);
     return () => {
       cancelled = true;
+      clearInterval(timer);
+      window.removeEventListener("online", refreshSnapshot);
     };
   }, []);
 
@@ -129,22 +136,16 @@ export default function VerifyVisitorPage() {
   }
 
   async function runSearch(trimmedCode: string) {
-    try {
-      const res = await fetch(`/api/guard/data?type=search&code=${encodeURIComponent(trimmedCode)}`);
-      const json = await res.json();
-      const data = (json.data ?? null) as VisitResult | null;
-
-      if (!data) {
-        setNotFound(true);
-        setLoading(false);
-        return;
-      }
-
-      setResult(data);
-      setLoading(false);
-    } catch {
+    const lookup = await lookupVisit<VisitResult>(trimmedCode);
+    if (lookup.kind === "unavailable") {
       await verifyOffline(trimmedCode);
+      return;
     }
+
+    if (lookup.kind === "found") setResult(lookup.visit);
+    else if (lookup.kind === "not_found") setNotFound(true);
+    else setOfflineError(lookup.message);
+    setLoading(false);
   }
 
   async function handleSearch(e: React.FormEvent) {
@@ -228,13 +229,13 @@ export default function VerifyVisitorPage() {
         {/* Search */}
         <div className="rounded-card border border-ink/15 bg-navy p-6 text-on-navy">
           <h2 className="font-display text-xl italic">Enter visit code</h2>
-          <p className="mt-2 text-sm text-on-navy/60">Ask the visitor for their visit code (e.g., VF-A1B2). Offline verification works from the cached signed snapshot.</p>
+          <p className="mt-2 text-sm text-on-navy/60">Ask the visitor for their visit code (e.g., VF-A2B3C). Offline verification works from the cached signed snapshot.</p>
           <form onSubmit={handleSearch} className="mt-5">
             <input
               type="text"
               value={code}
               onChange={(e) => setCode(e.target.value)}
-              placeholder="VF-A1B2"
+              placeholder="VF-A2B3C"
               className="focus-ring w-full rounded-card border-2 border-on-navy/30 bg-navy-light px-4 py-3 font-mono text-xl tracking-widest text-on-navy placeholder:text-on-navy/30"
             />
             <button
@@ -266,7 +267,7 @@ export default function VerifyVisitorPage() {
                 <div className="flex items-center gap-4">
                   <div className="h-14 w-14 rounded-full bg-ink/10 text-ink/40 flex items-center justify-center text-xl font-medium">
                     {result.visitor?.photo_url ? (
-                      <Image src={result.visitor.photo_url} alt="" width={56} height={56} className="h-full w-full rounded-full object-cover" />
+                      <Image src={result.visitor.photo_url} alt="" unoptimized width={56} height={56} className="h-full w-full rounded-full object-cover" />
                     ) : (
                       result.visitor?.full_name?.charAt(0) ?? "?"
                     )}

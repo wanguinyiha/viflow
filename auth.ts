@@ -5,6 +5,7 @@ import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { profiles } from "@/lib/db/schema";
+import { passwordVersion } from "@/lib/password-version";
 import type { UserRole } from "@/lib/types";
 
 const credentialsSchema = z.object({
@@ -43,6 +44,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           email: profile.email,
           name: profile.fullName,
           role: profile.role as UserRole,
+          passwordVersion: passwordVersion(profile.passwordChangedAt),
         };
       },
     }),
@@ -52,6 +54,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (user) {
         token.id = user.id;
         token.role = user.role;
+        token.passwordVersion = user.passwordVersion;
       }
       return token;
     },
@@ -59,6 +62,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (session.user) {
         session.user.id = token.id as string;
         session.user.role = token.role as UserRole;
+        session.user.passwordVersion = (token.passwordVersion as number | undefined) ?? 0;
       }
       return session;
     },

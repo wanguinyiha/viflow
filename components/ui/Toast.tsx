@@ -41,10 +41,9 @@ export default function ToastContainer() {
     return () => { toastListeners = toastListeners.filter((fn) => fn !== setToasts); };
   }, []);
 
-  if (toasts.length === 0) return null;
-
+  // Always rendered: screen readers only announce changes inside an existing region.
   return (
-    <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2" role="status" aria-live="polite">
+    <div className="fixed bottom-20 right-4 z-50 flex flex-col gap-2 md:bottom-4" role="status" aria-live="polite">
       {toasts.map((t) => (
         <div
           key={t.id}

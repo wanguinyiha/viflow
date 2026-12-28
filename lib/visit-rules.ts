@@ -8,7 +8,7 @@ import {
   INVITATION_ENTRY_STATES,
   type VisitStatus,
 } from "@/lib/state-machine";
-import { checkVisitWindow, visitWindow } from "@/lib/visit-window";
+import { checkVisitWindow, MAX_ACTIVE_VISITS, visitWindow } from "@/lib/visit-window";
 
 /**
  * Transactional visit rules. Every status change reads its row with
@@ -17,9 +17,6 @@ import { checkVisitWindow, visitWindow } from "@/lib/visit-window";
  * resident -> invitation -> visit.
  */
 export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
-
-/** Max visitors one resident may host at the same time. */
-export const MAX_ACTIVE_VISITS = 4;
 
 /** Thrown inside a transaction to roll it back; routes turn it into a response. */
 export class VisitRuleError extends Error {

@@ -1,3 +1,4 @@
+import ToastContainer from "@/components/ui/Toast";
 import { AuthProvider } from "@/lib/context/AuthContext";
 import { getMeProfile } from "@/lib/session";
 
@@ -13,5 +14,10 @@ export default async function DashboardLayout({
 }) {
   const initialProfile = await getMeProfile();
 
-  return <AuthProvider initialProfile={initialProfile}>{children}</AuthProvider>;
+  return (
+    <AuthProvider initialProfile={initialProfile}>
+      {children}
+      <ToastContainer />
+    </AuthProvider>
+  );
 }

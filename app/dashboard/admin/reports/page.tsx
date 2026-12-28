@@ -7,9 +7,11 @@ import PageHeader from "@/components/ui/PageHeader";
 import StatCard from "@/components/ui/StatCard";
 import DataTable, { type Column } from "@/components/ui/DataTable";
 import EmptyState from "@/components/ui/EmptyState";
+import ErrorState from "@/components/ui/ErrorState";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import Sparkline from "@/components/charts/Sparkline";
 import { useAuth } from "@/lib/context/AuthContext";
+import { fetchJson } from "@/lib/fetch-json";
 import type { Visit } from "@/lib/types";
 
 const AreaTrend = dynamic(() => import("@/components/charts/AreaTrend"), { ssr: false });
@@ -87,26 +89,25 @@ export default function ReportsPage() {
   const [days, setDays] = useState<number>(30);
   const [loading, setLoading] = useState(true);
   const [chartsReady, setChartsReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (authLoading || !profile) return;
     let cancelled = false;
     async function load() {
       try {
-        const [statsRes, visitsRes, analyticsRes] = await Promise.all([
-          fetch("/api/admin/data?type=stats"),
-          fetch("/api/admin/data?type=visits"),
-          fetch(`/api/admin/data?type=analytics&days=${days}`),
+        const [statsData, visitsData, analyticsData] = await Promise.all([
+          fetchJson<StatsData>("/api/admin/data?type=stats"),
+          fetchJson<{ visits?: Visit[] }>("/api/admin/data?type=visits"),
+          fetchJson<Analytics>(`/api/admin/data?type=analytics&days=${days}`),
         ]);
-        const statsData = await statsRes.json();
-        const visitsData = await visitsRes.json();
-        const analyticsData = await analyticsRes.json();
         if (cancelled) return;
         setStats(statsData);
         setVisits(visitsData.visits ?? []);
         setAnalytics(analyticsData);
       } catch {
-        /* keep defaults */
+        if (!cancelled) setFailed(true);
       }
       if (!cancelled) {
         setLoading(false);
@@ -117,7 +118,13 @@ export default function ReportsPage() {
     return () => {
       cancelled = true;
     };
-  }, [authLoading, profile, days]);
+  }, [authLoading, profile, days, attempt]);
+
+  function retry() {
+    setFailed(false);
+    setLoading(true);
+    setAttempt((n) => n + 1);
+  }
 
   const recentVisits = useMemo<RecentVisit[]>(() => {
     return [...visits]
@@ -190,6 +197,24 @@ export default function ReportsPage() {
     return (
       <DashboardShell role="admin" roleLabel="Administrator" personName="Loading...">
         <div className="h-96 animate-pulse rounded-card border border-ink/10 bg-paper-dim" />
+      </DashboardShell>
+    );
+  }
+
+  if (failed) {
+    return (
+      <DashboardShell role="admin" roleLabel="Administrator" personName={profile.full_name}>
+        <PageHeader
+          title="Reports & Analytics"
+          description="Visitor trends, check-in patterns and status breakdowns."
+        />
+        <div className="mt-6">
+          <ErrorState
+            title="Could not load the reports"
+            description="The figures could not be read from the server, so none are shown."
+            onRetry={retry}
+          />
+        </div>
       </DashboardShell>
     );
   }

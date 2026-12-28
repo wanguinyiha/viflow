@@ -52,8 +52,9 @@ The profile is re-read per request, so role changes and bans apply immediately
   per-request DB profile read supplies freshness.
 - Registration is open (residents/visitors self-signup with DPA consent);
   admin/guard accounts are created by an admin.
-- Password reset and invitations travel by email (Nodemailer; silently skipped
-  when SMTP is unset, which keeps dev friction at zero).
+- Password reset and invitations travel by email (Nodemailer). Without SMTP
+  settings no email is sent; in development the reset link is printed in the
+  terminal instead. It is never logged in production.
 
 ## Multi-tenancy
 
@@ -144,7 +145,8 @@ Properties:
 | Rate limiting (login, signup, reset, registration) | `proxy.ts` + `lib/rate-limit.ts` |
 | Role guards (pages) | `proxy.ts` |
 | Role guards (API) | `lib/api-auth.ts` `requireUser(roles)` |
-| Security headers (nosniff, frame-deny, referrer, permissions-policy) | `next.config.ts` |
+| Security headers (content security policy, HSTS, nosniff, frame-deny, referrer, permissions-policy) | `next.config.ts` |
+| A password reset ends every older session of that user | `lib/session.ts`, `lib/password-version.ts` |
 | DPA consent (versioned, withdrawable) | `lib/policy.ts`, `lib/consent.ts` |
 | Upload validation (content/size); ID photos served to owner and own-hostel admins, audited | `lib/storage.ts`, `app/api/uploads/[...path]` |
 | OCR review flags (human-in-the-loop, never auto-reject) | `lib/ocr.ts` |
