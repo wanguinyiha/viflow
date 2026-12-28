@@ -27,7 +27,7 @@ test.describe("when the server fails", () => {
   const LISTS = {
     admin: [
       "users", "residents", "visitors", "guards", "rooms", "invitations", "visits",
-      "vehicles", "verifications", "activity", "audit",
+      "vehicles", "verifications", "activity", "audit", "watchlist",
     ],
     guard: ["", "active", "log", "activity"],
     resident: ["", "visitors", "favourites", "invitations", "invitations/new", "active", "history"],
@@ -38,7 +38,7 @@ test.describe("when the server fails", () => {
       test.setTimeout(120_000);
       await login(page, `${role}@viflow.com`, `${role}123`);
       let failing = true;
-      await page.route(`**/api/${role}/data**`, (route) =>
+      await page.route(`**/api/${role}/{data,watchlist}**`, (route) =>
         failing ? route.fulfill({ status: 500, json: { error: "Internal error" } }) : route.continue()
       );
       for (const name of pages) {

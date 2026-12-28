@@ -154,6 +154,20 @@ check-in, inside one transaction with the rows locked:
 - The resident has fewer than four visitors inside. Creating an invitation
   also requires fewer than four visitors planned for overlapping dates.
 
+### Watchlist
+
+Admins list people who may not enter their hostel (`watchlist_entries`).
+`lib/watchlist.ts` compares each visitor with the list of that hostel only:
+
+- **ID number or email** matches block the check-in, on the server too.
+- **Name, phone, number plate or the number read from the ID photo** only warn.
+  The guard must confirm it is a different person, which is audited.
+
+Guards see the listed name, what matched and the end of the ID number, never the
+reason. The admins are alerted when a match is turned away. The offline list
+carries the same warnings. An entry that was made offline anyway is saved, because
+it happened, and the admins are alerted.
+
 ## Offline access codes
 
 The offline story is signature-based, not QR-based (see
@@ -202,13 +216,14 @@ Properties:
 | Zod validation on every mutating route | per-route schemas |
 | Audit log of sensitive actions | `audit_logs` table |
 
-## Data model (19 tables)
+## Data model (21 tables)
 
-- **Identity**: `profiles`, `password_reset_tokens`, `consents`
+- **Identity**: `profiles`, `password_reset_tokens`, `email_codes`, `consents`
 - **Tenancy**: `hostels`, `rooms`
 - **Domain**: `resident_profiles`, `residency_requests`, `visitor_profiles`, `vehicles`,
   `favourite_visitors`
-- **Lifecycle**: `invitations`, `visits`, `visit_logs`, `verifications`
+- **Lifecycle**: `invitations`, `visits`, `visit_logs`, `verifications`,
+  `watchlist_entries`
 - **Platform**: `audit_logs`, `activity_reviews`, `notifications`,
   `idempotency_keys`, `domain_events`
 

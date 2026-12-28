@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import DashboardShell from "@/components/DashboardShell";
+import PageHeader from "@/components/ui/PageHeader";
 import SlideOver from "@/components/ui/SlideOver";
 import { useAuth } from "@/lib/context/AuthContext";
 import { fetchJson } from "@/lib/fetch-json";
@@ -55,10 +57,18 @@ export default function AdminVisitorsPage() {
 
   return (
     <DashboardShell role="admin" roleLabel="Administrator" personName={profile.full_name}>
-      <div>
-        <h1 className="font-display text-3xl italic text-ink">Visitors</h1>
-        <p className="mt-1 text-sm text-ink/50">View all registered visitors.</p>
-      </div>
+      <PageHeader
+        title="Visitors"
+        description="View all registered visitors."
+        action={
+          <Link
+            href="/dashboard/admin/watchlist"
+            className="focus-ring rounded-card bg-navy px-4 py-2 text-sm font-medium text-on-navy hover:bg-navy-light"
+          >
+            Watchlist
+          </Link>
+        }
+      />
 
       <div className="mt-6">
         <input

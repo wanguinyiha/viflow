@@ -25,6 +25,7 @@ import {
   VisitRuleError,
   type Tx,
 } from "@/lib/visit-rules";
+import { alertAdmins, assertNotListed, matchInvitation } from "@/lib/watchlist";
 
 export const dynamic = "force-dynamic";
 
@@ -67,6 +68,12 @@ export async function POST(request: NextRequest) {
     });
   }
 
+  /** The watchlist is never mentioned to the resident, only to the admins. */
+  async function alertIfListed(invitationId: string, visitCode: string) {
+    const match = await matchInvitation(db, hostelId, invitationId);
+    if (match) await alertAdmins(hostelId, match, visitCode, "denied");
+  }
+
   function notifyCheckedIn(residentId: string, visitorName: string, visitId: string) {
     return createNotification({
       userId: residentId,
@@ -86,7 +93,10 @@ export async function POST(request: NextRequest) {
 
     switch (action) {
       case "check_in_visit": {
-        const { visitId } = data as { visitId?: string };
+        const { visitId, confirmedDifferent } = data as {
+          visitId?: string;
+          confirmedDifferent?: unknown;
+        };
         if (!visitId) return json({ error: "visitId required" }, { status: 400 });
 
         const [target] = await db
@@ -106,6 +116,11 @@ export async function POST(request: NextRequest) {
           assertAllowed(checkVisitTransition(locked.status, "checked_in"));
           assertAllowed(entryError(invitation));
           await assertRoomInside(tx, locked.residentId);
+          await assertNotListed(
+            tx,
+            { hostelId, guardId, invitationId: invitation.id, visitCode: locked.visitCode },
+            confirmedDifferent === true
+          );
           await moveVisit(tx, locked, "checked_in", {
             action: "checked_in",
             performedBy: guardId,
@@ -121,7 +136,10 @@ export async function POST(request: NextRequest) {
       }
 
       case "check_in_from_invitation": {
-        const { invitationId } = data as { invitationId?: string };
+        const { invitationId, confirmedDifferent } = data as {
+          invitationId?: string;
+          confirmedDifferent?: unknown;
+        };
         if (!invitationId) {
           return json({ error: "invitationId required" }, { status: 400 });
         }
@@ -162,6 +180,11 @@ export async function POST(request: NextRequest) {
           }
 
           await assertRoomInside(tx, inv.residentId);
+          await assertNotListed(
+            tx,
+            { hostelId, guardId, invitationId: inv.id, visitCode: inv.visitCode },
+            confirmedDifferent === true
+          );
 
           const [created] = await tx
             .insert(visits)
@@ -243,6 +266,7 @@ export async function POST(request: NextRequest) {
           entityId: visitId,
           link: "/dashboard/resident/active",
         });
+        await alertIfListed(visit.invitationId, visit.visitCode);
         return json({ success: true });
       }
 
@@ -280,6 +304,7 @@ export async function POST(request: NextRequest) {
           entityId: invitationId,
           link: "/dashboard/resident/active",
         });
+        await alertIfListed(inv.id, inv.visitCode);
         return json({ success: true });
       }
 

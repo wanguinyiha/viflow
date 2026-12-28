@@ -124,6 +124,7 @@ export async function lockVisit(tx: Tx, where: SQL | undefined) {
       id: visits.id,
       status: visits.status,
       visitCode: visits.visitCode,
+      invitationId: visits.invitationId,
       residentId: visits.residentId,
       checkedInAt: visits.checkedInAt,
       checkedOutAt: visits.checkedOutAt,

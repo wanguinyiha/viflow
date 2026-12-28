@@ -13,6 +13,8 @@ export interface GateAction {
   /** No names: this stays on a device that several guards may share. */
   code: string;
   at: number;
+  /** The guard compared the ID: this is not the person on the watchlist. */
+  confirmedDifferent?: boolean;
 }
 
 const STORAGE_KEY = "viflow_gate_queue";
@@ -95,6 +97,7 @@ export async function recordGateAction(
       const res = await post("/api/guard/crud", {
         action: `${action.action}_visit`,
         visitId: action.visitId,
+        confirmedDifferent: action.confirmedDifferent,
       });
       if (res.ok) return { kind: "saved" };
       if (res.status < 500) {
@@ -140,6 +143,7 @@ async function send(guardId: string): Promise<SendReport> {
       const res = await post("/api/guard/offline-actions", {
         action: item.action,
         visitId: item.visitId,
+        confirmedDifferent: item.confirmedDifferent,
         ageMs: Math.max(0, Date.now() - item.at),
       });
       if (res.status === 401 || res.status === 403) {
