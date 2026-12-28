@@ -17,6 +17,19 @@ import { emailKey, findMatch, type WatchlistMatch } from "@/lib/watchlist-match"
 const present = (values: (string | null | undefined)[]) =>
   values.filter((value): value is string => !!value);
 
+function loadList(client: Tx | typeof db, hostelId: string | null) {
+  return client
+    .select({
+      fullName: watchlistEntries.fullName,
+      idNumber: watchlistEntries.idNumber,
+      email: watchlistEntries.email,
+      phone: watchlistEntries.phone,
+      plate: watchlistEntries.plate,
+    })
+    .from(watchlistEntries)
+    .where(hostelScope(hostelId, watchlistEntries.hostelId));
+}
+
 /**
  * Compares the visitors of these invitations with the hostel's own watchlist.
  * Returns only the invitations that match. The caller must already have
@@ -30,16 +43,7 @@ export async function matchInvitations(
   const matches = new Map<string, WatchlistMatch>();
   if (invitationIds.length === 0) return matches;
 
-  const list = await client
-    .select({
-      fullName: watchlistEntries.fullName,
-      idNumber: watchlistEntries.idNumber,
-      email: watchlistEntries.email,
-      phone: watchlistEntries.phone,
-      plate: watchlistEntries.plate,
-    })
-    .from(watchlistEntries)
-    .where(hostelScope(hostelId, watchlistEntries.hostelId));
+  const list = await loadList(client, hostelId);
   if (list.length === 0) return matches;
 
   const invited = await client
@@ -109,6 +113,21 @@ export async function matchInvitation(
   invitationId: string
 ): Promise<WatchlistMatch | null> {
   return (await matchInvitations(client, hostelId, [invitationId])).get(invitationId) ?? null;
+}
+
+/** The same for a courier, of whom we only know what they told the guard. */
+export async function matchCourier(
+  hostelId: string | null,
+  courier: { courierName: string; phone: string | null; plate: string | null }
+): Promise<WatchlistMatch | null> {
+  return findMatch(await loadList(db, hostelId), {
+    names: [courier.courierName],
+    idNumbers: [],
+    scannedIdNumbers: [],
+    emails: [],
+    phones: present([courier.phone]),
+    plates: present([courier.plate]),
+  });
 }
 
 interface GateVisitor {

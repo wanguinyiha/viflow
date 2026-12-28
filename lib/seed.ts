@@ -10,6 +10,7 @@ import {
   activityReviews,
   auditLogs,
   consents,
+  deliveries,
   domainEvents,
   favouriteVisitors,
   hostels,
@@ -25,6 +26,7 @@ import {
   visitLogs,
   visits,
   visitorProfiles,
+  watchlistEntries,
 } from "./db/schema.ts";
 
 // The seeder only runs query-builder calls; drop the driver-specific $client
@@ -51,6 +53,8 @@ export async function seedDemo(db: Db): Promise<string[]> {
     consents,
     idempotencyKeys,
     domainEvents,
+    deliveries,
+    watchlistEntries,
     rooms,
     profiles,
   ] as const;

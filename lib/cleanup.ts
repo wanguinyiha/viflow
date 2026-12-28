@@ -1,7 +1,7 @@
-import { and, eq, exists, inArray, isNotNull, not, notInArray, or, sql } from "drizzle-orm";
+import { and, eq, exists, inArray, isNotNull, lt, not, notInArray, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { hostels, invitations, visitorProfiles, visits } from "@/lib/db/schema";
-import { DEFAULT_ID_PHOTO_DAYS } from "@/lib/policy";
+import { deliveries, hostels, invitations, visitorProfiles, visits } from "@/lib/db/schema";
+import { DEFAULT_ID_PHOTO_DAYS, DELIVERY_RECORD_DAYS } from "@/lib/policy";
 import { INVITATION_ENTRY_STATES } from "@/lib/state-machine";
 import { removeUpload } from "@/lib/storage";
 import { invitationClosesAt } from "@/lib/visit-rules";
@@ -123,10 +123,22 @@ export async function deleteOldIdPhotos(): Promise<number> {
   return deleted;
 }
 
+/** Deletes the details of couriers who left long ago. Someone still inside stays listed. */
+export async function deleteOldDeliveries(): Promise<number> {
+  const deleted = await db
+    .delete(deliveries)
+    .where(lt(deliveries.leftAt, sql`now() - make_interval(days => ${DELIVERY_RECORD_DAYS})`))
+    .returning({ id: deliveries.id });
+  return deleted.length;
+}
+
 export async function runCleanup() {
   const expired = await expireInvitations();
   const photos = await deleteOldIdPhotos();
-  if (expired + photos > 0) {
-    console.info(`[cleanup] ${expired} invitations expired, ${photos} ID photos deleted`);
+  const couriers = await deleteOldDeliveries();
+  if (expired + photos + couriers > 0) {
+    console.info(
+      `[cleanup] ${expired} invitations expired, ${photos} ID photos and ${couriers} deliveries deleted`
+    );
   }
 }

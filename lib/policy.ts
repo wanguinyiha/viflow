@@ -10,6 +10,8 @@ export const POLICY_URL = "/privacy";
 
 /** Days an ID photo is kept after the last visit, unless a hostel changes it. */
 export const DEFAULT_ID_PHOTO_DAYS = 90;
+/** Days the details of a courier are kept after they left. */
+export const DELIVERY_RECORD_DAYS = 90;
 /** Also a database rule on the hostels table. */
 export const MAX_ID_PHOTO_DAYS = 365;
 

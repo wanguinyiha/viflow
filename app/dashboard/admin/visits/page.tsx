@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import DashboardShell from "@/components/DashboardShell";
 import PageHeader from "@/components/ui/PageHeader";
@@ -167,6 +168,14 @@ export default function AdminVisitsPage() {
       <PageHeader
         title="Visits"
         description="View and manage all visits across the system."
+        action={
+          <Link
+            href="/dashboard/admin/deliveries"
+            className="focus-ring rounded-card border border-ink/15 px-4 py-2 text-sm font-medium text-ink hover:bg-ink/5"
+          >
+            Deliveries
+          </Link>
+        }
       />
 
       <div className="mt-6">

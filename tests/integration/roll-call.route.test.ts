@@ -86,7 +86,7 @@ describe("roll call", () => {
     );
     expect(lines[5]).toMatch(/^,Resident,Res Test,,Block A,Room T-\w+,,,$/);
     expect(await db.select().from(auditLogs)).toMatchObject([
-      { action: "roll_call_downloaded", userId: admin.id, details: { visitors: 1, residents: 1 } },
+      { action: "roll_call_downloaded", userId: admin.id, details: { visitors: 1, deliveries: 0, residents: 1 } },
     ]);
   });
 
@@ -96,7 +96,7 @@ describe("roll call", () => {
     expect((await get()).status).toBe(403);
     expect((await get("?format=csv")).status).toBe(403);
     as("admin", null);
-    expect(await (await get()).json()).toEqual({ visitors: [], resident_count: 0 });
+    expect(await (await get()).json()).toEqual({ visitors: [], deliveries: [], resident_count: 0 });
   });
 });
 

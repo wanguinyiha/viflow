@@ -2,6 +2,7 @@ import Header from "@/components/Header";
 import CtaFooter from "@/components/CtaFooter";
 import {
   DEFAULT_ID_PHOTO_DAYS,
+  DELIVERY_RECORD_DAYS,
   MAX_ID_PHOTO_DAYS,
   POLICY_VERSION,
   policyVersionLabel,
@@ -61,7 +62,9 @@ export default function Privacy() {
                   profile information is retained as long as the visitor&apos;s account is active. Photos of identity
                   documents are only accessible to the visitor and authorized administrators. They are deleted
                   automatically after the visitor&apos;s last visit: {DEFAULT_ID_PHOTO_DAYS} days later, unless the
-                  hostel has chosen another period of at most {MAX_ID_PHOTO_DAYS} days.
+                  hostel has chosen another period of at most {MAX_ID_PHOTO_DAYS} days. When a courier is let in, the
+                  guard writes down their name and, if given, their company, phone number and number plate. These
+                  details are deleted {DELIVERY_RECORD_DAYS} days after they leave.
                 </p>
               </div>
               <div>
