@@ -469,6 +469,38 @@ export const auditLogs = pgTable(
   ]
 );
 
+/** Couriers a guard let in for a short time; deleted later by lib/cleanup.ts. */
+export const deliveries = pgTable(
+  "deliveries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    hostelId: uuid("hostel_id")
+      .notNull()
+      .references(() => hostels.id, { onDelete: "cascade" }),
+    residentId: uuid("resident_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    roomId: uuid("room_id")
+      .notNull()
+      .references(() => rooms.id, { onDelete: "restrict" }),
+    courierName: text("courier_name").notNull(),
+    company: text("company"),
+    phone: text("phone"),
+    plate: text("plate"),
+    enteredAt: timestamptz("entered_at"),
+    leaveBy: timestamp("leave_by", { withTimezone: true }).notNull(),
+    leftAt: timestamp("left_at", { withTimezone: true }),
+    lateAlertAt: timestamp("late_alert_at", { withTimezone: true }),
+    recordedBy: uuid("recorded_by").references(() => profiles.id, {
+      onDelete: "set null",
+    }),
+  },
+  (t) => [
+    index("idx_deliveries_hostel_entered").on(t.hostelId, t.enteredAt),
+    index("idx_deliveries_inside").on(t.hostelId).where(sql`left_at is null`),
+  ]
+);
+
 /** People a hostel does not admit; compared at the gate by lib/watchlist.ts. */
 export const watchlistEntries = pgTable(
   "watchlist_entries",

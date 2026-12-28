@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import DashboardShell from "@/components/DashboardShell";
 import WatchlistWarning from "@/components/WatchlistWarning";
@@ -313,7 +314,18 @@ export default function VerifyVisitor({ publicKey }: { publicKey: string }) {
 
   return (
     <DashboardShell role="guard" roleLabel="Guard" personName={profile?.full_name ?? "Guard"}>
-      <PageHeader title="Verify Visitor" description="Enter a visit code to verify a visitor." />
+      <PageHeader
+        title="Verify Visitor"
+        description="Enter a visit code to verify a visitor."
+        action={
+          <Link
+            href="/dashboard/guard/deliveries"
+            className="focus-ring rounded-card border border-ink/20 px-4 py-2.5 text-sm font-medium text-ink hover:border-ink/40"
+          >
+            Delivery without a code
+          </Link>
+        }
+      />
 
       <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_1.2fr]">
         {/* Search */}

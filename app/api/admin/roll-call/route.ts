@@ -5,7 +5,7 @@ import { csvPhone, toCsv } from "@/lib/csv";
 import { db } from "@/lib/db";
 import { auditLogs } from "@/lib/db/schema";
 import { formatDateTime, hostelDay } from "@/lib/hostel-time";
-import { listResidentsLivingIn, listVisitorsInside } from "@/lib/inside";
+import { listDeliveriesInside, listResidentsLivingIn, listVisitorsInside } from "@/lib/inside";
 import { bareRoomNumber } from "@/lib/room-label";
 
 export const dynamic = "force-dynamic";
@@ -19,12 +19,13 @@ export async function GET(request: NextRequest) {
   if (!auth.ok) return auth.response;
   const { hostelId, userId } = auth;
 
-  const [visitors, residents] = await Promise.all([
+  const [visitors, deliveries, residents] = await Promise.all([
     listVisitorsInside(hostelId),
+    listDeliveriesInside(hostelId),
     listResidentsLivingIn(hostelId),
   ]);
   if (request.nextUrl.searchParams.get("format") !== "csv") {
-    return json({ visitors, residentCount: residents.length });
+    return json({ visitors, deliveries, residentCount: residents.length });
   }
 
   const now = new Date();
@@ -32,7 +33,7 @@ export async function GET(request: NextRequest) {
     action: "roll_call_downloaded",
     entityType: "hostel",
     entityId: hostelId,
-    details: { visitors: visitors.length, residents: residents.length },
+    details: { visitors: visitors.length, deliveries: deliveries.length, residents: residents.length },
     userId,
     hostelId,
   });
@@ -46,8 +47,11 @@ export async function GET(request: NextRequest) {
     ["Residents are listed by room. The system does not know who is at home."],
     [],
     ["Safe", "Type", "Name", "Phone", "Block", "Room", "Visiting", "Host phone", "Inside since"],
-    ...visitors.map((v) => [
-      "", "Visitor", v.name, csvPhone(v.phone), ...room(v), v.hostName, csvPhone(v.hostPhone),
+    ...[
+      ...visitors.map((v) => ({ ...v, type: "Visitor" })),
+      ...deliveries.map((d) => ({ ...d, type: "Delivery" })),
+    ].map((v) => [
+      "", v.type, v.name, csvPhone(v.phone), ...room(v), v.hostName, csvPhone(v.hostPhone),
       formatDateTime(v.since),
     ]),
     ...residents.map((r) => ["", "Resident", r.name, csvPhone(r.phone), ...room(r), "", "", ""]),

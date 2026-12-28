@@ -163,6 +163,14 @@ check-in, inside one transaction with the rows locked:
 - The resident has fewer than four visitors inside. Creating an invitation
   also requires fewer than four visitors planned for overlapping dates.
 
+### Deliveries
+
+A guard lets a courier in for 15, 30 or 60 minutes without an invitation
+(`deliveries`, `app/api/guard/deliveries`). The resident is told, the courier is
+compared with the watchlist, and appears on the roll call until the guard marks
+them as gone. Late couriers are reported like late visitors. Their details are
+deleted 90 days after they leave. This needs a connection.
+
 ### Watchlist
 
 Admins list people who may not enter their hostel (`watchlist_entries`).
@@ -225,14 +233,14 @@ Properties:
 | Zod validation on every mutating route | per-route schemas |
 | Audit log of sensitive actions | `audit_logs` table |
 
-## Data model (21 tables)
+## Data model (22 tables)
 
 - **Identity**: `profiles`, `password_reset_tokens`, `email_codes`, `consents`
 - **Tenancy**: `hostels`, `rooms`
 - **Domain**: `resident_profiles`, `residency_requests`, `visitor_profiles`, `vehicles`,
   `favourite_visitors`
 - **Lifecycle**: `invitations`, `visits`, `visit_logs`, `verifications`,
-  `watchlist_entries`
+  `watchlist_entries`, `deliveries`
 - **Platform**: `audit_logs`, `activity_reviews`, `notifications`,
   `idempotency_keys`, `domain_events`
 

@@ -1,8 +1,9 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { leaveBy } from "@/lib/curfew";
 import { db } from "@/lib/db";
 import {
+  deliveries,
   hostels,
   invitations,
   profiles,
@@ -47,6 +48,29 @@ export async function listVisitorsInside(hostelId: string | null) {
       return { ...row, since, leaveBy: leaveBy({ checkedInAt: since, visitStart, visitEnd, curfew }) };
     })
     .sort(compareRooms);
+}
+
+/** Every courier who has not left yet, in the same shape as the visitors. */
+export async function listDeliveriesInside(hostelId: string | null) {
+  const rows = await db
+    .select({
+      id: deliveries.id,
+      name: deliveries.courierName,
+      company: deliveries.company,
+      phone: deliveries.phone,
+      hostName: host.fullName,
+      hostPhone: host.phone,
+      block: rooms.block,
+      roomNumber: rooms.roomNumber,
+      since: deliveries.enteredAt,
+      leaveBy: deliveries.leaveBy,
+    })
+    .from(deliveries)
+    .innerJoin(host, eq(host.id, deliveries.residentId))
+    .innerJoin(rooms, eq(rooms.id, deliveries.roomId))
+    .where(and(isNull(deliveries.leftAt), hostelScope(hostelId, deliveries.hostelId)))
+    .orderBy(deliveries.leaveBy);
+  return rows;
 }
 
 /** Everyone who lives in the hostel, by room. We do not know who is at home. */

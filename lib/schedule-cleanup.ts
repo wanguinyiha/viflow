@@ -22,4 +22,7 @@ export function scheduleLateAlerts() {
   repeat("late visitors", 5 * MINUTE_MS, async () =>
     (await import("@/lib/curfew-alerts")).alertLateVisitors()
   );
+  repeat("late deliveries", 5 * MINUTE_MS, async () =>
+    (await import("@/lib/curfew-alerts")).alertLateDeliveries()
+  );
 }

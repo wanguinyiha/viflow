@@ -79,6 +79,9 @@ export default function GuardDashboard() {
         <a href="/dashboard/guard/verify" className="focus-ring rounded-card bg-navy px-5 py-2.5 text-sm font-medium text-on-navy hover:bg-navy-light">
           Verify Visitor
         </a>
+        <a href="/dashboard/guard/deliveries" className="focus-ring rounded-card border border-ink/20 px-5 py-2.5 text-sm text-ink hover:border-ink/40">
+          Deliveries
+        </a>
         <a href="/dashboard/guard/active" className="focus-ring rounded-card border border-ink/20 px-5 py-2.5 text-sm text-ink hover:border-ink/40">
           Active Visitors
         </a>
