@@ -1,7 +1,44 @@
-It should cover:
-- What features were tested.
-- How many tests passed, failed, were blocked, or were not run.
-- Which defects were found.
-- Which fixes were verified.
-- Remaining risks and limitations.
-- Your recommendation about the application's readiness
+# ViFlow Test Summary
+
+This describes the automated tests in the repository. For current results, see the
+[CI runs](https://github.com/wanguinyiha/viflow/actions/workflows/ci.yml).
+
+## What runs on every pull request
+
+| Check | Scope |
+|---|---|
+| Lint and types | ESLint and strict TypeScript |
+| Unit tests | `tests/unit` |
+| Integration tests | `tests/integration`, against a real PostgreSQL database |
+| Production build | `next build` |
+| End-to-end tests | `tests/e2e`, in Chromium against the production build |
+
+## What is covered
+
+| Area | Examples |
+|---|---|
+| Access | Roles, separation between hostels, deactivated accounts, sessions ended by a password reset |
+| Accounts | Email confirmation, password reset, limits on login attempts, approval of new residents |
+| Visits | Allowed status changes, visiting times, the limit of four visitors, two requests at the same moment |
+| Gate | Lookup by code, offline check-in and check-out, watchlist, deliveries |
+| Safety | Roll call and its download, curfew and late alerts |
+| Personal data | Who can see which details, ID photo access, withdrawal, deletion after the set period |
+| Failures | Pages show an error instead of an empty list, for example |
+
+## What is not covered
+
+- **Load.** `tests/load/seed-load.js` calls an address that no longer exists.
+  There are no valid performance figures.
+- **Firefox, Safari and phones.** The Playwright profiles exist but do not run in CI.
+- **Real email.** Tests replace the mail server.
+- **ID photo reading on real documents.** Its accuracy has not been measured.
+- **Accessibility.** There are no automated checks.
+- **Independent security testing.** None has been done.
+- **Manual test cycle.** The cases in [test-cases.md](test-cases.md) have not been
+  carried out, see [test-execution.md](test-execution.md).
+
+## Readiness
+
+The main flows are tested automatically and suitable for a demonstration. Before
+real visitor data is used, the application still needs a load test, a trial with
+guards on their own devices, and a legal review of the privacy policy.

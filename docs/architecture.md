@@ -33,8 +33,11 @@
 Every request passes `proxy.ts` (Next 16's middleware convention):
 
 1. **Rate limit** — POSTs to credential/signup/reset/registration endpoints are
-   counted per IP+path in a fixed-window in-memory store; over-limit requests
-   get `429` + `Retry-After`.
+   counted per address and path in the `rate_limits` table; over-limit requests
+   get `429` + `Retry-After`. The address is the one our own proxy saw
+   (`lib/client-ip.ts`, `TRUSTED_PROXY_COUNT`), not what the sender claims, so
+   the app must run behind a proxy or load balancer. Wrong passwords are also
+   counted per account (`lib/login.ts`), whatever address they come from.
 2. **API passthrough** — `/api/*` continues to the route handler, where
    `requireUser()` (`lib/api-auth.ts`) re-reads the profile from the DB and
    enforces role allow-lists.
@@ -222,7 +225,7 @@ Properties:
 
 | Layer | Where |
 |-------|-------|
-| Rate limiting (login, signup, reset, registration) | `proxy.ts` + `lib/rate-limit.ts` |
+| Rate limiting (login, signup, reset, registration) | `proxy.ts`, `lib/rate-limit.ts`, `lib/login.ts` |
 | Role guards (pages) | `proxy.ts` |
 | Role guards (API) | `lib/api-auth.ts` `requireUser(roles)` |
 | Security headers (content security policy, HSTS, nosniff, frame-deny, referrer, permissions-policy) | `next.config.ts` |
@@ -233,7 +236,7 @@ Properties:
 | Zod validation on every mutating route | per-route schemas |
 | Audit log of sensitive actions | `audit_logs` table |
 
-## Data model (22 tables)
+## Data model (23 tables)
 
 - **Identity**: `profiles`, `password_reset_tokens`, `email_codes`, `consents`
 - **Tenancy**: `hostels`, `rooms`
@@ -242,7 +245,7 @@ Properties:
 - **Lifecycle**: `invitations`, `visits`, `visit_logs`, `verifications`,
   `watchlist_entries`, `deliveries`
 - **Platform**: `audit_logs`, `activity_reviews`, `notifications`,
-  `idempotency_keys`, `domain_events`
+  `idempotency_keys`, `domain_events`, `rate_limits`
 
 Migrations are generated with drizzle-kit and applied by
 `npm run db:migrate` (`drizzle/*.sql`).

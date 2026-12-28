@@ -29,21 +29,27 @@ The system supports four roles: Visitor, Resident, Guard, and Admin.
 
 ## 4. Testing Approach
 
-Testing will begin with manual test design and execution. API tests and automated browser tests will be introduced as the project progresses.
+Most checks are automated, in three layers:
 
-Each test will have defined preconditions, steps, expected results, and an execution status.
+| Layer | Tool | What it checks |
+|---|---|---|
+| Unit | Vitest | Pure logic: status changes, dates, matching, parsing |
+| Integration | Vitest | API routes against a real PostgreSQL database, with only the login replaced |
+| End-to-end | Playwright | Complete flows in a browser against the running application |
 
-Defects will be documented, investigated, fixed where appropriate, and retested.
+The unit, integration and Chromium end-to-end tests run on every pull request. A fixed defect gets a test that fails without the fix where possible.
+
+Manual tests cover what automation does not. Each has defined preconditions, steps, expected results, and an execution status. Defects are documented, investigated, fixed where appropriate, and retested.
+
+Current coverage and known gaps are in [test-summary.md](test-summary.md).
 
 ## 5. Test Environment
 
-- Application: ViFlow development environment
-- Frontend: Record the framework and version in use
-- Backend: Express.js, if confirmed in the current implementation
-- Database: PostgreSQL
-- API testing: Postman
-- Browser automation: Playwright, to be introduced
-- Source control: Git and GitHub
+- Application: Next.js (pages and API routes in one application), versions in `package.json`
+- Database: PostgreSQL 16 or newer, with a separate test database
+- Automated tests: Vitest and Playwright
+- Manual API testing: Postman
+- Source control and automated checks: Git, GitHub and GitHub Actions
 
 ## 6. Test Data and Safety
 

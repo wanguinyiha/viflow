@@ -11,9 +11,17 @@ Postgres, Drizzle, and Auth.js.
 - **Four roles** — admin, resident, guard, visitor, each with its own dashboard
   and proxy-enforced route guards
 - **Invitation → visit lifecycle** enforced by an explicit state machine
-  (no sneaky status jumps: `pending → accepted → checked_in → checked_out`)
+  (no sneaky status jumps: `authorized → checked_in → checked_out`)
 - **Offline guard verification** — guards download an Ed25519-signed snapshot and
-  verify visit codes with zero connectivity; signatures verify in the browser
+  verify visit codes with zero connectivity; signatures verify in the browser.
+  Check-ins and check-outs made offline are sent once the connection is back
+- **Watchlist** — an ID number or email on the hostel's list blocks entry; a
+  similar name, phone or number plate only warns the guard
+- **Roll call and curfew** — who is inside right now, downloadable for an
+  evacuation, and alerts when a visitor stays too long
+- **Delivery pass** — couriers get in for 15 to 60 minutes without an invitation
+- **Resident onboarding** — residents sign up themselves, confirm their email
+  address and are approved by an admin; rooms can be imported from a CSV file
 - **Installable PWA** with an offline fallback page and cache strategy that
   never caches authenticated API responses
 - **Local ID OCR** — uploaded ID photos are read with tesseract.js on the server;
@@ -21,8 +29,10 @@ Postgres, Drizzle, and Auth.js.
   (`id_mismatch`, `low_confidence`, …) for human review, never auto-rejection
 - **DPA consent tracking** — versioned privacy-policy acceptance on signup,
   withdrawable at any time
-- **Abuse protection** — per-IP rate limits on login, signup, and password
-  reset, plus strict security headers
+- **Limited storage of ID photos** — deleted after a number of days that each
+  hostel sets itself (90 by default)
+- **Abuse protection** — limits per address on login, signup, and password
+  reset, a limit on wrong passwords per account, and strict security headers
 - **Multi-tenant** — hostels are the tenant root; profiles, rooms, visits, and
   invitations all scope to a `hostelId`
 
@@ -68,6 +78,8 @@ Then edit `.env`:
 | `DATABASE_URL` | Point at your Postgres, e.g. `postgres://postgres@127.0.0.1:5432/viflow` |
 | `AUTH_SECRET` | `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"` |
 | `ACCESS_CODE_PRIVATE_KEY` / `ACCESS_CODE_PUBLIC_KEY` | `npm run key:generate` (offline snapshot signing) |
+| `SMTP_*` | Your mail server. Optional for local work, required in production |
+| `TRUSTED_PROXY_COUNT` | Optional, see [Running it for real](#running-it-for-real) |
 
 Create the databases:
 
@@ -155,6 +167,20 @@ Notes:
 - Uploaded ID documents persist in `./uploads` (bind-mounted into the
   container).
 
+## Running it for real
+
+- **Use a host that keeps the server running** (a container or VM, not
+  serverless functions). Expired ID photos are deleted and late visitors
+  reported by jobs inside the server.
+- **Put it behind a proxy or load balancer** that adds the caller's address to
+  `X-Forwarded-For`. Without one, callers can invent their address and avoid the
+  limits per address. Set `TRUSTED_PROXY_COUNT=2` when a CDN stands in front of
+  the host's own proxy.
+- **Set up SMTP.** New accounts confirm their email address with a code.
+- **Keep `./uploads` on permanent storage.** It holds the ID photos.
+- **Have the privacy policy checked.** The text in the app is a placeholder, not
+  legal advice.
+
 ## Scripts
 
 | Command | Purpose |
@@ -174,12 +200,15 @@ Notes:
 
 - **Unit + integration** — Vitest against a throwaway database
   (`TEST_DATABASE_URL`); route handlers are tested directly with mocked auth.
-- **E2E** — Playwright across four projects (desktop chromium/firefox/webkit +
-  iPhone). The suite seeds itself and shares one database, so it runs with
-  `workers: 1`.
+- **E2E** — Playwright in Chromium, with Firefox, WebKit and an iPhone profile
+  available for local runs. The suite shares one database, so it runs with
+  `workers: 1`. **It replaces everything in the database of the server on port
+  3000 with demo data**, so never point it at data you want to keep.
 - **CI** — every push/PR runs lint, typecheck, the full Vitest suite, a
   production build, and the chromium e2e suite against a fresh Postgres
   service container (`.github/workflows/ci.yml`).
+
+What is covered and what is not: [docs/test-summary.md](docs/test-summary.md).
 
 ## Project structure
 
@@ -201,5 +230,5 @@ viflow/
 - [Architecture](docs/architecture.md) — auth, tenancy, state machine, offline codes
 - [Tools & trade-offs](docs/tools.md) — why each dependency was chosen
 - [Interview Q&A](docs/interview-qa.md) — design decisions explained
-- [Testing docs](docs/testing-strategy.md) — strategy, cases, execution reports
+- [Testing strategy](docs/testing-strategy.md) and [summary](docs/test-summary.md) — approach, coverage, known gaps
 - [Screenshot capture guide](docs/capture-guide.md) — for the portfolio/LinkedIn pass

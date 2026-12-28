@@ -11,7 +11,6 @@ import { db } from "@/lib/db";
 import { emailCodes, profiles } from "@/lib/db/schema";
 import { sendPasswordReset } from "@/lib/password-reset";
 import { passwordVersion } from "@/lib/password-version";
-import { resetRateLimits } from "@/lib/rate-limit";
 import { createUser, resetDb } from "../helpers/db";
 
 const { authMock, codeMail, resetMail } = vi.hoisted(() => ({
@@ -61,7 +60,6 @@ beforeEach(async () => {
   vi.stubEnv("AUTH_SECRET", "test-secret");
   codeMail.mockReset().mockResolvedValue({ error: null });
   resetMail.mockReset().mockResolvedValue({ error: null });
-  resetRateLimits();
   await resetDb();
 });
 afterEach(() => vi.unstubAllEnvs());

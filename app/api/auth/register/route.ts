@@ -3,7 +3,8 @@ import bcrypt from "bcryptjs";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { pgErrorCode } from "@/lib/api-response";
-import { clientIp, recordConsent } from "@/lib/consent";
+import { clientIp } from "@/lib/client-ip";
+import { recordConsent } from "@/lib/consent";
 import { db } from "@/lib/db";
 import { profiles, visitorProfiles } from "@/lib/db/schema";
 import { emailConfigured } from "@/lib/email-config";
@@ -73,7 +74,7 @@ export async function POST(request: Request) {
         .values({ userId: profile.id, fullName, email });
     }
 
-    await recordConsent(profile.id, POLICY_VERSION, clientIp(request));
+    await recordConsent(profile.id, POLICY_VERSION, clientIp(request.headers));
   } catch (err) {
     // Unique violation (email registered between our check and the insert)
     if (pgErrorCode(err) === "23505") {

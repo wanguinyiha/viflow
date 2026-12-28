@@ -668,6 +668,17 @@ export const passwordResetTokens = pgTable(
   ]
 );
 
+/** Attempts per hashed key until resetAt (lib/rate-limit.ts). */
+export const rateLimits = pgTable(
+  "rate_limits",
+  {
+    key: text("key").primaryKey(),
+    count: integer("count").notNull(),
+    resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("idx_rate_limits_reset_at").on(t.resetAt)]
+);
+
 /** The newest confirmation code of an account; at most one works at a time. */
 export const emailCodes = pgTable("email_codes", {
   userId: uuid("user_id")
