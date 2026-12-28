@@ -7,6 +7,8 @@ import EmptyState from "@/components/ui/EmptyState";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { showToast } from "@/components/ui/Toast";
 import { useAuth } from "@/lib/context/AuthContext";
+import { fetchJson } from "@/lib/fetch-json";
+import { useLoadError } from "@/lib/use-load-error";
 import Image from "next/image";
 import { formatTime } from "@/lib/hostel-time";
 
@@ -22,6 +24,7 @@ interface ActiveVisit {
 
 export default function ActiveVisitsPage() {
   const { user: profile, loading: authLoading } = useAuth();
+  const showLoadError = useLoadError();
   const [visits, setVisits] = useState<ActiveVisit[]>([]);
   const [loading, setLoading] = useState(true);
   const [cancelTarget, setCancelTarget] = useState<ActiveVisit | null>(null);
@@ -30,14 +33,11 @@ export default function ActiveVisitsPage() {
     async function load() {
       if (!profile) return;
 
-      const res = await fetch("/api/resident/data?type=active");
-      const json = await res.json();
-
-      setVisits((json.data ?? []) as ActiveVisit[]);
+      setVisits((await fetchJson<{ data: ActiveVisit[] }>("/api/resident/data?type=active")).data);
       setLoading(false);
     }
-    load();
-  }, [profile]);
+    load().catch(showLoadError);
+  }, [profile, showLoadError]);
 
   async function handleCancelVisit() {
     if (!cancelTarget || !profile) return;

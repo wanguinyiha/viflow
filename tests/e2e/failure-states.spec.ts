@@ -24,6 +24,39 @@ test.describe("when the server fails", () => {
     await expect(page.getByText("Total Visitors")).toBeVisible();
   });
 
+  const LISTS = {
+    admin: [
+      "users", "residents", "visitors", "guards", "rooms", "invitations", "visits",
+      "vehicles", "verifications", "activity", "audit",
+    ],
+    guard: ["", "active", "log", "activity"],
+    resident: ["", "visitors", "favourites", "invitations", "invitations/new", "active", "history"],
+    visitor: [""],
+  };
+  for (const [role, pages] of Object.entries(LISTS)) {
+    test(`no ${role} page passes a failure off as an empty list, and each can retry`, async ({ page }) => {
+      test.setTimeout(120_000);
+      await login(page, `${role}@viflow.com`, `${role}123`);
+      let failing = true;
+      await page.route(`**/api/${role}/data**`, (route) =>
+        failing ? route.fulfill({ status: 500, json: { error: "Internal error" } }) : route.continue()
+      );
+      for (const name of pages) {
+        failing = true;
+        await page.goto(`/dashboard/${role}/${name}`);
+        const message = page.getByText("Could not load this page");
+        await expect(message, `/${role}/${name}`).toBeVisible();
+        await expect(page.getByRole("navigation").first()).toBeVisible();
+
+        failing = false;
+        await page.getByRole("button", { name: "Try again" }).click();
+        await expect(page.locator(".animate-pulse"), `/${role}/${name}`).toHaveCount(0);
+        await expect(message).toHaveCount(0);
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      }
+    });
+  }
+
   test("a failed action shows a message on screen", async ({ page }) => {
     await login(page, "admin@viflow.com", "admin123");
     await page.route("**/api/me/password-reset", (route) =>

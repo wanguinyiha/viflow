@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import DashboardShell from "@/components/DashboardShell";
 import StatCard from "@/components/ui/StatCard";
 import { useAuth } from "@/lib/context/AuthContext";
+import { fetchJson } from "@/lib/fetch-json";
+import { useLoadError } from "@/lib/use-load-error";
 import { formatTime } from "@/lib/hostel-time";
 
 interface TodayLog {
@@ -15,6 +17,7 @@ interface TodayLog {
 
 export default function GuardDashboard() {
   const { user: profile, loading: authLoading } = useAuth();
+  const showLoadError = useLoadError();
   const [stats, setStats] = useState({
     visitorsToday: 0,
     currentlyInside: 0,
@@ -28,21 +31,26 @@ export default function GuardDashboard() {
     if (authLoading || !profile) return;
 
     async function load() {
-      const res = await fetch("/api/guard/data?type=stats");
-      const json = await res.json();
+      const json = await fetchJson<{
+        visitors_today: number;
+        currently_inside: number;
+        pending_verification: number;
+        flagged_activity: number;
+        logs: TodayLog[];
+      }>("/api/guard/data?type=stats");
 
       setStats({
-        visitorsToday: json.visitors_today ?? 0,
-        currentlyInside: json.currently_inside ?? 0,
-        pendingVerification: json.pending_verification ?? 0,
-        flaggedActivity: json.flagged_activity ?? 0,
+        visitorsToday: json.visitors_today,
+        currentlyInside: json.currently_inside,
+        pendingVerification: json.pending_verification,
+        flaggedActivity: json.flagged_activity,
       });
 
-      setLog((json.logs ?? []) as TodayLog[]);
+      setLog(json.logs);
       setLoading(false);
     }
-    load();
-  }, [authLoading, profile]);
+    load().catch(showLoadError);
+  }, [authLoading, profile, showLoadError]);
 
   if (authLoading || loading || !profile) {
     return (

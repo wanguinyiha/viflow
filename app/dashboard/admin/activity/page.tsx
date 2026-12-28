@@ -8,6 +8,8 @@ import FilterBar from "@/components/ui/FilterBar";
 import SlideOver from "@/components/ui/SlideOver";
 import { Select } from "@/components/ui/FormField";
 import { useAuth } from "@/lib/context/AuthContext";
+import { fetchJson } from "@/lib/fetch-json";
+import { useLoadError } from "@/lib/use-load-error";
 import type { Visit } from "@/lib/types";
 import { formatDateTime } from "@/lib/hostel-time";
 
@@ -27,6 +29,7 @@ function formatAction(action: string): string {
 
 export default function ActivityReviewPage() {
   const { user: profile, loading: authLoading } = useAuth();
+  const showLoadError = useLoadError();
   const [logs, setLogs] = useState<ActivityLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -36,17 +39,11 @@ export default function ActivityReviewPage() {
   useEffect(() => {
     if (authLoading || !profile) return;
     async function load() {
-      try {
-        const res = await fetch("/api/admin/data?type=activity");
-        const data = await res.json();
-        setLogs(data.logs ?? []);
-      } catch {
-        setLogs([]);
-      }
+      setLogs((await fetchJson<{ logs: ActivityLog[] }>("/api/admin/data?type=activity")).logs);
       setLoading(false);
     }
-    load();
-  }, [authLoading, profile]);
+    load().catch(showLoadError);
+  }, [authLoading, profile, showLoadError]);
 
   const filtered = useMemo(() => {
     return logs.filter((log) => {

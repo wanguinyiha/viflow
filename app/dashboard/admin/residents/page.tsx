@@ -8,6 +8,8 @@ import Modal from "@/components/ui/Modal";
 import SlideOver from "@/components/ui/SlideOver";
 import { showToast } from "@/components/ui/Toast";
 import { useAuth } from "@/lib/context/AuthContext";
+import { fetchJson } from "@/lib/fetch-json";
+import { useLoadError } from "@/lib/use-load-error";
 import type { Room } from "@/lib/types";
 import { formatDate } from "@/lib/hostel-time";
 
@@ -22,17 +24,12 @@ interface ResidentRow {
 }
 
 async function fetchResidentRows(): Promise<ResidentRow[]> {
-  try {
-    const res = await fetch("/api/admin/data?type=residents");
-    const data = await res.json();
-    return data.residents ?? [];
-  } catch {
-    return [];
-  }
+  return (await fetchJson<{ residents: ResidentRow[] }>("/api/admin/data?type=residents")).residents;
 }
 
 export default function ResidentsPage() {
   const { user: profile, loading: authLoading } = useAuth();
+  const showLoadError = useLoadError();
   const [residents, setResidents] = useState<ResidentRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -56,8 +53,8 @@ export default function ResidentsPage() {
 
   // Without the loading screen, which would close the approval list.
   const refreshResidents = useCallback(async () => {
-    setResidents(await fetchResidentRows());
-  }, []);
+    await fetchResidentRows().then(setResidents, showLoadError);
+  }, [showLoadError]);
 
   const loadResidents = useCallback(async () => {
     setLoading(true);
@@ -68,18 +65,17 @@ export default function ResidentsPage() {
   useEffect(() => {
     if (authLoading || !profile) return;
     async function fetchInitialResidents() {
-      setResidents(await fetchResidentRows());
+      await fetchResidentRows().then(setResidents, showLoadError);
       setLoading(false);
     }
     fetchInitialResidents();
-  }, [authLoading, profile]);
+  }, [authLoading, profile, showLoadError]);
 
   async function loadAvailableRooms() {
     try {
-      const res = await fetch("/api/admin/data?type=rooms");
-      const data = await res.json();
-      setAvailableRooms(data.rooms ?? []);
+      setAvailableRooms((await fetchJson<{ rooms: Room[] }>("/api/admin/data?type=rooms")).rooms);
     } catch {
+      showToast("The rooms could not be loaded. Close this and try again.", "error");
       setAvailableRooms([]);
     }
   }

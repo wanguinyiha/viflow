@@ -4,6 +4,8 @@ import { useEffect, useState, useCallback } from "react";
 import DashboardShell from "@/components/DashboardShell";
 import RoomSelect from "@/components/RoomSelect";
 import { useAuth } from "@/lib/context/AuthContext";
+import { fetchJson } from "@/lib/fetch-json";
+import { useLoadError } from "@/lib/use-load-error";
 import Modal from "@/components/ui/Modal";
 import SlideOver from "@/components/ui/SlideOver";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
@@ -36,11 +38,11 @@ interface ResidentRow {
 }
 
 interface VisitorListRow {
-  id?: string;
+  id: string;
   user_id?: string;
   full_name: string;
   email: string;
-  phone?: string | null;
+  phone: string | null;
   created_at: string;
   id_verified?: boolean;
   photo_verified?: boolean;
@@ -58,55 +60,48 @@ interface CreateUserPayload {
 }
 
 async function fetchUserRows(): Promise<UserRow[]> {
-  try {
-    const [usersRes, residentsRes, visitorsRes] = await Promise.all([
-      fetch("/api/admin/data?type=users"),
-      fetch("/api/admin/data?type=residents"),
-      fetch("/api/admin/data?type=visitor_profiles"),
-    ]);
-    const usersData = await usersRes.json();
-    const residentsData = await residentsRes.json();
-    const visitorsData = await visitorsRes.json();
+  const [usersData, residentsData, visitorsData] = await Promise.all([
+    fetchJson<{ users: UserRow[] }>("/api/admin/data?type=users"),
+    fetchJson<{ residents: ResidentRow[] }>("/api/admin/data?type=residents"),
+    fetchJson<{ visitors: VisitorListRow[] }>("/api/admin/data?type=visitor_profiles"),
+  ]);
 
-    const residents: UserRow[] = (residentsData.residents ?? []).map((r: ResidentRow) => ({
-      id: r.profile?.id ?? r.user_id,
-      full_name: r.profile?.full_name ?? "Unknown",
-      email: r.profile?.email ?? "",
-      phone: r.profile?.phone ?? null,
-      role: "resident",
-      created_at: r.created_at,
-      rooms: r.room ? { room_number: r.room.room_number, block: r.room.block } : null,
-    }));
+  const residents: UserRow[] = residentsData.residents.map((r: ResidentRow) => ({
+    id: r.profile?.id ?? r.user_id,
+    full_name: r.profile?.full_name ?? "Unknown",
+    email: r.profile?.email ?? "",
+    phone: r.profile?.phone ?? null,
+    role: "resident",
+    created_at: r.created_at,
+    rooms: r.room ? { room_number: r.room.room_number, block: r.room.block } : null,
+  }));
 
-    // Residents without a room: deactivated, or not assigned one yet.
-    const housed = new Set(residents.map((r) => r.id));
-    const unhoused: UserRow[] = (usersData.users ?? []).filter(
-      (u: UserRow) => u.role === "resident" && !housed.has(u.id)
-    );
+  // Residents without a room: deactivated, or not assigned one yet.
+  const housed = new Set(residents.map((r) => r.id));
+  const unhoused: UserRow[] = usersData.users.filter(
+    (u: UserRow) => u.role === "resident" && !housed.has(u.id)
+  );
 
-    const visitors: UserRow[] = (visitorsData.visitors ?? []).map((v: VisitorListRow) => ({
-      id: v.user_id ?? v.id,
-      full_name: v.full_name,
-      email: v.email,
-      phone: v.phone,
-      role: "visitor",
-      created_at: v.created_at,
-      id_verified: v.id_verified,
-      photo_verified: v.photo_verified,
-    }));
+  const visitors: UserRow[] = visitorsData.visitors.map((v: VisitorListRow) => ({
+    id: v.user_id ?? v.id,
+    full_name: v.full_name,
+    email: v.email,
+    phone: v.phone,
+    role: "visitor",
+    created_at: v.created_at,
+    id_verified: v.id_verified,
+    photo_verified: v.photo_verified,
+  }));
 
-    const guards: UserRow[] = (usersData.users ?? [])
-      .filter((u: UserRow) => u.role === "guard")
-      .map((u: UserRow) => ({ ...u }));
+  const guards: UserRow[] = usersData.users
+    .filter((u: UserRow) => u.role === "guard")
+    .map((u: UserRow) => ({ ...u }));
 
-    const admins: UserRow[] = (usersData.users ?? [])
-      .filter((u: UserRow) => u.role === "admin")
-      .map((u: UserRow) => ({ ...u }));
+  const admins: UserRow[] = usersData.users
+    .filter((u: UserRow) => u.role === "admin")
+    .map((u: UserRow) => ({ ...u }));
 
-    return [...admins, ...residents, ...unhoused, ...visitors, ...guards];
-  } catch {
-    return [];
-  }
+  return [...admins, ...residents, ...unhoused, ...visitors, ...guards];
 }
 
 const ROLE_TABS = ["all", "resident", "visitor", "guard", "admin"] as const;
@@ -119,6 +114,7 @@ const ROLE_COLORS: Record<string, string> = {
 
 export default function UsersPage() {
   const { user: profile, loading: authLoading } = useAuth();
+  const showLoadError = useLoadError();
   const [activeTab, setActiveTab] = useState<string>("all");
   const [users, setUsers] = useState<UserRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -135,25 +131,24 @@ export default function UsersPage() {
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
-    setUsers(await fetchUserRows());
+    await fetchUserRows().then(setUsers, showLoadError);
     setLoading(false);
-  }, []);
+  }, [showLoadError]);
 
   useEffect(() => {
     if (authLoading || !profile) return;
     async function fetchInitialUsers() {
-      setUsers(await fetchUserRows());
+      await fetchUserRows().then(setUsers, showLoadError);
       setLoading(false);
     }
     fetchInitialUsers();
-  }, [authLoading, profile]);
+  }, [authLoading, profile, showLoadError]);
 
   async function loadAvailableRooms() {
     try {
-      const res = await fetch("/api/admin/data?type=rooms");
-      const data = await res.json();
-      setAvailableRooms(data.rooms ?? []);
+      setAvailableRooms((await fetchJson<{ rooms: Room[] }>("/api/admin/data?type=rooms")).rooms);
     } catch {
+      showToast("The rooms could not be loaded. Close this and try again.", "error");
       setAvailableRooms([]);
     }
   }
@@ -175,7 +170,6 @@ export default function UsersPage() {
       if (form.role === "resident") {
         if (!form.roomId) {
           showToast("Please select a room for the resident", "error");
-          setCreating(false);
           return;
         }
         payload.roomId = form.roomId;
@@ -198,8 +192,9 @@ export default function UsersPage() {
       loadUsers();
     } catch {
       showToast("Failed to create account", "error");
+    } finally {
+      setCreating(false);
     }
-    setCreating(false);
   }
 
   async function handleDeactivate(user: UserRow) {

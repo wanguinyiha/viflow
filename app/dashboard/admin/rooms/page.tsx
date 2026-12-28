@@ -1,14 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import DashboardShell from "@/components/DashboardShell";
+import RoomImport from "@/components/RoomImport";
 import { useAuth } from "@/lib/context/AuthContext";
+import { fetchJson } from "@/lib/fetch-json";
+import { roomLabel } from "@/lib/room-label";
+import { useLoadError } from "@/lib/use-load-error";
 import SlideOver from "@/components/ui/SlideOver";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { showToast } from "@/components/ui/Toast";
 import type { Room } from "@/lib/types";
-
-const BLOCKS = ["A", "B"];
 
 function hasSpace(room: Room) {
   return room.resident_profiles.length < room.capacity;
@@ -62,6 +64,7 @@ function CapacityForm({ room, onSaved }: { room: Room; onSaved: () => void }) {
 
 export default function RoomsPage() {
   const { user: profile, loading: authLoading } = useAuth();
+  const showLoadError = useLoadError();
   const [rooms, setRooms] = useState<Room[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -70,20 +73,23 @@ export default function RoomsPage() {
   const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Room | null>(null);
 
+  // The list stays on screen while it is refreshed after a change.
+  const loadRooms = useCallback(async () => {
+    try {
+      setRooms((await fetchJson<{ rooms: Room[] }>("/api/admin/data?type=rooms")).rooms);
+      setLoading(false);
+    } catch (error) {
+      showLoadError(error);
+    }
+  }, [showLoadError]);
+
   useEffect(() => {
     if (authLoading || !profile) return;
-    loadRooms();
-  }, [authLoading, profile]);
-
-  async function loadRooms() {
-    setLoading(true);
-    try {
-      const res = await fetch("/api/admin/data?type=rooms");
-      const data = await res.json();
-      setRooms(data.rooms ?? []);
-    } catch { setRooms([]); }
-    setLoading(false);
-  }
+    async function loadInitialRooms() {
+      await loadRooms();
+    }
+    loadInitialRooms();
+  }, [authLoading, profile, loadRooms]);
 
   async function handleUnassign(residentProfileId: string) {
     try {
@@ -118,13 +124,12 @@ export default function RoomsPage() {
   const filtered = rooms.filter((r) => {
     const matchBlock = !blockFilter || r.block === blockFilter;
     const matchStatus = !statusFilter || (statusFilter === "space" ? hasSpace(r) : statusFilter === "full" ? !hasSpace(r) : r.resident_profiles.length === 0);
-    const matchSearch = !search || `Block ${r.block} Room ${r.room_number.replace(/^[AB]-/, "")}`.toLowerCase().includes(search.toLowerCase()) ||
+    const matchSearch = !search || roomLabel(r).replace(" —", "").toLowerCase().includes(search.toLowerCase()) ||
       r.resident_profiles.some((p) => p.profile?.full_name.toLowerCase().includes(search.toLowerCase()));
     return matchBlock && matchStatus && matchSearch;
   });
 
-  const blockA = rooms.filter((r) => r.block === "A").length;
-  const blockB = rooms.filter((r) => r.block === "B").length;
+  const blocks = [...new Set(rooms.map((r) => r.block))];
   const living = rooms.reduce((sum, r) => sum + r.resident_profiles.length, 0);
   const places = rooms.reduce((sum, r) => sum + r.capacity, 0);
 
@@ -141,8 +146,9 @@ export default function RoomsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="font-display text-3xl italic text-ink">Rooms</h1>
-          <p className="mt-1 text-sm text-ink/50">Block A: {blockA} rooms &middot; Block B: {blockB} rooms &middot; {living} of {places} places taken</p>
+          <p className="mt-1 text-sm text-ink/50">{rooms.length} rooms &middot; {living} of {places} places taken</p>
         </div>
+        <RoomImport onImported={loadRooms} />
       </div>
 
       <div className="mt-6 flex flex-wrap gap-3">
@@ -151,7 +157,7 @@ export default function RoomsPage() {
         <select value={blockFilter} onChange={(e) => setBlockFilter(e.target.value)}
           className="focus-ring rounded-card border border-ink/15 bg-paper px-4 py-2 text-sm">
           <option value="">All blocks</option>
-          {BLOCKS.map((b) => <option key={b} value={b}>Block {b}</option>)}
+          {blocks.map((b) => <option key={b} value={b}>Block {b}</option>)}
         </select>
         <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}
           className="focus-ring rounded-card border border-ink/15 bg-paper px-4 py-2 text-sm">
@@ -173,7 +179,7 @@ export default function RoomsPage() {
             }`}
           >
             <div className="flex items-center justify-between">
-              <span className="font-mono text-lg font-medium text-ink">Block {room.block} — Room {room.room_number.replace(/^[AB]-/, "")}</span>
+              <span className="font-mono text-lg font-medium text-ink">{roomLabel(room)}</span>
               <span className={`text-xs font-medium ${room.is_occupied ? "text-sage" : "text-ink/40"}`}>
                 {occupancy(room)}
               </span>
@@ -194,7 +200,7 @@ export default function RoomsPage() {
       )}
 
       {/* Detail SlideOver */}
-      <SlideOver open={!!selectedRoom} onClose={() => setSelectedRoom(null)} title={`Block ${selectedRoom?.block} — Room ${selectedRoom?.room_number.replace(/^[AB]-/, "")}`}>
+      <SlideOver open={!!selectedRoom} onClose={() => setSelectedRoom(null)} title={selectedRoom ? roomLabel(selectedRoom) : ""}>
         {selectedRoom && (
           <div className="space-y-6">
             <dl className="grid grid-cols-2 gap-4 text-sm">
@@ -251,7 +257,7 @@ export default function RoomsPage() {
         onClose={() => setDeleteTarget(null)}
         onConfirm={() => { if (deleteTarget) handleDelete(deleteTarget); setDeleteTarget(null); }}
         title="Delete Room"
-        message={`Delete Block ${deleteTarget?.block} — Room ${deleteTarget?.room_number.replace(/^[AB]-/, "")}? This cannot be undone.`}
+        message={`Delete ${deleteTarget ? roomLabel(deleteTarget) : ""}? This cannot be undone.`}
         confirmLabel="Delete"
         variant="danger"
       />

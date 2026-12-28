@@ -7,21 +7,18 @@ import SlideOver from "@/components/ui/SlideOver";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { showToast } from "@/components/ui/Toast";
 import { useAuth } from "@/lib/context/AuthContext";
+import { fetchJson } from "@/lib/fetch-json";
+import { useLoadError } from "@/lib/use-load-error";
 import type { Profile } from "@/lib/types";
 import { formatDate } from "@/lib/hostel-time";
 
 async function fetchGuardRows(): Promise<Profile[]> {
-  try {
-    const res = await fetch("/api/admin/data?type=guards");
-    const data = await res.json();
-    return data.guards ?? [];
-  } catch {
-    return [];
-  }
+  return (await fetchJson<{ guards: Profile[] }>("/api/admin/data?type=guards")).guards;
 }
 
 export default function GuardsPage() {
   const { user: profile, loading: authLoading } = useAuth();
+  const showLoadError = useLoadError();
   const [guards, setGuards] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -39,18 +36,18 @@ export default function GuardsPage() {
 
   const loadGuards = useCallback(async () => {
     setLoading(true);
-    setGuards(await fetchGuardRows());
+    await fetchGuardRows().then(setGuards, showLoadError);
     setLoading(false);
-  }, []);
+  }, [showLoadError]);
 
   useEffect(() => {
     if (authLoading || !profile) return;
     async function fetchInitialGuards() {
-      setGuards(await fetchGuardRows());
+      await fetchGuardRows().then(setGuards, showLoadError);
       setLoading(false);
     }
     fetchInitialGuards();
-  }, [authLoading, profile]);
+  }, [authLoading, profile, showLoadError]);
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
@@ -79,8 +76,9 @@ export default function GuardsPage() {
       loadGuards();
     } catch {
       showToast("Failed to create guard account", "error");
+    } finally {
+      setCreating(false);
     }
-    setCreating(false);
   }
 
   async function handleDeactivate(guard: Profile) {
@@ -170,7 +168,7 @@ export default function GuardsPage() {
                   </div>
                 </td>
                 <td className="px-4 py-3 text-ink/60">{g.email}</td>
-                <td className="px-4 py-3 text-ink/60">{g.phone || "�"}</td>
+                <td className="px-4 py-3 text-ink/60">{g.phone || "—"}</td>
                 <td className="px-4 py-3 text-ink/50">{formatDate(g.created_at)}</td>
                 <td className="px-4 py-3 text-right">
                   <button
@@ -280,7 +278,7 @@ export default function GuardsPage() {
               </div>
               <div>
                 <span className="text-ink/50">Phone</span>
-                <p className="font-medium text-ink">{selectedGuard.phone || "�"}</p>
+                <p className="font-medium text-ink">{selectedGuard.phone || "—"}</p>
               </div>
               <div>
                 <span className="text-ink/50">Created</span>

@@ -9,11 +9,14 @@ import FilterBar from "@/components/ui/FilterBar";
 import { Select } from "@/components/ui/FormField";
 import EmptyState from "@/components/ui/EmptyState";
 import { useAuth } from "@/lib/context/AuthContext";
+import { fetchJson } from "@/lib/fetch-json";
+import { useLoadError } from "@/lib/use-load-error";
 import type { Visit } from "@/lib/types";
 import { formatDate, formatTime } from "@/lib/hostel-time";
 
 export default function VisitHistoryPage() {
   const { user: profile, loading: authLoading } = useAuth();
+  const showLoadError = useLoadError();
   const [visits, setVisits] = useState<Visit[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -23,14 +26,11 @@ export default function VisitHistoryPage() {
     async function load() {
       if (!profile) return;
 
-      const res = await fetch("/api/resident/data?type=history");
-      const json = await res.json();
-
-      setVisits((json.data ?? []) as Visit[]);
+      setVisits((await fetchJson<{ data: Visit[] }>("/api/resident/data?type=history")).data);
       setLoading(false);
     }
-    load();
-  }, [profile]);
+    load().catch(showLoadError);
+  }, [profile, showLoadError]);
 
   const filtered = visits.filter((v) => {
     if (statusFilter && v.status !== statusFilter) return false;

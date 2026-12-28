@@ -11,12 +11,15 @@ import FilterBar from "@/components/ui/FilterBar";
 import { Select } from "@/components/ui/FormField";
 import EmptyState from "@/components/ui/EmptyState";
 import { useAuth } from "@/lib/context/AuthContext";
+import { fetchJson } from "@/lib/fetch-json";
+import { useLoadError } from "@/lib/use-load-error";
 import type { Invitation } from "@/lib/types";
 import { formatDate } from "@/lib/hostel-time";
 
 export default function InvitationsPage() {
   const router = useRouter();
   const { user: profile, loading: authLoading } = useAuth();
+  const showLoadError = useLoadError();
   const [invitations, setInvitations] = useState<Invitation[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -26,14 +29,11 @@ export default function InvitationsPage() {
     async function load() {
       if (!profile) return;
 
-      const res = await fetch("/api/resident/data?type=invitations");
-      const json = await res.json();
-
-      setInvitations((json.data ?? []) as Invitation[]);
+      setInvitations((await fetchJson<{ data: Invitation[] }>("/api/resident/data?type=invitations")).data);
       setLoading(false);
     }
-    load();
-  }, [profile]);
+    load().catch(showLoadError);
+  }, [profile, showLoadError]);
 
   const filtered = invitations.filter((inv) => {
     if (statusFilter && inv.status !== statusFilter) return false;

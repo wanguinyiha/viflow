@@ -5,6 +5,8 @@ import DashboardShell from "@/components/DashboardShell";
 import PageHeader from "@/components/ui/PageHeader";
 import EmptyState from "@/components/ui/EmptyState";
 import { useAuth } from "@/lib/context/AuthContext";
+import { fetchJson } from "@/lib/fetch-json";
+import { useLoadError } from "@/lib/use-load-error";
 import { formatDate } from "@/lib/hostel-time";
 
 interface ActivityReview {
@@ -18,6 +20,7 @@ interface ActivityReview {
 
 export default function ActivityReviewPage() {
   const { user: profile, loading: authLoading } = useAuth();
+  const showLoadError = useLoadError();
   const [reviews, setReviews] = useState<ActivityReview[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -25,14 +28,11 @@ export default function ActivityReviewPage() {
     if (authLoading || !profile) return;
 
     async function load() {
-      const res = await fetch("/api/guard/data?type=activity");
-      const json = await res.json();
-
-      setReviews((json.data ?? []) as ActivityReview[]);
+      setReviews((await fetchJson<{ data: ActivityReview[] }>("/api/guard/data?type=activity")).data);
       setLoading(false);
     }
-    load();
-  }, [authLoading, profile]);
+    load().catch(showLoadError);
+  }, [authLoading, profile, showLoadError]);
 
   if (authLoading || loading || !profile) {
     return (

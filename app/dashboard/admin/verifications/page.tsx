@@ -9,6 +9,8 @@ import { Select } from "@/components/ui/FormField";
 import SlideOver from "@/components/ui/SlideOver";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useAuth } from "@/lib/context/AuthContext";
+import { fetchJson } from "@/lib/fetch-json";
+import { useLoadError } from "@/lib/use-load-error";
 import Image from "next/image";
 import { formatDate, formatDateTime } from "@/lib/hostel-time";
 
@@ -35,17 +37,12 @@ interface VerificationRow {
 }
 
 async function fetchVerificationRows(): Promise<VerificationRow[]> {
-  try {
-    const res = await fetch("/api/admin/data?type=verifications");
-    const data = await res.json();
-    return data.verifications ?? [];
-  } catch {
-    return [];
-  }
+  return (await fetchJson<{ verifications: VerificationRow[] }>("/api/admin/data?type=verifications")).verifications;
 }
 
 export default function VerificationsPage() {
   const { user: profile, loading: authLoading } = useAuth();
+  const showLoadError = useLoadError();
   const [verifications, setVerifications] = useState<VerificationRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState("");
@@ -56,11 +53,11 @@ export default function VerificationsPage() {
   useEffect(() => {
     if (authLoading || !profile) return;
     async function fetchInitialVerifications() {
-      setVerifications(await fetchVerificationRows());
+      await fetchVerificationRows().then(setVerifications, showLoadError);
       setLoading(false);
     }
     fetchInitialVerifications();
-  }, [authLoading, profile]);
+  }, [authLoading, profile, showLoadError]);
 
   const filtered = verifications.filter((v) =>
     statusFilter ? v.status === statusFilter : true

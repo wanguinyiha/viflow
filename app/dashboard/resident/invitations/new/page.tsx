@@ -6,6 +6,8 @@ import DashboardShell from "@/components/DashboardShell";
 import PageHeader from "@/components/ui/PageHeader";
 import FormField, { Input, Textarea } from "@/components/ui/FormField";
 import { useAuth } from "@/lib/context/AuthContext";
+import { fetchJson } from "@/lib/fetch-json";
+import { useLoadError } from "@/lib/use-load-error";
 import type { FavouriteVisitor } from "@/lib/types";
 
 function CreateInvitationContent() {
@@ -13,6 +15,7 @@ function CreateInvitationContent() {
   const searchParams = useSearchParams();
   const prefillVisitorId = searchParams.get("visitor");
   const { user: profile } = useAuth();
+  const showLoadError = useLoadError();
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
@@ -32,22 +35,13 @@ function CreateInvitationContent() {
       if (!profile) return;
 
       // Room, active-visit count and favourites are independent — fetch together.
-      const [roomRes, activeRes, favRes] = await Promise.all([
-        fetch("/api/resident/data?type=room"),
-        fetch("/api/resident/data?type=active"),
-        fetch("/api/resident/data?type=favourites"),
+      const [room, active, { data: favs }] = await Promise.all([
+        fetchJson<{ room_id: string | null }>("/api/resident/data?type=room"),
+        fetchJson<{ data: unknown[] }>("/api/resident/data?type=active"),
+        fetchJson<{ data: FavouriteVisitor[] }>("/api/resident/data?type=favourites"),
       ]);
-
-      const roomJson = await roomRes.json();
-      if (roomJson.room_id) {
-        setResidentRoomId(roomJson.room_id);
-      }
-
-      const activeJson = await activeRes.json();
-      setActiveVisits((activeJson.data ?? []).length);
-
-      const favJson = await favRes.json();
-      const favs = (favJson.data ?? []) as FavouriteVisitor[];
+      setResidentRoomId(room.room_id);
+      setActiveVisits(active.data.length);
       setFavourites(favs);
 
       // If prefilling from favourite, load visitor info
@@ -63,8 +57,8 @@ function CreateInvitationContent() {
 
       setLoading(false);
     }
-    load();
-  }, [profile, prefillVisitorId]);
+    load().catch(showLoadError);
+  }, [profile, prefillVisitorId, showLoadError]);
 
   function selectFavourite(fav: FavouriteVisitor) {
     setSelectedFavId(fav.id);

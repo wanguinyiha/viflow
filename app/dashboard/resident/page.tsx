@@ -6,6 +6,8 @@ import DashboardShell from "@/components/DashboardShell";
 import StatCard from "@/components/ui/StatCard";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useAuth } from "@/lib/context/AuthContext";
+import { fetchJson } from "@/lib/fetch-json";
+import { useLoadError } from "@/lib/use-load-error";
 import { formatDate, formatTime } from "@/lib/hostel-time";
 
 interface RecentVisit {
@@ -24,6 +26,7 @@ interface RoomAssignment {
 
 export default function ResidentDashboard() {
   const { user: profile, loading: authLoading } = useAuth();
+  const showLoadError = useLoadError();
   const [stats, setStats] = useState({
     activeVisitors: 0,
     maxActiveVisitors: 4,
@@ -39,8 +42,11 @@ export default function ResidentDashboard() {
       if (!profile) return;
 
       // Fetch room assignment, stats and recent visits
-      const res = await fetch("/api/resident/data?type=stats");
-      const json = await res.json();
+      const json = await fetchJson<{
+        room: RoomAssignment["room"] | null;
+        stats: { active: number; pending: number; total: number };
+        recent_visits: RecentVisit[];
+      }>("/api/resident/data?type=stats");
 
       setRoomAssignment(json.room ? { room: json.room } : null);
 
@@ -51,11 +57,11 @@ export default function ResidentDashboard() {
         totalVisits: json.stats.total,
       });
 
-      setRecentVisits((json.recent_visits ?? []) as RecentVisit[]);
+      setRecentVisits(json.recent_visits);
       setLoading(false);
     }
-    load();
-  }, [profile]);
+    load().catch(showLoadError);
+  }, [profile, showLoadError]);
 
   if (authLoading || loading || !profile) {
     return (

@@ -7,11 +7,14 @@ import EmptyState from "@/components/ui/EmptyState";
 import FilterBar from "@/components/ui/FilterBar";
 import { showToast } from "@/components/ui/Toast";
 import { useAuth } from "@/lib/context/AuthContext";
+import { fetchJson } from "@/lib/fetch-json";
+import { useLoadError } from "@/lib/use-load-error";
 import type { Visit } from "@/lib/types";
 import { formatTime } from "@/lib/hostel-time";
 
 export default function ActiveVisitorsPage() {
   const { user: profile, loading: authLoading } = useAuth();
+  const showLoadError = useLoadError();
   const [visits, setVisits] = useState<Visit[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -27,14 +30,11 @@ export default function ActiveVisitorsPage() {
     if (authLoading || !profile) return;
 
     async function load() {
-      const res = await fetch("/api/guard/data?type=active");
-      const json = await res.json();
-
-      setVisits((json.data ?? []) as Visit[]);
+      setVisits((await fetchJson<{ data: Visit[] }>("/api/guard/data?type=active")).data);
       setLoading(false);
     }
-    load();
-  }, [authLoading, profile]);
+    load().catch(showLoadError);
+  }, [authLoading, profile, showLoadError]);
 
   async function handleCheckOut(visitId: string) {
     if (!profile) return;
