@@ -9,7 +9,7 @@ export default function ForbiddenPage() {
         <p className="mt-2 text-sm text-ink/50">You don&apos;t have permission to view this page.</p>
         <Link
           href="/"
-          className="focus-ring mt-8 inline-block rounded-card bg-ink px-6 py-3 text-sm font-medium text-paper hover:bg-ink-light"
+          className="focus-ring mt-8 inline-block rounded-card bg-navy px-6 py-3 text-sm font-medium text-on-navy hover:bg-navy-light"
         >
           Return Home
         </Link>

@@ -206,7 +206,7 @@ function CreateInvitationContent() {
                     disabled={atLimit}
                     className={`focus-ring inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition-colors disabled:opacity-60 ${
                       isSelected
-                        ? "border-ink bg-ink text-paper"
+                        ? "border-ink bg-navy text-on-navy"
                         : "border-ink/20 bg-paper-dim text-ink hover:border-ink/40"
                     }`}
                   >
@@ -254,7 +254,7 @@ function CreateInvitationContent() {
           </FormField>
 
           <div className="flex gap-3 pt-2">
-            <button type="submit" disabled={sending || atLimit || !residentRoomId} className="focus-ring rounded-card bg-ink px-5 py-2.5 text-sm font-medium text-paper hover:bg-ink-light disabled:opacity-60">
+            <button type="submit" disabled={sending || atLimit || !residentRoomId} className="focus-ring rounded-card bg-navy px-5 py-2.5 text-sm font-medium text-on-navy hover:bg-navy-light disabled:opacity-60">
               {sending ? "Sending…" : "Send Invitation"}
             </button>
             <a href="/dashboard/resident" className="focus-ring rounded-card border border-ink/20 px-5 py-2.5 text-sm text-ink hover:border-ink/40">

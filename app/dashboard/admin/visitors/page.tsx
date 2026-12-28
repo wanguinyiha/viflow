@@ -72,7 +72,7 @@ export default function AdminVisitorsPage() {
         />
       </div>
 
-      <div className="mt-4 rounded-card border border-ink/10 overflow-hidden">
+      <div className="mt-4 rounded-card border border-ink/10 overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-ink/10 bg-paper-dim">
             <tr>

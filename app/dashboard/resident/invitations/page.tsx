@@ -61,7 +61,7 @@ export default function InvitationsPage() {
         title="Invitations"
         description="All invitations you have created."
         action={
-          <Link href="/dashboard/resident/invitations/new" className="focus-ring rounded-card bg-ink px-4 py-2 text-sm font-medium text-paper hover:bg-ink-light">
+          <Link href="/dashboard/resident/invitations/new" className="focus-ring rounded-card bg-navy px-4 py-2 text-sm font-medium text-on-navy hover:bg-navy-light">
             New Invitation
           </Link>
         }
@@ -91,7 +91,7 @@ export default function InvitationsPage() {
             title="No invitations yet"
             description="Create your first invitation to get started."
             action={
-              <Link href="/dashboard/resident/invitations/new" className="focus-ring rounded-card bg-ink px-4 py-2 text-sm font-medium text-paper hover:bg-ink-light">
+              <Link href="/dashboard/resident/invitations/new" className="focus-ring rounded-card bg-navy px-4 py-2 text-sm font-medium text-on-navy hover:bg-navy-light">
                 Create Invitation
               </Link>
             }

@@ -42,7 +42,7 @@ export default function HowItWorks() {
           {steps.map((step, i) => (
             <li
               key={step.title}
-              className="perf-edge-bottom relative rounded-card border border-ink/15 bg-paper px-6 pb-8 pt-6"
+              className="glass hover-lift perf-edge-bottom relative rounded-card px-6 pb-8 pt-6"
             >
               <span className="font-mono text-sm text-azure-dark">
                 {String(i + 1).padStart(2, "0")}

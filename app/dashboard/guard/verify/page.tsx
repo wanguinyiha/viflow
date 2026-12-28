@@ -257,21 +257,21 @@ export default function VerifyVisitorPage() {
 
       <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_1.2fr]">
         {/* Search */}
-        <div className="rounded-card border border-ink/15 bg-ink p-6 text-paper">
+        <div className="rounded-card border border-ink/15 bg-navy p-6 text-on-navy">
           <h2 className="font-display text-xl italic">Enter visit code</h2>
-          <p className="mt-2 text-sm text-paper/60">Ask the visitor for their visit code (e.g., VF-A1B2). Offline verification works from the cached signed snapshot.</p>
+          <p className="mt-2 text-sm text-on-navy/60">Ask the visitor for their visit code (e.g., VF-A1B2). Offline verification works from the cached signed snapshot.</p>
           <form onSubmit={handleSearch} className="mt-5">
             <input
               type="text"
               value={code}
               onChange={(e) => setCode(e.target.value)}
               placeholder="VF-A1B2"
-              className="focus-ring w-full rounded-card border-2 border-paper/30 bg-ink-light px-4 py-3 font-mono text-xl tracking-widest text-paper placeholder:text-paper/30"
+              className="focus-ring w-full rounded-card border-2 border-on-navy/30 bg-navy-light px-4 py-3 font-mono text-xl tracking-widest text-on-navy placeholder:text-on-navy/30"
             />
             <button
               type="submit"
               disabled={loading || !code.trim()}
-              className="focus-ring mt-3 w-full rounded-card bg-azure px-4 py-2.5 text-sm font-medium text-paper hover:bg-azure-dark disabled:opacity-60"
+              className="focus-ring mt-3 w-full rounded-card bg-azure px-4 py-2.5 text-sm font-medium text-on-navy hover:bg-azure-dark disabled:opacity-60"
             >
               {loading ? "Searching…" : "Verify"}
             </button>
@@ -386,12 +386,12 @@ export default function VerifyVisitorPage() {
 
               <div className="mt-6 flex gap-3">
                 {canApprove && !isCancelled && (
-                  <button onClick={() => handleAction("approve")} className="focus-ring rounded-card bg-sage px-4 py-2.5 text-sm font-medium text-paper hover:bg-sage-dim">
+                  <button onClick={() => handleAction("approve")} className="focus-ring rounded-card bg-sage px-4 py-2.5 text-sm font-medium text-on-navy hover:bg-sage-dim">
                     Check In
                   </button>
                 )}
                 {canCheckOut && (
-                  <button onClick={() => handleAction("check_out")} className="focus-ring rounded-card bg-ink px-4 py-2.5 text-sm font-medium text-paper hover:bg-ink-light">
+                  <button onClick={() => handleAction("check_out")} className="focus-ring rounded-card bg-navy px-4 py-2.5 text-sm font-medium text-on-navy hover:bg-navy-light">
                     Check Out
                   </button>
                 )}
@@ -452,7 +452,7 @@ export default function VerifyVisitorPage() {
               <button
                 onClick={retryOnline}
                 disabled={loading}
-                className="focus-ring mt-4 rounded-card bg-ink px-4 py-2.5 text-sm font-medium text-paper hover:bg-ink-light disabled:opacity-60"
+                className="focus-ring mt-4 rounded-card bg-navy px-4 py-2.5 text-sm font-medium text-on-navy hover:bg-navy-light disabled:opacity-60"
               >
                 {loading ? "Retrying…" : "Retry online lookup"}
               </button>

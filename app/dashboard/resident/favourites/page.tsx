@@ -195,7 +195,7 @@ export default function FavouritesPage() {
         action={
           <button
             onClick={() => setShowSearch(true)}
-            className="focus-ring rounded-card bg-ink px-4 py-2 text-sm font-medium text-paper hover:bg-ink-light"
+            className="focus-ring rounded-card bg-navy px-4 py-2 text-sm font-medium text-on-navy hover:bg-navy-light"
           >
             Add Favourite
           </button>
@@ -236,7 +236,7 @@ export default function FavouritesPage() {
                 <div className="mt-4 flex gap-2">
                   <a
                     href={`/dashboard/resident/invitations/new?visitor=${fav.visitor_id}`}
-                    className="focus-ring rounded-card bg-ink px-3 py-1.5 text-xs font-medium text-paper hover:bg-ink-light"
+                    className="focus-ring rounded-card bg-navy px-3 py-1.5 text-xs font-medium text-on-navy hover:bg-navy-light"
                   >
                     Invite
                   </a>
@@ -297,7 +297,7 @@ export default function FavouritesPage() {
                     ) : (
                       <button
                         onClick={() => handleAddFavourite(visitor)}
-                        className="focus-ring rounded-card bg-sage px-3 py-1.5 text-xs font-medium text-paper hover:bg-sage-dim"
+                        className="focus-ring rounded-card bg-sage px-3 py-1.5 text-xs font-medium text-on-navy hover:bg-sage-dim"
                       >
                         Add
                       </button>
@@ -334,7 +334,7 @@ export default function FavouritesPage() {
               <button
                 onClick={handleSaveEdit}
                 disabled={saving}
-                className="focus-ring rounded-card bg-ink px-5 py-2.5 text-sm font-medium text-paper hover:bg-ink-light disabled:opacity-60"
+                className="focus-ring rounded-card bg-navy px-5 py-2.5 text-sm font-medium text-on-navy hover:bg-navy-light disabled:opacity-60"
               >
                 {saving ? "Saving…" : "Save Changes"}
               </button>

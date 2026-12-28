@@ -99,6 +99,16 @@ Open http://localhost:3000 and sign in with a demo account:
 | Guard | `guard@viflow.com` | `guard123` |
 | Visitor | `visitor@viflow.com` | `visitor123` |
 
+### Troubleshooting
+
+- **Login fails with `ECONNREFUSED … port 5434`** — the local dev Postgres
+  cluster (`.pgdata`) isn't running. Start it with `npm run db:start`
+  (`npm run db:status` to check, `npm run db:stop` to shut it down), then
+  retry. In Docker, use `docker compose up -d postgres` instead.
+- **First page load is slow in `next dev`** — Turbopack compiles each route
+  on first hit; subsequent requests are fast. Use `npm run build` +
+  `npm run start` for production-speed rendering.
+
 ### Production build
 
 ```bash
@@ -142,6 +152,7 @@ Notes:
 | `npm test` · `npm run test:watch` | Vitest unit + integration (needs `TEST_DATABASE_URL`) |
 | `npm run test:e2e` | Playwright e2e (chromium, firefox, webkit, mobile) |
 | `npm run db:migrate` / `db:generate` / `db:studio` | Apply / generate / browse migrations |
+| `npm run db:start` / `db:stop` / `db:status` | Control the local `.pgdata` dev cluster (port 5434) |
 | `npm run seed:demo` | Seed demo data **only if** the DB has no profiles |
 | `npm run key:generate` | Ed25519 keypair for offline access codes |
 | `node scripts/pwa-smoke.mjs` | PWA smoke (manifest, service worker, offline) |

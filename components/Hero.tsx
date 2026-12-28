@@ -1,6 +1,14 @@
 export default function Hero() {
   return (
     <section id="top" className="relative overflow-hidden">
+      {/* Decorative glow orbs */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+        <div className="animate-float absolute -left-40 -top-40 h-[480px] w-[480px] rounded-full bg-azure/15 blur-3xl" />
+        <div
+          className="animate-float absolute -right-32 top-40 h-[380px] w-[380px] rounded-full bg-sage/20 blur-3xl"
+          style={{ animationDelay: "2.5s" }}
+        />
+      </div>
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 pb-20 pt-16 md:grid-cols-[1.1fr_0.9fr] md:px-10 md:pb-28 md:pt-24">
         <div>
           <p className="mb-5 font-mono text-[13px] text-azure-dark">
@@ -18,7 +26,7 @@ export default function Hero() {
           <div className="mt-9 flex flex-wrap items-center gap-4">
             <a
               href="#how-it-works"
-              className="focus-ring rounded-card bg-ink px-6 py-3.5 font-body text-[15px] font-medium text-paper transition-colors hover:bg-ink-light"
+              className="focus-ring rounded-card bg-navy px-6 py-3.5 font-body text-[15px] font-medium text-on-navy transition-colors hover:bg-navy-light"
             >
               See how a visit works
             </a>
@@ -41,15 +49,15 @@ export default function Hero() {
 
         {/* Visitor pass visual */}
         <div className="relative flex justify-center md:justify-end">
-          <div className="animate-badge-in relative w-[300px] -rotate-3 rounded-card bg-ink text-paper shadow-[0_20px_45px_-15px_rgba(22,35,59,0.55)]">
+          <div className="animate-badge-in relative w-[300px] -rotate-3 rounded-card bg-navy text-on-navy shadow-[0_20px_45px_-15px_rgba(22,35,59,0.55)]">
             <div className="flex justify-center pt-4">
               <div className="hole-punch" />
             </div>
             <div className="perf-edge-bottom px-6 pb-7 pt-3">
               <p className="font-mono text-[11px] uppercase text-azure-light">Visitor pass</p>
               <h2 className="mt-2 font-display text-2xl italic">Amara Kimani</h2>
-              <p className="mt-1 text-sm text-paper/75">Visiting Room 214, Block C</p>
-              <p className="text-sm text-paper/75">Host: Tendai Wanjiru</p>
+              <p className="mt-1 text-sm text-on-navy/75">Visiting Room 214, Block C</p>
+              <p className="text-sm text-on-navy/75">Host: Tendai Wanjiru</p>
 
               <div className="mt-5 flex items-end justify-between">
                 <div className="grid grid-cols-5 gap-[3px]" aria-hidden="true">
@@ -69,7 +77,7 @@ export default function Hero() {
                 </span>
               </div>
             </div>
-            <div className="flex items-center justify-between bg-ink-light px-6 py-3 text-[11px] font-mono text-paper/60">
+            <div className="flex items-center justify-between bg-navy-light px-6 py-3 text-[11px] font-mono text-on-navy/60">
               <span>Visit VF-2941</span>
               <span>Valid today only</span>
             </div>

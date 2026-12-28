@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { and, asc, desc, eq, gte, sql, type SQL } from "drizzle-orm";
-import type { AnyPgTable } from "drizzle-orm/pg-core";
+import type { AnyPgColumn, AnyPgTable } from "drizzle-orm/pg-core";
 import { requireUser } from "@/lib/api-auth";
 import { json } from "@/lib/api-response";
 import { db } from "@/lib/db";
@@ -110,6 +110,104 @@ export async function GET(request: Request) {
           roomsOccupied,
           totalRooms,
           pendingInvitations,
+        });
+      }
+
+      case "analytics": {
+        const daysParam = parseInt(searchParams.get("days") ?? "30", 10);
+        const days = Math.min(Math.max(Number.isFinite(daysParam) ? daysParam : 30, 7), 90);
+        const start = new Date();
+        start.setHours(0, 0, 0, 0);
+        start.setDate(start.getDate() - (days - 1));
+
+        const dayKey = (col: SQL | AnyPgColumn) =>
+          sql<string>`to_char(date_trunc('day', ${col}), 'YYYY-MM-DD')`;
+
+        const [
+          visitDayRows,
+          inviteDayRows,
+          checkinDayRows,
+          hourlyRows,
+          visitStatusRows,
+          inviteStatusRows,
+          totalRooms,
+          roomsOccupied,
+        ] = await Promise.all([
+          db
+            .select({ day: dayKey(visits.createdAt), count: sql<number>`count(*)::int` })
+            .from(visits)
+            .where(and(gte(visits.createdAt, start), scopeVisits))
+            .groupBy(dayKey(visits.createdAt)),
+          db
+            .select({ day: dayKey(invitations.createdAt), count: sql<number>`count(*)::int` })
+            .from(invitations)
+            .where(and(gte(invitations.createdAt, start), scopeInvitations))
+            .groupBy(dayKey(invitations.createdAt)),
+          db
+            .select({ day: dayKey(visits.checkedInAt), count: sql<number>`count(*)::int` })
+            .from(visits)
+            .where(and(gte(visits.checkedInAt, start), scopeVisits))
+            .groupBy(dayKey(visits.checkedInAt)),
+          db
+            .select({
+              hour: sql<number>`extract(hour from ${visits.checkedInAt})::int`,
+              count: sql<number>`count(*)::int`,
+            })
+            .from(visits)
+            .where(and(gte(visits.checkedInAt, start), scopeVisits))
+            .groupBy(sql`extract(hour from ${visits.checkedInAt})`),
+          db
+            .select({ status: visits.status, count: sql<number>`count(*)::int` })
+            .from(visits)
+            .where(and(gte(visits.createdAt, start), scopeVisits))
+            .groupBy(visits.status),
+          db
+            .select({ status: invitations.status, count: sql<number>`count(*)::int` })
+            .from(invitations)
+            .where(and(gte(invitations.createdAt, start), scopeInvitations))
+            .groupBy(invitations.status),
+          countRows(rooms, scopeRooms),
+          countRows(rooms, and(eq(rooms.isOccupied, true), scopeRooms)),
+        ]);
+
+        // Dense-fill every day in the range so charts have no gaps.
+        const visitMap = new Map(visitDayRows.map((r) => [r.day, r.count]));
+        const inviteMap = new Map(inviteDayRows.map((r) => [r.day, r.count]));
+        const checkinMap = new Map(checkinDayRows.map((r) => [r.day, r.count]));
+        const series: { date: string; visits: number; invitations: number; checkIns: number }[] = [];
+        for (let i = 0; i < days; i++) {
+          const d = new Date(start);
+          d.setDate(start.getDate() + i);
+          const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+            d.getDate()
+          ).padStart(2, "0")}`;
+          series.push({
+            date: key,
+            visits: visitMap.get(key) ?? 0,
+            invitations: inviteMap.get(key) ?? 0,
+            checkIns: checkinMap.get(key) ?? 0,
+          });
+        }
+
+        const hourly = Array.from({ length: 24 }, (_, hour) => ({
+          hour,
+          count: hourlyRows.find((r) => r.hour === hour)?.count ?? 0,
+        }));
+
+        // Manual camelCase keys — same exception as `stats` above: the
+        // reports page reads `totals.checkIns`, `visitBreakdown`, etc.
+        return NextResponse.json({
+          days,
+          series,
+          hourly,
+          visitBreakdown: visitStatusRows.map((r) => ({ status: r.status, count: r.count })),
+          invitationBreakdown: inviteStatusRows.map((r) => ({ status: r.status, count: r.count })),
+          totals: {
+            visits: series.reduce((s, d) => s + d.visits, 0),
+            invitations: series.reduce((s, d) => s + d.invitations, 0),
+            checkIns: series.reduce((s, d) => s + d.checkIns, 0),
+          },
+          occupancy: { occupied: roomsOccupied, total: totalRooms },
         });
       }
 

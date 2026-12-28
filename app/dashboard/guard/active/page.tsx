@@ -84,7 +84,7 @@ export default function ActiveVisitorsPage() {
         {filteredVisits.length === 0 ? (
           <EmptyState title={search ? "No matching visitors" : "No visitors inside"} description={search ? "No visitors match your search." : "No visitors are currently checked in."} />
         ) : (
-          <div className="overflow-hidden rounded-card border border-ink/15">
+          <div className="overflow-x-auto rounded-card border border-ink/15">
             <table className="w-full min-w-[600px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-ink/15 bg-paper-dim text-sm text-ink/60">
@@ -123,7 +123,7 @@ export default function ActiveVisitorsPage() {
                     <td className="px-4 py-3">
                       <button
                         onClick={() => handleCheckOut(v.id)}
-                        className="focus-ring rounded-card bg-ink px-3 py-1.5 text-xs font-medium text-paper hover:bg-ink-light"
+                        className="focus-ring rounded-card bg-navy px-3 py-1.5 text-xs font-medium text-on-navy hover:bg-navy-light"
                       >
                         Check Out
                       </button>

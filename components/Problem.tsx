@@ -1,3 +1,5 @@
+import Image from "next/image";
+
 const problems = [
   {
     title: "The same details, every visit",
@@ -21,14 +23,23 @@ export default function Problem() {
   return (
     <section className="border-t border-ink/10 bg-paper-dim">
       <div className="mx-auto max-w-6xl px-6 py-20 md:px-10 md:py-28">
-        <div className="max-w-[46ch]">
-          <h2 className="font-display text-3xl italic text-ink sm:text-4xl">
-            The gate lodge routine hasn&apos;t changed in decades.
-          </h2>
-          <p className="mt-4 text-ink/75">
-            Most hostels still run visitor entry the way they did before
-            anyone carried a QR-code-reading phone in their pocket.
-          </p>
+        <div className="flex flex-col gap-10 md:flex-row md:items-end md:justify-between">
+          <div className="max-w-[46ch]">
+            <h2 className="font-display text-3xl italic text-ink sm:text-4xl">
+              The gate lodge routine hasn&apos;t changed in decades.
+            </h2>
+            <p className="mt-4 text-ink/75">
+              Most hostels still run visitor entry the way they did before
+              anyone carried a QR-code-reading phone in their pocket.
+            </p>
+          </div>
+          <Image
+            src="/images/visitor-arriving.jpg"
+            alt="A student with a backpack arriving at a campus building"
+            width={440}
+            height={330}
+            className="hover-lift hidden w-[440px] rounded-card border border-ink/10 object-cover md:block"
+          />
         </div>
 
         <div className="mt-14 grid gap-px overflow-hidden rounded-card border border-ink/10 bg-ink/10 sm:grid-cols-2">

@@ -106,7 +106,7 @@ export default function HowItWorksPage() {
             <div className="mt-12 space-y-8">
               {steps.map((step, i) => (
                 <div key={i} className="flex gap-6">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink font-mono text-sm text-paper">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-navy font-mono text-sm text-on-navy">
                     {String(i + 1).padStart(2, "0")}
                   </div>
                   <div>

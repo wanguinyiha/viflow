@@ -52,7 +52,7 @@ export default function ActivityReviewPage() {
             description="No unusual visitor activity has been detected."
           />
         ) : (
-          <div className="overflow-hidden rounded-card border border-ink/15">
+          <div className="overflow-x-auto rounded-card border border-ink/15">
             <table className="w-full border-collapse text-left">
               <thead>
                 <tr className="border-b border-ink/15 bg-paper-dim text-sm text-ink/60">

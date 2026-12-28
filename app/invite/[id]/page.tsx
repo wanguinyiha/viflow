@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
+import Logo from "@/components/ui/Logo";
 
 interface InvitationData {
   id: string;
@@ -64,7 +65,7 @@ export default function InvitePage() {
         <div className="text-center">
           <h1 className="font-display text-3xl italic text-ink">Invalid Invitation</h1>
           <p className="mt-4 text-ink/60">{error}</p>
-          <Link href="/" className="focus-ring mt-6 inline-block rounded-card bg-ink px-5 py-2.5 text-sm text-paper hover:bg-ink-light">
+          <Link href="/" className="focus-ring mt-6 inline-block rounded-card bg-navy px-5 py-2.5 text-sm text-on-navy hover:bg-navy-light">
             Go Home
           </Link>
         </div>
@@ -87,7 +88,7 @@ export default function InvitePage() {
           <p className="mt-4 text-ink/60">
             This invitation is no longer valid. Please ask {invitation.resident?.full_name} to send a new invitation.
           </p>
-          <Link href="/" className="focus-ring mt-6 inline-block rounded-card bg-ink px-5 py-2.5 text-sm text-paper hover:bg-ink-light">
+          <Link href="/" className="focus-ring mt-6 inline-block rounded-card bg-navy px-5 py-2.5 text-sm text-on-navy hover:bg-navy-light">
             Go Home
           </Link>
         </div>
@@ -108,7 +109,7 @@ export default function InvitePage() {
           <p className="mt-4 text-ink/60">
             This invitation has been cancelled by the resident.
           </p>
-          <Link href="/" className="focus-ring mt-6 inline-block rounded-card bg-ink px-5 py-2.5 text-sm text-paper hover:bg-ink-light">
+          <Link href="/" className="focus-ring mt-6 inline-block rounded-card bg-navy px-5 py-2.5 text-sm text-on-navy hover:bg-navy-light">
             Go Home
           </Link>
         </div>
@@ -124,7 +125,7 @@ export default function InvitePage() {
           <p className="mt-4 text-ink/60">
             This invitation has been declined.
           </p>
-          <Link href="/" className="focus-ring mt-6 inline-block rounded-card bg-ink px-5 py-2.5 text-sm text-paper hover:bg-ink-light">
+          <Link href="/" className="focus-ring mt-6 inline-block rounded-card bg-navy px-5 py-2.5 text-sm text-on-navy hover:bg-navy-light">
             Go Home
           </Link>
         </div>
@@ -160,11 +161,7 @@ export default function InvitePage() {
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
           <Link href="/" className="inline-flex items-center gap-2">
-            <svg width="24" height="24" viewBox="0 0 26 26" fill="none" aria-hidden="true">
-              <rect x="1" y="1" width="24" height="24" rx="3" stroke="#12294A" strokeWidth="1.5" />
-              <path d="M6 9.5L13 17L20 6" stroke="#2563EB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            <span className="font-display text-xl italic text-ink">ViFlow</span>
+            <Logo size={24} textClassName="text-xl italic text-ink" />
           </Link>
         </div>
 
@@ -208,7 +205,7 @@ export default function InvitePage() {
           <div className="mt-8 space-y-3">
             <Link
               href={`/register?invitation=${invitation.id}`}
-              className="focus-ring block w-full rounded-card bg-ink px-5 py-3 text-center text-sm font-medium text-paper transition-colors hover:bg-ink-light"
+              className="focus-ring block w-full rounded-card bg-navy px-5 py-3 text-center text-sm font-medium text-on-navy transition-colors hover:bg-navy-light"
             >
               Accept Invitation
             </Link>

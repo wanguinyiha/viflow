@@ -1,10 +1,20 @@
 import Link from "next/link";
+import Image from "next/image";
 
 export default function CtaFooter() {
   return (
     <>
-      <section id="get-started" className="border-t border-ink/10">
-        <div className="mx-auto max-w-6xl px-6 py-20 text-center md:px-10 md:py-24">
+      <section id="get-started" className="relative overflow-hidden border-t border-ink/10">
+        <Image
+          src="/images/hostel-exterior.jpg"
+          alt=""
+          aria-hidden="true"
+          fill
+          sizes="100vw"
+          className="object-cover"
+        />
+        <div aria-hidden="true" className="absolute inset-0 bg-paper/80 backdrop-blur-[2px]" />
+        <div className="relative mx-auto max-w-6xl px-6 py-20 text-center md:px-10 md:py-24">
           <h2 className="font-display text-3xl italic text-ink sm:text-4xl">
             Ready to retire the gate book?
           </h2>
@@ -15,7 +25,7 @@ export default function CtaFooter() {
           <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
             <Link
               href="/login"
-              className="focus-ring rounded-card bg-ink px-6 py-3.5 font-body text-[15px] font-medium text-paper transition-colors hover:bg-ink-light"
+              className="focus-ring rounded-card bg-navy px-6 py-3.5 font-body text-[15px] font-medium text-on-navy transition-colors hover:bg-navy-light"
             >
               Log in
             </Link>
@@ -23,25 +33,25 @@ export default function CtaFooter() {
         </div>
       </section>
 
-      <footer className="border-t border-ink/10 bg-ink text-paper/70">
+      <footer className="border-t border-ink/10 bg-navy text-on-navy/70">
         <div className="mx-auto flex max-w-6xl flex-col gap-8 px-6 py-12 md:flex-row md:items-start md:justify-between md:px-10">
           <div>
-            <span className="font-display text-xl italic text-paper">ViFlow</span>
+            <span className="font-display text-xl italic text-on-navy">ViFlow</span>
             <p className="mt-3 max-w-[36ch] text-sm">
               Reusable visitor profiles. Per-visit authorization. One QR pass
               at the hostel gate.
             </p>
           </div>
           <div className="grid grid-cols-2 gap-x-12 gap-y-2 text-sm sm:grid-cols-3">
-            <Link href="/#how-it-works" className="focus-ring rounded-sm hover:text-paper">How it works</Link>
-            <Link href="/#roles" className="focus-ring rounded-sm hover:text-paper">Who it&apos;s for</Link>
-            <Link href="/#faq" className="focus-ring rounded-sm hover:text-paper">Questions</Link>
-            <Link href="/dashboard/admin" className="focus-ring rounded-sm hover:text-paper">Admin</Link>
-            <Link href="/dashboard/resident" className="focus-ring rounded-sm hover:text-paper">Resident</Link>
-            <Link href="/dashboard/guard" className="focus-ring rounded-sm hover:text-paper">Guard</Link>
+            <Link href="/#how-it-works" className="focus-ring rounded-sm hover:text-on-navy">How it works</Link>
+            <Link href="/#roles" className="focus-ring rounded-sm hover:text-on-navy">Who it&apos;s for</Link>
+            <Link href="/#faq" className="focus-ring rounded-sm hover:text-on-navy">Questions</Link>
+            <Link href="/dashboard/admin" className="focus-ring rounded-sm hover:text-on-navy">Admin</Link>
+            <Link href="/dashboard/resident" className="focus-ring rounded-sm hover:text-on-navy">Resident</Link>
+            <Link href="/dashboard/guard" className="focus-ring rounded-sm hover:text-on-navy">Guard</Link>
           </div>
         </div>
-        <div className="border-t border-paper/10 px-6 py-5 text-xs text-paper/50 md:px-10">
+        <div className="border-t border-on-navy/10 px-6 py-5 text-xs text-on-navy/50 md:px-10">
           &copy; {new Date().getFullYear()} ViFlow.
         </div>
       </footer>

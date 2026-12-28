@@ -248,20 +248,20 @@ export default function UsersPage() {
             setShowCreate(true);
             loadAvailableRooms();
           }}
-          className="focus-ring rounded-card bg-ink px-4 py-2 text-sm font-medium text-paper hover:bg-ink-light transition-colors"
+          className="focus-ring rounded-card bg-navy px-4 py-2 text-sm font-medium text-on-navy hover:bg-navy-light transition-colors"
         >
           + Create Account
         </button>
       </div>
 
       {/* Role Tabs */}
-      <div className="mt-6 flex gap-1 rounded-card border border-ink/10 bg-paper-dim p-1">
+      <div className="mt-6 flex gap-1 overflow-x-auto rounded-card border border-ink/10 bg-paper-dim p-1">
         {ROLE_TABS.map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
             className={`focus-ring flex-1 rounded-sm px-4 py-2 text-sm font-medium transition-colors ${
-              activeTab === tab ? "bg-ink text-paper" : "text-ink/60 hover:text-ink"
+              activeTab === tab ? "bg-navy text-on-navy" : "text-ink/60 hover:text-ink"
             }`}
           >
             {tab === "all" ? "All" : tab.charAt(0).toUpperCase() + tab.slice(1)}
@@ -280,7 +280,7 @@ export default function UsersPage() {
         />
       </div>
 
-      <div className="mt-4 rounded-card border border-ink/10 overflow-hidden">
+      <div className="mt-4 rounded-card border border-ink/10 overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-ink/10 bg-paper-dim">
             <tr>
@@ -409,7 +409,7 @@ export default function UsersPage() {
           </div>
           <div className="flex justify-end gap-3 pt-2">
             <button type="button" onClick={() => setShowCreate(false)} className="focus-ring rounded-card border border-ink/15 px-4 py-2 text-sm font-medium text-ink hover:bg-ink/5">Cancel</button>
-            <button type="submit" disabled={creating} className="focus-ring rounded-card bg-ink px-4 py-2 text-sm font-medium text-paper hover:bg-ink-light disabled:opacity-50">
+            <button type="submit" disabled={creating} className="focus-ring rounded-card bg-navy px-4 py-2 text-sm font-medium text-on-navy hover:bg-navy-light disabled:opacity-50">
               {creating ? "Creating…" : "Create Account"}
             </button>
           </div>

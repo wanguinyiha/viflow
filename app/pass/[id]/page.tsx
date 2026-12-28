@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import VisitorPass from "@/components/ui/VisitorPass";
+import Logo from "@/components/ui/Logo";
 
 interface InvitationData {
   id: string;
@@ -42,7 +43,7 @@ function StatusShell({
         <p className="mt-4 text-ink/60">{message}</p>
         <Link
           href="/"
-          className="focus-ring mt-6 inline-block rounded-card bg-ink px-5 py-2.5 text-sm text-paper hover:bg-ink-light"
+          className="focus-ring mt-6 inline-block rounded-card bg-navy px-5 py-2.5 text-sm text-on-navy hover:bg-navy-light"
         >
           Go Home
         </Link>
@@ -147,11 +148,7 @@ export default function PassPage() {
       <div className="text-center">
         <div className="mb-6">
           <Link href="/" className="inline-flex items-center gap-2">
-            <svg width="24" height="24" viewBox="0 0 26 26" fill="none" aria-hidden="true">
-              <rect x="1" y="1" width="24" height="24" rx="3" stroke="#12294A" strokeWidth="1.5" />
-              <path d="M6 9.5L13 17L20 6" stroke="#2563EB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            <span className="font-display text-xl italic text-ink">ViFlow</span>
+            <Logo size={24} textClassName="text-xl italic text-ink" />
           </Link>
         </div>
 

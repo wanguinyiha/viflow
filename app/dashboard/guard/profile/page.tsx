@@ -57,7 +57,7 @@ export default function GuardProfilePage() {
           <FormField label="Phone" htmlFor="phone">
             <Input id="phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
           </FormField>
-          <button type="submit" disabled={saving} className="focus-ring rounded-card bg-ink px-5 py-2.5 text-sm font-medium text-paper hover:bg-ink-light disabled:opacity-60">
+          <button type="submit" disabled={saving} className="focus-ring rounded-card bg-navy px-5 py-2.5 text-sm font-medium text-on-navy hover:bg-navy-light disabled:opacity-60">
             {saving ? "Saving…" : "Save Changes"}
           </button>
         </form>

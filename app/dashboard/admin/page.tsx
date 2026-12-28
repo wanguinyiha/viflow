@@ -3,8 +3,14 @@
 import { useEffect, useState } from "react";
 import DashboardShell from "@/components/DashboardShell";
 import StatCard from "@/components/ui/StatCard";
+import EmptyState from "@/components/ui/EmptyState";
+import Sparkline from "@/components/charts/Sparkline";
 import { useAuth } from "@/lib/context/AuthContext";
 import type { DashboardStats } from "@/lib/types";
+
+interface MiniAnalytics {
+  series: { date: string; visits: number; invitations: number }[];
+}
 
 interface RecentActivity {
   id: string;
@@ -29,23 +35,27 @@ export default function AdminDashboard() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [recentActivity, setRecentActivity] = useState<RecentActivity[]>([]);
   const [recentVisits, setRecentVisits] = useState<RecentVisit[]>([]);
+  const [mini, setMini] = useState<MiniAnalytics | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (authLoading || !profile) return;
     async function load() {
       try {
-        const [statsRes, activityRes, visitsRes] = await Promise.all([
+        const [statsRes, activityRes, visitsRes, analyticsRes] = await Promise.all([
           fetch("/api/admin/data?type=stats"),
           fetch("/api/admin/data?type=recent_activity"),
           fetch("/api/admin/data?type=recent_visits"),
+          fetch("/api/admin/data?type=analytics&days=7"),
         ]);
         const statsData = await statsRes.json();
         const activityData = await activityRes.json();
         const visitsData = await visitsRes.json();
+        const analyticsData = await analyticsRes.json();
         setStats(statsData);
         setRecentActivity(activityData.activities ?? []);
         setRecentVisits(visitsData.visits ?? []);
+        setMini(analyticsData);
       } catch {
         setStats({
           totalVisitors: 9, totalResidents: 1, totalGuards: 1,
@@ -88,13 +98,31 @@ export default function AdminDashboard() {
         <StatCard label="Total Residents" value={s.totalResidents} />
         <StatCard label="Total Guards" value={s.totalGuards} />
         <StatCard label="Visitors Inside" value={s.activeVisits} />
-        <StatCard label="Today's Visits" value={s.todaysVisits} />
+        <StatCard
+          label="Today's Visits"
+          value={s.todaysVisits}
+          footer={
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-ink/40">7-day trend</span>
+              <Sparkline data={(mini?.series ?? []).map((d) => d.visits)} />
+            </div>
+          }
+        />
       </div>
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Total Rooms" value={s.totalRooms} />
         <StatCard label="Rooms Occupied" value={s.roomsOccupied} />
-        <StatCard label="Pending Invitations" value={s.pendingInvitations} />
+        <StatCard
+          label="Pending Invitations"
+          value={s.pendingInvitations}
+          footer={
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-ink/40">7-day trend</span>
+              <Sparkline data={(mini?.series ?? []).map((d) => d.invitations)} />
+            </div>
+          }
+        />
         <StatCard label="Pending Verifications" value={s.pendingVerifications} />
       </div>
 
@@ -102,7 +130,7 @@ export default function AdminDashboard() {
         <div>
           <h2 className="font-display text-xl text-ink mb-3">Recent Activity</h2>
           {recentActivity.length === 0 ? (
-            <p className="text-sm text-ink/50 rounded-card border border-ink/10 p-4">No recent activity.</p>
+            <EmptyState title="No activity yet" description="Recent activity will appear here." />
           ) : (
             <div className="rounded-card border border-ink/10 divide-y divide-ink/5">
               {recentActivity.map((a) => (
@@ -121,7 +149,7 @@ export default function AdminDashboard() {
         <div>
           <h2 className="font-display text-xl text-ink mb-3">Recent Visits</h2>
           {recentVisits.length === 0 ? (
-            <p className="text-sm text-ink/50 rounded-card border border-ink/10 p-4">No recent visits.</p>
+            <EmptyState title="No visits yet" description="Recent visits will appear here." />
           ) : (
             <div className="rounded-card border border-ink/10 divide-y divide-ink/5">
               {recentVisits.map((v) => (

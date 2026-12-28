@@ -90,10 +90,10 @@ export default function VisitorDashboard() {
       <h1 className="font-display text-3xl italic text-ink">Welcome back, {profile.full_name.split(" ")[0]}.</h1>
 
       <div className="mt-10 grid gap-6 lg:grid-cols-[1fr_1.1fr]">
-        <div className="perf-edge-bottom rounded-card border border-ink/15 bg-ink px-6 pb-7 pt-6 text-paper">
+        <div className="perf-edge-bottom rounded-card border border-ink/15 bg-navy px-6 pb-7 pt-6 text-on-navy">
           <p className="font-mono text-[11px] uppercase text-azure-light">Visitor pass</p>
           <h2 className="mt-2 font-display text-xl italic">{profile.full_name}</h2>
-          <p className="mt-1 text-sm text-paper/70">Visitor profile active</p>
+          <p className="mt-1 text-sm text-on-navy/70">Visitor profile active</p>
           <div className="mt-5 flex items-end justify-between">
             <div className="grid grid-cols-5 gap-[3px]" aria-hidden="true">
               {Array.from({ length: 25 }).map((_, i) => (
@@ -202,7 +202,7 @@ export default function VisitorDashboard() {
                 <div className="flex items-center gap-3">
                   <span className="font-mono text-xs text-azure-dark capitalize">{inv.status}</span>
                   {inv.status === "pending" && (
-                    <button className="focus-ring rounded-card bg-ink px-4 py-2 text-sm text-paper hover:bg-ink-light">
+                    <button className="focus-ring rounded-card bg-navy px-4 py-2 text-sm text-on-navy hover:bg-navy-light">
                       Respond
                     </button>
                   )}
@@ -218,7 +218,7 @@ export default function VisitorDashboard() {
         {visits.length === 0 ? (
           <p className="mt-4 text-sm text-ink/50">No visits yet.</p>
         ) : (
-          <div className="mt-4 overflow-hidden rounded-card border border-ink/15">
+          <div className="mt-4 overflow-x-auto rounded-card border border-ink/15">
             <table className="w-full min-w-[420px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-ink/15 bg-paper-dim text-sm text-ink/60">

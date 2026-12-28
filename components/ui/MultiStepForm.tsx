@@ -38,9 +38,9 @@ export default function MultiStepForm({
               <div
                 className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium ${
                   i < current
-                    ? "bg-sage text-paper"
+                    ? "bg-sage text-on-navy"
                     : i === current
-                      ? "bg-ink text-paper"
+                      ? "bg-navy text-on-navy"
                       : "bg-ink/10 text-ink/40"
                 }`}
               >
@@ -71,7 +71,7 @@ export default function MultiStepForm({
         </button>
         <button
           onClick={next}
-          className="focus-ring rounded-card bg-ink px-5 py-2.5 text-sm font-medium text-paper hover:bg-ink-light"
+          className="focus-ring rounded-card bg-navy px-5 py-2.5 text-sm font-medium text-on-navy hover:bg-navy-light"
         >
           {current === steps.length - 1 ? "Submit" : "Continue"}
         </button>

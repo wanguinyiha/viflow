@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Logo from "@/components/ui/Logo";
 
 export default function GuestPage() {
   return (
@@ -6,18 +7,14 @@ export default function GuestPage() {
       <header className="border-b border-ink/10 bg-paper-dim/50">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-6 py-4">
           <Link href="/" className="flex items-center gap-2 focus-ring rounded-sm">
-            <svg width="24" height="24" viewBox="0 0 26 26" fill="none" aria-hidden="true">
-              <rect x="1" y="1" width="24" height="24" rx="3" stroke="#12294A" strokeWidth="1.5" />
-              <path d="M6 9.5L13 17L20 6" stroke="#2563EB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            <span className="font-display text-lg italic text-ink">ViFlow            </span>
+            <Logo size={24} textClassName="text-lg italic text-ink" />
           </Link>
 
           <div className="flex items-center gap-3">
             <Link href="/login" className="focus-ring rounded-sm px-4 py-2 text-sm font-medium text-ink hover:bg-ink/5">
               Log in
             </Link>
-            <Link href="/register" className="focus-ring rounded-card bg-ink px-4 py-2 text-sm font-medium text-paper hover:bg-ink-light">
+            <Link href="/register" className="focus-ring rounded-card bg-navy px-4 py-2 text-sm font-medium text-on-navy hover:bg-navy-light">
               Register
             </Link>
           </div>
@@ -96,7 +93,7 @@ export default function GuestPage() {
             If you know a resident, ask them to send you an invitation through ViFlow.
           </p>
           <div className="mt-4 flex gap-3">
-            <Link href="/login" className="focus-ring rounded-card bg-ink px-5 py-2.5 text-sm font-medium text-paper hover:bg-ink-light">
+            <Link href="/login" className="focus-ring rounded-card bg-navy px-5 py-2.5 text-sm font-medium text-on-navy hover:bg-navy-light">
               Log In
             </Link>
             <Link href="/" className="focus-ring rounded-card border border-ink/20 px-5 py-2.5 text-sm text-ink hover:border-ink/40">

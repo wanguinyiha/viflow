@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Public_Sans, IBM_Plex_Mono } from "next/font/google";
 import PwaRegister from "@/components/PwaRegister";
+import { ThemeProvider } from "@/components/ThemeProvider";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -37,7 +38,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#12294A",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F6F9FE" },
+    { media: "(prefers-color-scheme: dark)", color: "#0A1424" },
+  ],
 };
 
 export default function RootLayout({
@@ -46,10 +50,17 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${fraunces.variable} ${publicSans.variable} ${plexMono.variable}`}>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      data-scroll-behavior="smooth"
+      className={`${fraunces.variable} ${publicSans.variable} ${plexMono.variable}`}
+    >
       <body className="font-body antialiased">
-        <PwaRegister />
-        {children}
+        <ThemeProvider>
+          <PwaRegister />
+          {children}
+        </ThemeProvider>
       </body>
     </html>
   );

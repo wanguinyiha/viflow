@@ -7,19 +7,34 @@ import Roles from "@/components/Roles";
 import Comparison from "@/components/Comparison";
 import Faq from "@/components/Faq";
 import CtaFooter from "@/components/CtaFooter";
+import Reveal from "@/components/Reveal";
 
 export default function Home() {
   return (
     <main>
       <Header />
       <Hero />
-      <Problem />
-      <HowItWorks />
-      <Principle />
-      <Roles />
-      <Comparison />
-      <Faq />
-      <CtaFooter />
+      <Reveal>
+        <Problem />
+      </Reveal>
+      <Reveal>
+        <HowItWorks />
+      </Reveal>
+      <Reveal>
+        <Principle />
+      </Reveal>
+      <Reveal>
+        <Roles />
+      </Reveal>
+      <Reveal>
+        <Comparison />
+      </Reveal>
+      <Reveal>
+        <Faq />
+      </Reveal>
+      <Reveal>
+        <CtaFooter />
+      </Reveal>
     </main>
   );
 }

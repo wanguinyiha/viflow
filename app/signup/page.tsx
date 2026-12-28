@@ -74,7 +74,7 @@ export default function Signup() {
             onClick={() => setRole(r.id)}
             className={`focus-ring rounded-full border px-4 py-2 text-sm transition-colors ${
               role === r.id
-                ? "border-ink bg-ink text-paper"
+                ? "border-ink bg-navy text-on-navy"
                 : "border-ink/20 text-ink/70 hover:border-ink/40"
             }`}
           >
@@ -152,7 +152,7 @@ export default function Signup() {
         <button
           type="submit"
           disabled={loading}
-          className="focus-ring w-full rounded-card bg-ink px-6 py-3.5 font-body text-[15px] font-medium text-paper transition-colors hover:bg-ink-light disabled:opacity-60"
+          className="focus-ring w-full rounded-card bg-navy px-6 py-3.5 font-body text-[15px] font-medium text-on-navy transition-colors hover:bg-navy-light disabled:opacity-60"
         >
           {loading ? "Creating account…" : "Create account"}
         </button>

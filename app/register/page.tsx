@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import FormField, { Input, Select } from "@/components/ui/FormField";
+import Logo from "@/components/ui/Logo";
 
 interface FormData {
   fullName: string;
@@ -149,11 +150,7 @@ function RegisterContent() {
       <div className="mx-auto max-w-2xl px-6 py-12">
         <div className="mb-8 text-center">
           <Link href="/" className="inline-flex items-center gap-2">
-            <svg width="24" height="24" viewBox="0 0 26 26" fill="none" aria-hidden="true">
-              <rect x="1" y="1" width="24" height="24" rx="3" stroke="#12294A" strokeWidth="1.5" />
-              <path d="M6 9.5L13 17L20 6" stroke="#2563EB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            <span className="font-display text-xl italic text-ink">ViFlow</span>
+            <Logo size={24} textClassName="text-xl italic text-ink" />
           </Link>
           <p className="mt-4 font-mono text-[13px] text-azure-dark">Visitor Registration</p>
           {inviteInfo && (
@@ -336,7 +333,7 @@ function RegisterContent() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="focus-ring rounded-card bg-ink px-5 py-2.5 text-sm font-medium text-paper hover:bg-ink-light disabled:opacity-60"
+                className="focus-ring rounded-card bg-navy px-5 py-2.5 text-sm font-medium text-on-navy hover:bg-navy-light disabled:opacity-60"
               >
                 {submitting ? "Submitting…" : "Complete Registration"}
               </button>

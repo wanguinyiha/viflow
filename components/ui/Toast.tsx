@@ -6,6 +6,7 @@ export interface ToastItem {
   id: string;
   message: string;
   type: "success" | "error" | "info";
+  leaving?: boolean;
 }
 
 let toastListeners: ((toasts: ToastItem[]) => void)[] = [];
@@ -15,14 +16,21 @@ function notifyListeners() {
   toastListeners.forEach((fn) => fn([...toastState]));
 }
 
-export function showToast(message: string, type: ToastItem["type"] = "info") {
-  const id = Math.random().toString(36).slice(2);
-  toastState = [...toastState, { id, message, type }];
+export function dismissToast(id: string) {
+  if (!toastState.some((t) => t.id === id && !t.leaving)) return;
+  toastState = toastState.map((t) => (t.id === id ? { ...t, leaving: true } : t));
   notifyListeners();
   setTimeout(() => {
     toastState = toastState.filter((t) => t.id !== id);
     notifyListeners();
-  }, 3000);
+  }, 250);
+}
+
+export function showToast(message: string, type: ToastItem["type"] = "info") {
+  const id = Math.random().toString(36).slice(2);
+  toastState = [...toastState, { id, message, type }];
+  notifyListeners();
+  setTimeout(() => dismissToast(id), 3000);
 }
 
 export default function ToastContainer() {
@@ -36,17 +44,33 @@ export default function ToastContainer() {
   if (toasts.length === 0) return null;
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2">
+    <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2" role="status" aria-live="polite">
       {toasts.map((t) => (
         <div
           key={t.id}
-          className={`rounded-card border px-4 py-3 text-sm font-medium shadow-lg ${
-            t.type === "success" ? "border-sage/30 bg-sage/10 text-ink" :
-            t.type === "error" ? "border-red-200 bg-red-50 text-red-800" :
-            "border-ink/15 bg-paper text-ink"
+          className={`glass-strong flex max-w-sm items-start gap-3 rounded-card px-4 py-3 text-sm font-medium text-ink shadow-lg ${
+            t.leaving ? "animate-toast-out" : "animate-toast-in"
           }`}
         >
-          {t.message}
+          <span
+            className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
+              t.type === "success" ? "bg-sage" : t.type === "error" ? "bg-red-500" : "bg-azure"
+            }`}
+            aria-hidden="true"
+          />
+          <span className={`flex-1 ${t.type === "error" ? "text-red-600 dark:text-red-400" : ""}`}>
+            {t.message}
+          </span>
+          <button
+            type="button"
+            aria-label="Dismiss notification"
+            onClick={() => dismissToast(t.id)}
+            className="focus-ring -m-1 rounded-sm p-1 text-ink/40 hover:text-ink"
+          >
+            <svg width="14" height="14" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M15 5L5 15M5 5l10 10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+          </button>
         </div>
       ))}
     </div>

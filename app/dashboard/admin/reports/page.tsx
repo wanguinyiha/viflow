@@ -1,50 +1,81 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import DashboardShell from "@/components/DashboardShell";
 import PageHeader from "@/components/ui/PageHeader";
 import StatCard from "@/components/ui/StatCard";
 import DataTable, { type Column } from "@/components/ui/DataTable";
+import EmptyState from "@/components/ui/EmptyState";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import Sparkline from "@/components/charts/Sparkline";
 import { useAuth } from "@/lib/context/AuthContext";
-import type { Visit, Invitation } from "@/lib/types";
+import type { Visit } from "@/lib/types";
+
+const AreaTrend = dynamic(() => import("@/components/charts/AreaTrend"), { ssr: false });
+const BarSeries = dynamic(() => import("@/components/charts/BarSeries"), { ssr: false });
+const Donut = dynamic(() => import("@/components/charts/Donut"), { ssr: false });
 
 type RecentVisit = Visit & { visitor_name?: string };
-
 
 interface StatsData {
   totalVisitors: number;
   totalResidents: number;
-  totalGuards: number;
   activeVisits: number;
   todaysVisits: number;
-  pendingVerifications: number;
-  flaggedActivity: number;
+  pendingInvitations: number;
   roomsOccupied: number;
   totalRooms: number;
-  pendingInvitations: number;
 }
 
-const barColors: Record<string, string> = {
-  checked_in: "bg-blue-500",
-  checked_out: "bg-ink/30",
-  pending: "bg-amber-400",
-  authorized: "bg-sage",
-  denied: "bg-red-400",
-  cancelled: "bg-red-300",
-  expired: "bg-ink/20",
-};
+interface Analytics {
+  days: number;
+  series: { date: string; visits: number; invitations: number; checkIns: number }[];
+  hourly: { hour: number; count: number }[];
+  visitBreakdown: { status: string; count: number }[];
+  invitationBreakdown: { status: string; count: number }[];
+  totals: { visits: number; invitations: number; checkIns: number };
+  occupancy: { occupied: number; total: number };
+}
 
-function StatusBar({ label, count, total, color }: { label: string; count: number; total: number; color: string }) {
-  const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+const RANGE_OPTIONS = [7, 30, 90] as const;
+
+function humanize(status: string) {
+  return status.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function dayLabel(iso: string) {
+  return new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+  });
+}
+
+function ChartPanel({
+  title,
+  subtitle,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  children: React.ReactNode;
+}) {
   return (
-    <div className="flex items-center gap-3 text-sm">
-      <span className="w-24 shrink-0 text-ink/60 capitalize">{label.replace(/_/g, " ")}</span>
-      <div className="relative h-5 flex-1 overflow-hidden rounded-full bg-ink/5">
-        <div className={`absolute inset-y-0 left-0 rounded-full ${color}`} style={{ width: `${pct}%` }} />
-      </div>
-      <span className="w-16 text-right font-mono text-xs text-ink/50">{count} ({pct}%)</span>
+    <div className="glass rounded-card p-5">
+      <h3 className="font-display text-lg text-ink">{title}</h3>
+      {subtitle && <p className="mt-0.5 text-xs text-ink/50">{subtitle}</p>}
+      <div className="mt-4">{children}</div>
     </div>
+  );
+}
+
+function ChartSkeleton({ height = 240 }: { height?: number }) {
+  return (
+    <div
+      className="animate-pulse rounded-2xl bg-ink/5"
+      style={{ height }}
+      aria-hidden="true"
+    />
   );
 }
 
@@ -52,47 +83,41 @@ export default function ReportsPage() {
   const { user: profile, loading: authLoading } = useAuth();
   const [stats, setStats] = useState<StatsData | null>(null);
   const [visits, setVisits] = useState<Visit[]>([]);
-  const [invitations, setInvitations] = useState<Invitation[]>([]);
+  const [analytics, setAnalytics] = useState<Analytics | null>(null);
+  const [days, setDays] = useState<number>(30);
   const [loading, setLoading] = useState(true);
+  const [chartsReady, setChartsReady] = useState(false);
 
   useEffect(() => {
     if (authLoading || !profile) return;
+    let cancelled = false;
     async function load() {
       try {
-        const [statsRes, visitsRes, invitationsRes] = await Promise.all([
+        const [statsRes, visitsRes, analyticsRes] = await Promise.all([
           fetch("/api/admin/data?type=stats"),
           fetch("/api/admin/data?type=visits"),
-          fetch("/api/admin/data?type=invitations"),
+          fetch(`/api/admin/data?type=analytics&days=${days}`),
         ]);
         const statsData = await statsRes.json();
         const visitsData = await visitsRes.json();
-        const invitationsData = await invitationsRes.json();
+        const analyticsData = await analyticsRes.json();
+        if (cancelled) return;
         setStats(statsData);
         setVisits(visitsData.visits ?? []);
-        setInvitations(invitationsData.invitations ?? []);
+        setAnalytics(analyticsData);
       } catch {
         /* keep defaults */
       }
-      setLoading(false);
+      if (!cancelled) {
+        setLoading(false);
+        setChartsReady(true);
+      }
     }
     load();
-  }, [authLoading, profile]);
-
-  const visitBreakdown = useMemo(() => {
-    const counts: Record<string, number> = {};
-    visits.forEach((v) => {
-      counts[v.status] = (counts[v.status] || 0) + 1;
-    });
-    return Object.entries(counts).sort((a, b) => b[1] - a[1]);
-  }, [visits]);
-
-  const invitationBreakdown = useMemo(() => {
-    const counts: Record<string, number> = {};
-    invitations.forEach((inv) => {
-      counts[inv.status] = (counts[inv.status] || 0) + 1;
-    });
-    return Object.entries(counts).sort((a, b) => b[1] - a[1]);
-  }, [invitations]);
+    return () => {
+      cancelled = true;
+    };
+  }, [authLoading, profile, days]);
 
   const recentVisits = useMemo<RecentVisit[]>(() => {
     return [...visits]
@@ -106,7 +131,6 @@ export default function ReportsPage() {
       label: "Visitor",
       render: (row) => row.visitor_name ?? row.visitor?.full_name ?? "—",
     },
-
     {
       key: "status",
       label: "Status",
@@ -120,6 +144,48 @@ export default function ReportsPage() {
     },
   ];
 
+  const trendData = useMemo(
+    () =>
+      (analytics?.series ?? []).map((d) => ({
+        label: dayLabel(d.date),
+        visits: d.visits,
+        invitations: d.invitations,
+        checkIns: d.checkIns,
+      })),
+    [analytics]
+  );
+
+  const last7 = useMemo(() => (analytics?.series ?? []).slice(-7), [analytics]);
+
+  const hourlyData = useMemo(
+    () =>
+      (analytics?.hourly ?? []).map((h) => ({
+        label: String(h.hour).padStart(2, "0"),
+        count: h.count,
+      })),
+    [analytics]
+  );
+
+  const visitDonut = useMemo(
+    () =>
+      (analytics?.visitBreakdown ?? []).map((r) => ({
+        name: humanize(r.status),
+        value: r.count,
+      })),
+    [analytics]
+  );
+
+  const invitationDonut = useMemo(
+    () =>
+      (analytics?.invitationBreakdown ?? []).map((r) => ({
+        name: humanize(r.status),
+        value: r.count,
+      })),
+    [analytics]
+  );
+
+  const hasTrendData = trendData.some((d) => d.visits + d.invitations + d.checkIns > 0);
+
   if (authLoading || loading || !profile) {
     return (
       <DashboardShell role="admin" roleLabel="Administrator" personName="Loading...">
@@ -130,83 +196,184 @@ export default function ReportsPage() {
 
   return (
     <DashboardShell role="admin" roleLabel="Administrator" personName={profile.full_name}>
-      <PageHeader title="Reports & Analytics" description="System statistics and data breakdowns." />
+      <PageHeader
+        title="Reports & Analytics"
+        description="Visitor trends, check-in patterns and status breakdowns."
+      />
 
-      {/* Stat Cards */}
-      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Total Visitors" value={stats?.totalVisitors ?? 0} />
-        <StatCard label="Total Residents" value={stats?.totalResidents ?? 0} />
-        <StatCard label="Total Guards" value={stats?.totalGuards ?? 0} />
-        <StatCard label="Active Visits" value={stats?.activeVisits ?? 0} />
-        <StatCard label="Today's Visits" value={stats?.todaysVisits ?? 0} />
-        <StatCard label="Pending Invitations" value={stats?.pendingInvitations ?? 0} />
+      {/* Range toggle */}
+      <div className="mt-6 flex items-center gap-2" role="group" aria-label="Date range">
+        <span className="mr-1 text-sm text-ink/50">Range</span>
+        {RANGE_OPTIONS.map((opt) => (
+          <button
+            key={opt}
+            type="button"
+            onClick={() => setDays(opt)}
+            aria-pressed={days === opt}
+            className={`press rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
+              days === opt
+                ? "bg-azure text-white"
+                : "border border-ink/10 text-ink/60 hover:border-ink/25 hover:text-ink"
+            }`}
+          >
+            {opt}d
+          </button>
+        ))}
+      </div>
+
+      {/* KPI row with sparklines */}
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          label={`Visits (${days}d)`}
+          value={analytics?.totals.visits ?? 0}
+          footer={
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-ink/40">last 7 days</span>
+              <Sparkline data={last7.map((d) => d.visits)} />
+            </div>
+          }
+        />
+        <StatCard
+          label={`Invitations (${days}d)`}
+          value={analytics?.totals.invitations ?? 0}
+          footer={
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-ink/40">last 7 days</span>
+              <Sparkline data={last7.map((d) => d.invitations)} />
+            </div>
+          }
+        />
+        <StatCard
+          label={`Check-ins (${days}d)`}
+          value={analytics?.totals.checkIns ?? 0}
+          footer={
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-ink/40">last 7 days</span>
+              <Sparkline data={last7.map((d) => d.checkIns)} />
+            </div>
+          }
+        />
         <StatCard
           label="Rooms Occupied"
-          value={`${stats?.roomsOccupied ?? 0}/${stats?.totalRooms ?? 0}`}
-          description={`${stats?.totalRooms ? Math.round(((stats?.roomsOccupied ?? 0) / stats.totalRooms) * 100) : 0}% occupancy`}
+          value={`${analytics?.occupancy.occupied ?? stats?.roomsOccupied ?? 0}/${
+            analytics?.occupancy.total ?? stats?.totalRooms ?? 0
+          }`}
+          description={`${
+            analytics?.occupancy.total
+              ? Math.round((analytics.occupancy.occupied / analytics.occupancy.total) * 100)
+              : stats?.totalRooms
+                ? Math.round(((stats.roomsOccupied ?? 0) / stats.totalRooms) * 100)
+                : 0
+          }% occupancy`}
         />
       </div>
 
-      {/* Visit Status Breakdown */}
-      <div className="mt-10">
-        <h2 className="font-display text-xl text-ink">Visit Status Breakdown</h2>
-        <div className="mt-4 rounded-card border border-ink/10 bg-paper-dim p-5">
-          {visitBreakdown.length === 0 ? (
-            <p className="text-sm text-ink/40">No visit data available.</p>
-          ) : (
-            <div className="space-y-3">
-              {visitBreakdown.map(([status, count]) => (
-                <StatusBar
-                  key={status}
-                  label={status}
-                  count={count}
-                  total={visits.length}
-                  color={barColors[status] ?? "bg-ink/40"}
-                />
-              ))}
+      {/* Trend area chart */}
+      <div className="mt-8">
+        {!chartsReady ? (
+          <ChartSkeleton height={300} />
+        ) : !hasTrendData ? (
+          <div className="glass rounded-card p-8 text-center">
+            <p className="text-sm text-ink/50">
+              No activity in the last {days} days — invite someone to get started.
+            </p>
+          </div>
+        ) : (
+          <ChartPanel
+            title="Activity trend"
+            subtitle={`Visits, invitations and check-ins per day · last ${days} days`}
+          >
+            <div className="mb-3 flex flex-wrap gap-4 text-xs text-ink/60">
+              <span className="flex items-center gap-1.5">
+                <i className="h-2 w-2 rounded-full" style={{ background: "var(--c-accent)" }} />
+                Visits
+              </span>
+              <span className="flex items-center gap-1.5">
+                <i className="h-2 w-2 rounded-full" style={{ background: "#8B5CF6" }} />
+                Invitations
+              </span>
+              <span className="flex items-center gap-1.5">
+                <i className="h-2 w-2 rounded-full" style={{ background: "var(--c-success)" }} />
+                Check-ins
+              </span>
             </div>
-          )}
+            <AreaTrend
+              data={trendData}
+              series={[
+                { key: "visits", name: "Visits" },
+                { key: "invitations", name: "Invitations", color: "#8B5CF6" },
+                { key: "checkIns", name: "Check-ins", color: "var(--c-success)" },
+              ]}
+              height={300}
+            />
+          </ChartPanel>
+        )}
+      </div>
+
+      {/* Hourly + donuts */}
+      <div className="mt-6 grid gap-6 lg:grid-cols-3">
+        <div className="lg:col-span-1">
+          <ChartPanel title="Check-ins by hour" subtitle={`Last ${days} days`}>
+            {chartsReady ? (
+              <BarSeries data={hourlyData} dataKey="count" name="Check-ins" height={240} />
+            ) : (
+              <ChartSkeleton height={240} />
+            )}
+          </ChartPanel>
+        </div>
+        <div>
+          <ChartPanel title="Visit status" subtitle={`Last ${days} days`}>
+            {chartsReady ? (
+              visitDonut.length ? (
+                <Donut
+                  data={visitDonut}
+                  height={240}
+                  centerLabel="visits"
+                  centerValue={String(analytics?.totals.visits ?? 0)}
+                />
+              ) : (
+                <p className="py-16 text-center text-sm text-ink/40">No visit data.</p>
+              )
+            ) : (
+              <ChartSkeleton height={240} />
+            )}
+          </ChartPanel>
+        </div>
+        <div>
+          <ChartPanel title="Invitation status" subtitle={`Last ${days} days`}>
+            {chartsReady ? (
+              invitationDonut.length ? (
+                <Donut
+                  data={invitationDonut}
+                  height={240}
+                  centerLabel="invites"
+                  centerValue={String(analytics?.totals.invitations ?? 0)}
+                />
+              ) : (
+                <p className="py-16 text-center text-sm text-ink/40">No invitation data.</p>
+              )
+            ) : (
+              <ChartSkeleton height={240} />
+            )}
+          </ChartPanel>
         </div>
       </div>
 
-      {/* Invitation Status Breakdown */}
-      <div className="mt-10">
-        <h2 className="font-display text-xl text-ink">Invitation Status Breakdown</h2>
-        <div className="mt-4 rounded-card border border-ink/10 bg-paper-dim p-5">
-          {invitationBreakdown.length === 0 ? (
-            <p className="text-sm text-ink/40">No invitation data available.</p>
-          ) : (
-            <div className="space-y-3">
-              {invitationBreakdown.map(([status, count]) => (
-                <StatusBar
-                  key={status}
-                  label={status}
-                  count={count}
-                  total={invitations.length}
-                  color={barColors[status] ?? "bg-ink/40"}
-                />
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Recent Visits */}
+      {/* Recent visits */}
       <div className="mt-10">
         <h2 className="font-display text-xl text-ink">Recent Visits</h2>
         <div className="mt-4">
           {recentVisits.length === 0 ? (
-            <p className="text-sm text-ink/40 rounded-card border border-ink/10 p-4">No recent visits.</p>
+            <EmptyState title="No visits yet" description="Recent visits will appear here." />
           ) : (
-            <DataTable columns={visitColumns} data={recentVisits} pageSize={10} emptyMessage="No visits." />
-
+            <DataTable
+              columns={visitColumns}
+              data={recentVisits}
+              pageSize={10}
+              emptyMessage="No visits."
+            />
           )}
         </div>
-      </div>
-
-      {/* Coming soon note */}
-      <div className="mt-10 rounded-card border border-dashed border-ink/15 p-6 text-center">
-        <p className="text-sm text-ink/40 italic">Full charts coming soon</p>
       </div>
     </DashboardShell>
   );

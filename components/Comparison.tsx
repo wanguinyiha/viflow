@@ -17,7 +17,7 @@ export default function Comparison() {
           </h2>
         </div>
 
-        <div className="mt-12 overflow-x-auto rounded-card border border-ink/15">
+        <div className="glass mt-12 overflow-x-auto rounded-card">
           <table className="w-full min-w-[560px] border-collapse text-left">
             <thead>
               <tr className="border-b border-ink/15 bg-paper-dim">

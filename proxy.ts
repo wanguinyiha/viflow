@@ -1,5 +1,4 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getSessionUser } from "./lib/session";
 import { rateLimit } from "./lib/rate-limit";
 
 /**
@@ -60,16 +59,22 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next({ request: { headers: request.headers } });
   }
 
+  const authRoutes = ["/login", "/signup", "/forgot-password", "/reset-password"];
+  const isProtectedRoute =
+    pathname === "/dashboard" || pathname.startsWith("/dashboard/");
+
+  // Public pages never need the caller — skip the session hash and the
+  // profile round-trip so marketing/static routes stay cheap.
+  if (!isProtectedRoute && !authRoutes.includes(pathname)) {
+    return NextResponse.next({ request: { headers: request.headers } });
+  }
+
   // Node.js runtime (Next 16 default) — session + profile lookup are safe here.
   // getSessionUser() re-reads the profile so role changes apply immediately.
+  // Imported lazily so public routes never load the auth/drizzle module graph.
+  const { getSessionUser } = await import("./lib/session");
   const user = await getSessionUser();
 
-  const protectedRoutes = ["/dashboard"];
-  const isProtectedRoute = protectedRoutes.some(
-    (route) => pathname === route || pathname.startsWith(route + "/")
-  );
-
-  const authRoutes = ["/login", "/signup", "/forgot-password", "/reset-password"];
   if (authRoutes.includes(pathname)) {
     if (user) {
       return NextResponse.redirect(

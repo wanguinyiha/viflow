@@ -22,7 +22,7 @@ export default function Error({
         </p>
         <button
           onClick={reset}
-          className="focus-ring mt-8 inline-block rounded-card bg-ink px-6 py-3 text-sm font-medium text-paper hover:bg-ink-light"
+          className="focus-ring mt-8 inline-block rounded-card bg-navy px-6 py-3 text-sm font-medium text-on-navy hover:bg-navy-light"
         >
           Try Again
         </button>

@@ -199,7 +199,7 @@ export default function ResidentsPage() {
         </select>
       </div>
 
-      <div className="mt-4 rounded-card border border-ink/10 overflow-hidden">
+      <div className="mt-4 rounded-card border border-ink/10 overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-ink/10 bg-paper-dim">
             <tr>
@@ -286,7 +286,7 @@ export default function ResidentsPage() {
               <div className="flex items-center justify-between">
                 <h3 className="font-display text-lg text-ink">Room Assignment</h3>
                 {!selectedResident.room && (
-                  <button onClick={() => openAssignRoom(selectedResident)} className="focus-ring rounded-card bg-ink px-3 py-1.5 text-xs font-medium text-paper hover:bg-ink-light transition-colors">
+                  <button onClick={() => openAssignRoom(selectedResident)} className="focus-ring rounded-card bg-navy px-3 py-1.5 text-xs font-medium text-on-navy hover:bg-navy-light transition-colors">
                     Assign Room
                   </button>
                 )}
@@ -339,7 +339,7 @@ export default function ResidentsPage() {
             <button type="button" onClick={() => { setShowAssign(false); setAssignTarget(null); setSelectedRoomId(""); }}
               className="focus-ring rounded-card border border-ink/15 px-4 py-2 text-sm font-medium text-ink hover:bg-ink/5">Cancel</button>
             <button onClick={handleAssignRoom} disabled={!selectedRoomId || assigning}
-              className="focus-ring rounded-card bg-ink px-4 py-2 text-sm font-medium text-paper hover:bg-ink-light disabled:opacity-50">
+              className="focus-ring rounded-card bg-navy px-4 py-2 text-sm font-medium text-on-navy hover:bg-navy-light disabled:opacity-50">
               {assigning ? "Assigning…" : "Assign Room"}
             </button>
           </div>
@@ -375,7 +375,7 @@ export default function ResidentsPage() {
             <button type="button" onClick={() => { setShowChangeRoom(false); setChangeTarget(null); setNewRoomId(""); }}
               className="focus-ring rounded-card border border-ink/15 px-4 py-2 text-sm font-medium text-ink hover:bg-ink/5">Cancel</button>
             <button onClick={handleChangeRoom} disabled={!newRoomId || changing}
-              className="focus-ring rounded-card bg-ink px-4 py-2 text-sm font-medium text-paper hover:bg-ink-light disabled:opacity-50">
+              className="focus-ring rounded-card bg-navy px-4 py-2 text-sm font-medium text-on-navy hover:bg-navy-light disabled:opacity-50">
               {changing ? "Changing…" : "Change Room"}
             </button>
           </div>

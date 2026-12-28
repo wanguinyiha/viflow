@@ -98,7 +98,7 @@ export default function ResidentDashboard() {
       </div>
 
       <div className="mt-8 flex flex-wrap gap-3">
-        <Link href="/dashboard/resident/invitations/new" className="focus-ring rounded-card bg-ink px-5 py-2.5 text-sm font-medium text-paper hover:bg-ink-light">
+        <Link href="/dashboard/resident/invitations/new" className="focus-ring rounded-card bg-navy px-5 py-2.5 text-sm font-medium text-on-navy hover:bg-navy-light">
           Invite Visitor
         </Link>
         <Link href="/dashboard/resident/favourites" className="focus-ring rounded-card border border-ink/20 px-5 py-2.5 text-sm text-ink hover:border-ink/40">
@@ -115,7 +115,7 @@ export default function ResidentDashboard() {
       {recentVisits.length > 0 && (
         <div className="mt-10">
           <h2 className="font-display text-xl text-ink">Recent Visits</h2>
-          <div className="mt-4 overflow-hidden rounded-card border border-ink/15">
+          <div className="mt-4 overflow-x-auto rounded-card border border-ink/15">
             <table className="w-full min-w-[500px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-ink/15 bg-paper-dim text-sm text-ink/60">

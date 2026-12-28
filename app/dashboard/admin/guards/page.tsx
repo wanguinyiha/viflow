@@ -128,7 +128,7 @@ export default function GuardsPage() {
         </div>
         <button
           onClick={() => setShowCreate(true)}
-          className="focus-ring rounded-card bg-ink px-4 py-2 text-sm font-medium text-paper hover:bg-ink-light transition-colors"
+          className="focus-ring rounded-card bg-navy px-4 py-2 text-sm font-medium text-on-navy hover:bg-navy-light transition-colors"
         >
           + Create Guard
         </button>
@@ -144,7 +144,7 @@ export default function GuardsPage() {
         />
       </div>
 
-      <div className="mt-4 rounded-card border border-ink/10 overflow-hidden">
+      <div className="mt-4 rounded-card border border-ink/10 overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-ink/10 bg-paper-dim">
             <tr>
@@ -251,7 +251,7 @@ export default function GuardsPage() {
             <button
               type="submit"
               disabled={creating}
-              className="focus-ring rounded-card bg-ink px-4 py-2 text-sm font-medium text-paper hover:bg-ink-light disabled:opacity-50"
+              className="focus-ring rounded-card bg-navy px-4 py-2 text-sm font-medium text-on-navy hover:bg-navy-light disabled:opacity-50"
             >
               {creating ? "Creating..." : "Create Guard"}
             </button>
