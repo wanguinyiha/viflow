@@ -126,7 +126,8 @@ describe("admin user management stays inside the hostel", () => {
     expect([update.status, reset.status, deactivate.status]).toEqual([200, 200, 200]);
     expect(await getProfile(guard.id)).toMatchObject({
       fullName: "New Name",
-      role: "visitor",
+      role: "guard",
+      deactivatedAt: expect.any(Date),
     });
     expect(await db.select().from(passwordResetTokens)).toHaveLength(1);
 

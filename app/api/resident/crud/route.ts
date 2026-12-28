@@ -6,14 +6,13 @@ import { db } from "@/lib/db";
 import {
   favouriteVisitors,
   invitations,
-  residentProfiles,
-  rooms,
   visits,
   visitorProfiles,
 } from "@/lib/db/schema";
 import { generateVisitCode, toTSTZ } from "@/lib/visit-code";
 import { residentVisitorScope } from "@/lib/tenant-scopes";
 import {
+  assertLivesIn,
   assertSlotForDates,
   closeInvitation,
   lockResidentSlots,
@@ -77,29 +76,10 @@ export async function POST(request: NextRequest) {
           return json({ error: "The visit date is in the past" }, { status: 400 });
         }
 
-        const [room] = await db
-          .select({
-            id: rooms.id,
-            hostelId: rooms.hostelId,
-            residentStatus: residentProfiles.status,
-          })
-          .from(rooms)
-          .innerJoin(residentProfiles, eq(residentProfiles.roomId, rooms.id))
-          .where(eq(residentProfiles.userId, residentId))
-          .limit(1);
-        if (!room || room.id !== roomId) {
-          return json({ error: "Invalid room" }, { status: 400 });
-        }
-        if (room.residentStatus !== "active") {
-          return json(
-            { error: "Your residency must be active before you can invite visitors." },
-            { status: 403 }
-          );
-        }
-
         try {
           const invitation = await db.transaction(async (tx) => {
             await lockResidentSlots(tx, residentId);
+            const room = await assertLivesIn(tx, residentId, roomId);
             await assertSlotForDates(tx, residentId, start, end);
             const [created] = await tx
               .insert(invitations)

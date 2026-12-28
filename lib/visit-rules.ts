@@ -1,6 +1,13 @@
 import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { invitations, visitLogs, visits, visitorProfiles } from "@/lib/db/schema";
+import {
+  invitations,
+  residentProfiles,
+  rooms,
+  visitLogs,
+  visits,
+  visitorProfiles,
+} from "@/lib/db/schema";
 import {
   checkInvitationEntry,
   checkInvitationTransition,
@@ -34,6 +41,28 @@ export const invitationClosesAt = sql`coalesce(${invitations.visitEnd}, ${invita
 /** Serialises everything that counts or uses a resident's visitor slots. */
 export async function lockResidentSlots(tx: Tx, residentId: string) {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${residentId}, 0))`);
+}
+
+/**
+ * Returns the resident's own room, and refuses anyone who is not an active
+ * resident of it. Call it with the slots locked: a resident who is being
+ * removed at the same moment can then not slip in one more invitation.
+ */
+export async function assertLivesIn(tx: Tx, residentId: string, roomId: string) {
+  const [home] = await tx
+    .select({ id: rooms.id, hostelId: rooms.hostelId, status: residentProfiles.status })
+    .from(residentProfiles)
+    .innerJoin(rooms, eq(rooms.id, residentProfiles.roomId))
+    .where(eq(residentProfiles.userId, residentId))
+    .limit(1);
+  if (home?.id !== roomId) throw new VisitRuleError("Invalid room", 400);
+  if (home.status !== "active") {
+    throw new VisitRuleError(
+      "Your residency must be active before you can invite visitors.",
+      403
+    );
+  }
+  return home;
 }
 
 /** Refuses a new invitation when its dates already hold the maximum. */
@@ -182,4 +211,32 @@ export async function closeInvitation(
     .set({ status: to, updatedAt: new Date() })
     .where(eq(invitations.id, invitation.id));
   return invitation;
+}
+
+/**
+ * Cancels everything a resident still has planned, because they are leaving.
+ * Visitors already inside are left for the guard to check out. The caller must
+ * hold lockResidentSlots, so nobody can be checked in halfway through.
+ */
+export async function cancelPlannedVisits(tx: Tx, residentId: string, adminId: string) {
+  const planned = await tx
+    .select({ id: invitations.id, visitorId: invitations.visitorId })
+    .from(invitations)
+    .leftJoin(visits, eq(visits.invitationId, invitations.id))
+    .where(
+      and(
+        eq(invitations.residentId, residentId),
+        inArray(invitations.status, [...INVITATION_ENTRY_STATES]),
+        sql`${invitationClosesAt} > now()`,
+        sql`(${visits.id} is null or ${visits.status} not in ('checked_in', 'checked_out'))`
+      )
+    )
+    .orderBy(invitations.id);
+  for (const { id } of planned) {
+    await closeInvitation(tx, eq(invitations.id, id), "cancelled", {
+      action: "cancelled_by_admin",
+      performedBy: adminId,
+    });
+  }
+  return planned;
 }

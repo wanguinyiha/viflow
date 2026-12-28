@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { and, asc, desc, eq, gte, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNull, sql, type SQL } from "drizzle-orm";
 import type { AnyPgColumn, AnyPgTable } from "drizzle-orm/pg-core";
 import { requireUser } from "@/lib/api-auth";
 import { json } from "@/lib/api-response";
@@ -94,7 +94,10 @@ async function fetchStats(auth: ScopeAuth) {
       residentProfiles,
       and(eq(residentProfiles.status, "active"), scopeResidents)
     ),
-    countRows(profiles, and(eq(profiles.role, "guard"), scopeProfiles)),
+    countRows(
+      profiles,
+      and(eq(profiles.role, "guard"), isNull(profiles.deactivatedAt), scopeProfiles)
+    ),
     countRows(visits, and(eq(visits.status, "checked_in"), scopeVisits)),
     countRows(visits, and(gte(visits.checkedInAt, today), scopeVisits)),
     countRows(rooms, scopeRooms),
@@ -384,7 +387,11 @@ export async function GET(request: Request) {
       }
 
       case "guards": {
-        const where = and(eq(profiles.role, "guard"), scopeProfiles);
+        const where = and(
+          eq(profiles.role, "guard"),
+          isNull(profiles.deactivatedAt),
+          scopeProfiles
+        );
         const rows = await db.query.profiles.findMany({
           columns: { passwordHash: false },
           where,

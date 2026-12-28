@@ -103,6 +103,8 @@ export const profiles = pgTable(
     // Sessions started before this moment are rejected (lib/session.ts)
     passwordChangedAt: timestamp("password_changed_at", { withTimezone: true }),
     phone: text("phone"),
+    // Set = the account is switched off: no login, no session (lib/session.ts)
+    deactivatedAt: timestamp("deactivated_at", { withTimezone: true }),
     role: userRole("role").notNull().default("visitor"),
     hostelId: uuid("hostel_id").references(() => hostels.id, {
       onDelete: "set null",
@@ -145,6 +147,47 @@ export const residentProfiles = pgTable(
     check(
       "resident_profiles_status_check",
       sql`status IN ('pending_verification', 'active', 'inactive')`
+    ),
+  ]
+);
+
+/**
+ * A self-registered resident asking to join a hostel. Kept apart from
+ * resident_profiles because that table reserves the room, and an unapproved
+ * stranger must not be able to block one.
+ */
+export const residencyRequests = pgTable(
+  "residency_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    hostelId: uuid("hostel_id")
+      .notNull()
+      .references(() => hostels.id, { onDelete: "cascade" }),
+    // What the applicant typed; the admin picks the real room on approval
+    roomNote: text("room_note").notNull(),
+    studentNumber: text("student_number"),
+    status: text("status", { enum: ["pending", "approved", "rejected"] })
+      .notNull()
+      .default("pending"),
+    decisionNote: text("decision_note"),
+    decidedBy: uuid("decided_by").references(() => profiles.id, {
+      onDelete: "set null",
+    }),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    createdAt: timestamptz("created_at"),
+  },
+  (t) => [
+    uniqueIndex("uq_residency_requests_pending")
+      .on(t.userId)
+      .where(sql`status = 'pending'`),
+    index("idx_residency_requests_hostel_status").on(t.hostelId, t.status),
+    index("idx_residency_requests_user").on(t.userId),
+    check(
+      "residency_requests_status_check",
+      sql`status IN ('pending', 'approved', 'rejected')`
     ),
   ]
 );

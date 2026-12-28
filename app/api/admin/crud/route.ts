@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import {
   assignableRole,
   deactivateUserSchema,
@@ -27,14 +27,16 @@ import {
   roomChanged,
 } from "@/lib/notifications";
 import { sendPasswordReset } from "@/lib/password-reset";
+import { lockRoom } from "@/lib/residency";
 import { hostelScope } from "@/lib/tenancy";
 import { residentScope, visitorScope, visitScope } from "@/lib/tenant-scopes";
 import {
+  cancelPlannedVisits,
   closeInvitation,
+  lockResidentSlots,
   lockVisit,
   moveVisit,
   VisitRuleError,
-  type Tx,
 } from "@/lib/visit-rules";
 
 export const dynamic = "force-dynamic";
@@ -69,19 +71,34 @@ async function listAdminIds(hostelId: string | null): Promise<string[]> {
   const rows = await db
     .select({ id: profiles.id })
     .from(profiles)
-    .where(and(eq(profiles.role, "admin"), hostelScope(hostelId, profiles.hostelId)));
+    .where(
+      and(
+        eq(profiles.role, "admin"),
+        isNull(profiles.deactivatedAt),
+        hostelScope(hostelId, profiles.hostelId)
+      )
+    );
   return rows.map((r) => r.id);
 }
 
-/** Locks a room of this hostel; undefined when it is missing or elsewhere. */
-async function lockRoom(tx: Tx, hostelId: string | null, roomId: string) {
-  const [room] = await tx
-    .select({ id: rooms.id, roomNumber: rooms.roomNumber, block: rooms.block })
-    .from(rooms)
-    .where(and(eq(rooms.id, roomId), hostelScope(hostelId, rooms.hostelId)))
-    .limit(1)
-    .for("update");
-  return room;
+/** Tells visitors with an account that their planned visits were cancelled. */
+async function notifyCancelled(cancelled: { id: string; visitorId: string | null }[]) {
+  const visitorIds = cancelled.flatMap((c) => (c.visitorId ? [c.visitorId] : []));
+  if (visitorIds.length === 0) return;
+  const visitors = await db
+    .select({ id: visitorProfiles.id, userId: visitorProfiles.userId })
+    .from(visitorProfiles)
+    .where(inArray(visitorProfiles.id, visitorIds));
+  const userIds = new Map(visitors.map((v) => [v.id, v.userId]));
+  await Promise.all(
+    cancelled.map((c) =>
+      invitationCancelled({
+        visitorUserId: (c.visitorId && userIds.get(c.visitorId)) || null,
+        residentName: "Your host",
+        invitationId: c.id,
+      })
+    )
+  );
 }
 
 export async function POST(request: Request) {
@@ -269,32 +286,31 @@ export async function POST(request: Request) {
           return json({ error: "You cannot deactivate yourself" }, { status: 400 });
         }
 
-        const deactivated = await db.transaction(async (tx) => {
+        const result = await db.transaction(async (tx) => {
+          // First, as everywhere: visits are locked before anything else.
+          await lockResidentSlots(tx, userId);
           const user = await findManageableUser(tx, auth.hostelId, eq(profiles.id, userId));
-          if (!user) return false;
+          if (!user) return null;
 
-          const [residentProfile] = await tx
-            .select({ id: residentProfiles.id, roomId: residentProfiles.roomId })
-            .from(residentProfiles)
+          const [residence] = await tx
+            .delete(residentProfiles)
             .where(eq(residentProfiles.userId, userId))
-            .limit(1);
-
-          if (residentProfile) {
-            if (residentProfile.roomId) {
-              await tx
-                .update(rooms)
-                .set({ isOccupied: false })
-                .where(eq(rooms.id, residentProfile.roomId));
-            }
-            await tx
-              .delete(residentProfiles)
-              .where(eq(residentProfiles.id, residentProfile.id));
+            .returning({ roomId: residentProfiles.roomId });
+          if (residence) {
+            await tx.update(rooms).set({ isOccupied: false }).where(eq(rooms.id, residence.roomId));
           }
 
+          // The role stays, so the account can be switched back on as it was.
           await tx
             .update(profiles)
-            .set({ role: "visitor" })
+            .set({ deactivatedAt: new Date() })
             .where(eq(profiles.id, userId));
+
+          const cancelled = await cancelPlannedVisits(tx, userId, auth.userId);
+          const inside = await tx
+            .select({ id: visits.id })
+            .from(visits)
+            .where(and(eq(visits.residentId, userId), eq(visits.status, "checked_in")));
 
           await tx.insert(auditLogs).values({
             action: "user_deactivated",
@@ -302,15 +318,47 @@ export async function POST(request: Request) {
             entityId: userId,
             details: {
               previous_role: user.role,
-              room_freed: !!residentProfile?.roomId,
+              room_freed: !!residence,
+              cancelled_invitations: cancelled.length,
             },
+            userId: auth.userId,
+            hostelId: auth.hostelId,
+          });
+          return { cancelled, visitorsInside: inside.length };
+        });
+
+        if (!result) return json({ error: "User not found" }, { status: 404 });
+        await notifyCancelled(result.cancelled);
+        return json({
+          success: true,
+          cancelledInvitations: result.cancelled.length,
+          visitorsInside: result.visitorsInside,
+        });
+      }
+
+      case "reactivate_user": {
+        const parsed = deactivateUserSchema.safeParse(data);
+        if (!parsed.success) {
+          return json({ error: "Valid userId required" }, { status: 400 });
+        }
+        const { userId } = parsed.data;
+
+        const reactivated = await db.transaction(async (tx) => {
+          const user = await findManageableUser(tx, auth.hostelId, eq(profiles.id, userId));
+          if (!user) return false;
+          await tx.update(profiles).set({ deactivatedAt: null }).where(eq(profiles.id, userId));
+          await tx.insert(auditLogs).values({
+            action: "user_reactivated",
+            entityType: "profile",
+            entityId: userId,
+            details: { role: user.role },
             userId: auth.userId,
             hostelId: auth.hostelId,
           });
           return true;
         });
 
-        if (!deactivated) return json({ error: "User not found" }, { status: 404 });
+        if (!reactivated) return json({ error: "User not found" }, { status: 404 });
         return json({ success: true });
       }
 
@@ -400,23 +448,32 @@ export async function POST(request: Request) {
           return json({ error: "residentProfileId required" }, { status: 400 });
         }
 
-        const unassigned = await db.transaction(async (tx) => {
-          const [profile] = await tx
-            .delete(residentProfiles)
+        const cancelled = await db.transaction(async (tx) => {
+          const [resident] = await tx
+            .select({ userId: residentProfiles.userId })
+            .from(residentProfiles)
             .where(
               and(eq(residentProfiles.id, residentProfileId), residentScope(auth.hostelId))
             )
+            .limit(1);
+          if (!resident) return null;
+          await lockResidentSlots(tx, resident.userId);
+
+          const [profile] = await tx
+            .delete(residentProfiles)
+            .where(eq(residentProfiles.id, residentProfileId))
             .returning({ roomId: residentProfiles.roomId });
-          if (!profile) return false;
+          if (!profile) return null;
 
           await tx
             .update(rooms)
             .set({ isOccupied: false })
             .where(eq(rooms.id, profile.roomId));
-          return true;
+          return cancelPlannedVisits(tx, resident.userId, auth.userId);
         });
 
-        if (!unassigned) return json({ error: "Resident not found" }, { status: 404 });
+        if (!cancelled) return json({ error: "Resident not found" }, { status: 404 });
+        await notifyCancelled(cancelled);
         return json({ success: true });
       }
 
@@ -527,14 +584,27 @@ export async function POST(request: Request) {
           return json({ error: "residentProfileId and status required" }, { status: 400 });
         }
 
-        const [resident] = await db
-          .update(residentProfiles)
-          .set({ status })
-          .where(
-            and(eq(residentProfiles.id, residentProfileId), residentScope(auth.hostelId))
-          )
-          .returning({ id: residentProfiles.id });
-        if (!resident) return json({ error: "Resident not found" }, { status: 404 });
+        const cancelled = await db.transaction(async (tx) => {
+          const [resident] = await tx
+            .select({ userId: residentProfiles.userId })
+            .from(residentProfiles)
+            .where(
+              and(eq(residentProfiles.id, residentProfileId), residentScope(auth.hostelId))
+            )
+            .limit(1);
+          if (!resident) return null;
+          await lockResidentSlots(tx, resident.userId);
+          await tx
+            .update(residentProfiles)
+            .set({ status })
+            .where(eq(residentProfiles.id, residentProfileId));
+          return status === "active"
+            ? []
+            : cancelPlannedVisits(tx, resident.userId, auth.userId);
+        });
+
+        if (!cancelled) return json({ error: "Resident not found" }, { status: 404 });
+        await notifyCancelled(cancelled);
         return json({ success: true });
       }
 

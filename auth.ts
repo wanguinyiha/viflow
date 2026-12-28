@@ -37,7 +37,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (!profile?.passwordHash) return null;
 
         const valid = await bcrypt.compare(password, profile.passwordHash);
-        if (!valid) return null;
+        if (!valid || profile.deactivatedAt) return null;
 
         return {
           id: profile.id,

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { sql } from "drizzle-orm";
+import { and, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { profiles } from "@/lib/db/schema";
@@ -25,7 +25,7 @@ export async function POST(request: Request) {
   const [profile] = await db
     .select({ id: profiles.id, email: profiles.email })
     .from(profiles)
-    .where(sql`lower(${profiles.email}) = lower(${email})`)
+    .where(and(sql`lower(${profiles.email}) = lower(${email})`, isNull(profiles.deactivatedAt)))
     .limit(1);
 
   // Always answer the same way — never reveal whether an account exists

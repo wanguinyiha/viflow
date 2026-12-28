@@ -3,10 +3,14 @@
  *
  * - /_next/static  → cache-first (immutable build assets)
  * - navigations    → network-first, cached copy, /offline as last resort
- * - /api/          → never touched (auth and data stay network-only)
+ * - images, fonts  → cached copy first, refreshed in the background
+ * - everything else → never touched. That includes /api/ and the page data
+ *   Next.js fetches (?_rsc=…): both are personal and must always be current.
  */
-const CACHE = "viflow-v1";
+// Raise the number to make browsers drop everything cached before.
+const CACHE = "viflow-v2";
 const OFFLINE_URL = "/offline";
+const PUBLIC_ASSET = /\.(png|jpe?g|svg|ico|webp|woff2?|webmanifest)$/;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -67,6 +71,8 @@ self.addEventListener("fetch", (event) => {
     );
     return;
   }
+
+  if (!PUBLIC_ASSET.test(url.pathname)) return;
 
   event.respondWith(
     caches.open(CACHE).then(async (cache) => {

@@ -21,7 +21,8 @@ export type SessionUser = {
  * the dashboard layout, /api/me, requireUser — shares a single profile
  * round-trip instead of re-querying the same row per call.
  *
- * Returns null for a session started before the last password change.
+ * Returns null for a session started before the last password change, and for
+ * a deactivated account.
  */
 export const getMeProfile = cache(async (): Promise<
   (Profile & { hostel_id: string | null }) | null
@@ -41,13 +42,15 @@ export const getMeProfile = cache(async (): Promise<
       created_at: profiles.createdAt,
       updated_at: profiles.updatedAt,
       password_changed_at: profiles.passwordChangedAt,
+      deactivated_at: profiles.deactivatedAt,
     })
     .from(profiles)
     .where(eq(profiles.id, id))
     .limit(1);
 
   if (!row) return null;
-  const { password_changed_at, ...profile } = row;
+  const { password_changed_at, deactivated_at, ...profile } = row;
+  if (deactivated_at) return null;
   if (session.user.passwordVersion !== passwordVersion(password_changed_at)) return null;
 
   // Profile types timestamps as ISO strings (matches the JSON the API returns)
