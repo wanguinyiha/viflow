@@ -1,0 +1,132 @@
+import { and, eq, exists, inArray, isNotNull, not, notInArray, or, sql } from "drizzle-orm";
+import { db } from "@/lib/db";
+import { hostels, invitations, visitorProfiles, visits } from "@/lib/db/schema";
+import { DEFAULT_ID_PHOTO_DAYS } from "@/lib/policy";
+import { INVITATION_ENTRY_STATES } from "@/lib/state-machine";
+import { removeUpload } from "@/lib/storage";
+import { invitationClosesAt } from "@/lib/visit-rules";
+
+/**
+ * Housekeeping that the server runs by itself (schedule-cleanup.ts). Every step
+ * can safely be repeated, stopped halfway, or run by two servers at once.
+ */
+
+const BATCH = 500;
+
+/**
+ * Marks invitations nobody used as expired. Entry was already refused once
+ * their time was over; this makes the lists and numbers say so too. An
+ * invitation whose visitor came, or was turned away, keeps its status.
+ */
+export async function expireInvitations(): Promise<number> {
+  let total = 0;
+  for (;;) {
+    const count = await db.transaction(async (tx) => {
+      const due = await tx
+        .select({ id: invitations.id })
+        .from(invitations)
+        .where(
+          and(
+            inArray(invitations.status, [...INVITATION_ENTRY_STATES]),
+            sql`${invitationClosesAt} <= now()`,
+            not(
+              exists(
+                tx
+                  .select({ id: visits.id })
+                  .from(visits)
+                  .where(
+                    and(
+                      eq(visits.invitationId, invitations.id),
+                      notInArray(visits.status, ["pending", "authorized", "expired"])
+                    )
+                  )
+              )
+            )
+          )
+        )
+        .orderBy(invitations.id)
+        .limit(BATCH)
+        .for("update", { skipLocked: true });
+      if (due.length === 0) return 0;
+
+      const ids = due.map((invitation) => invitation.id);
+      await tx
+        .update(visits)
+        .set({ status: "expired" })
+        .where(
+          and(inArray(visits.invitationId, ids), inArray(visits.status, ["pending", "authorized"]))
+        );
+      await tx.update(invitations).set({ status: "expired" }).where(inArray(invitations.id, ids));
+      return due.length;
+    });
+    total += count;
+    if (count < BATCH) return total;
+  }
+}
+
+/** When the photo arrived; older rows only know when they last changed. */
+const uploadedAt = sql`coalesce(${visitorProfiles.idDocumentUploadedAt}, ${visitorProfiles.updatedAt})`;
+
+/**
+ * Deletes ID photos that no hostel needs any more. A hostel needs one until
+ * its own number of days after the visitor's last visit there (or after the
+ * upload, when that is later). Nobody's photo goes while they are inside.
+ */
+export async function deleteOldIdPhotos(): Promise<number> {
+  const invitedBy = db
+    .select({ id: invitations.id })
+    .from(invitations)
+    .leftJoin(hostels, eq(hostels.id, invitations.hostelId))
+    .leftJoin(visits, eq(visits.invitationId, invitations.id));
+
+  const stillNeeded = or(
+    eq(visits.status, "checked_in"),
+    sql`greatest(${invitationClosesAt}, ${visits.checkedOutAt}, ${uploadedAt})
+        + make_interval(days => coalesce(${hostels.idPhotoDays}, ${DEFAULT_ID_PHOTO_DAYS})) > now()`
+  );
+
+  const old = await db
+    .select({ id: visitorProfiles.id, url: visitorProfiles.idDocumentUrl })
+    .from(visitorProfiles)
+    .where(
+      and(
+        isNotNull(visitorProfiles.idDocumentUrl),
+        not(exists(invitedBy.where(and(eq(invitations.visitorId, visitorProfiles.id), stillNeeded)))),
+        // Never invited anywhere: no hostel's rule applies, so the default does.
+        or(
+          sql`${uploadedAt} + make_interval(days => ${DEFAULT_ID_PHOTO_DAYS}) <= now()`,
+          exists(
+            db
+              .select({ id: invitations.id })
+              .from(invitations)
+              .where(eq(invitations.visitorId, visitorProfiles.id))
+          )
+        )
+      )
+    );
+
+  let deleted = 0;
+  for (const { id, url } of old) {
+    try {
+      // The file goes first: if we stop here, the next run finds the row again.
+      await removeUpload("id-documents", url!.split("/").pop()!);
+      await db
+        .update(visitorProfiles)
+        .set({ idDocumentUrl: null, idDocumentUploadedAt: null })
+        // The visitor may have sent a new photo in the meantime.
+        .where(and(eq(visitorProfiles.id, id), eq(visitorProfiles.idDocumentUrl, url!)));
+      deleted++;
+    } catch (error) {
+      console.error(`ID photo of visitor profile ${id} could not be deleted:`, error);
+    }
+  }
+  return deleted;
+}
+
+export async function runCleanup() {
+  const expired = await expireInvitations();
+  const photos = await deleteOldIdPhotos();
+  if (expired + photos > 0) {
+    console.info(`[cleanup] ${expired} invitations expired, ${photos} ID photos deleted`);
+  }
+}

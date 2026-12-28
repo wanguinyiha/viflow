@@ -4,32 +4,36 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import DashboardShell from "@/components/DashboardShell";
 import ChangePasswordButton from "@/components/ChangePasswordButton";
+import IdPhotoSetting from "@/components/IdPhotoSetting";
 import PageHeader from "@/components/ui/PageHeader";
 import { useAuth } from "@/lib/context/AuthContext";
 import { signOut } from "@/lib/auth";
 import { fetchJson } from "@/lib/fetch-json";
+import { useLoadError } from "@/lib/use-load-error";
 import { MAX_ACTIVE_VISITS } from "@/lib/visit-window";
 
 export default function AdminSettingsPage() {
   const { user: profile, loading: authLoading } = useAuth();
   const router = useRouter();
+  const showLoadError = useLoadError();
   const [totalRooms, setTotalRooms] = useState<number | null>(null);
+  const [idPhotoDays, setIdPhotoDays] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [signingOut, setSigningOut] = useState(false);
 
   useEffect(() => {
     if (authLoading || !profile) return;
     async function load() {
-      try {
-        const stats = await fetchJson<{ totalRooms: number }>("/api/admin/data?type=stats");
-        setTotalRooms(stats.totalRooms);
-      } catch {
-        // Shown as unavailable below.
-      }
+      const [stats, settings] = await Promise.all([
+        fetchJson<{ totalRooms: number }>("/api/admin/data?type=stats"),
+        fetchJson<{ id_photo_days: number }>("/api/admin/settings"),
+      ]);
+      setTotalRooms(stats.totalRooms);
+      setIdPhotoDays(settings.id_photo_days);
       setLoading(false);
     }
-    load();
-  }, [authLoading, profile]);
+    load().catch(showLoadError);
+  }, [authLoading, profile, showLoadError]);
 
   async function handleSignOut() {
     setSigningOut(true);
@@ -65,12 +69,16 @@ export default function AdminSettingsPage() {
               <p className="mt-1 text-xs text-ink/40">Per resident, checked when inviting and at the gate</p>
             </div>
             <div className="rounded-card border border-ink/15 bg-paper-dim p-5">
-              <p className="font-mono text-2xl text-ink">{totalRooms ?? "—"}</p>
+              <p className="font-mono text-2xl text-ink">{totalRooms}</p>
               <p className="mt-1 text-sm text-ink/60">Room Count</p>
-              {totalRooms === null && (
-                <p className="mt-1 text-xs text-red-700">Could not be loaded</p>
-              )}
             </div>
+          </div>
+        </section>
+
+        <section>
+          <h2 className="font-display text-xl text-ink">Privacy</h2>
+          <div className="mt-4">
+            {idPhotoDays !== null && <IdPhotoSetting initialDays={idPhotoDays} />}
           </div>
         </section>
 

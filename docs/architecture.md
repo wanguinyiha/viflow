@@ -91,6 +91,15 @@ Admins add many rooms at once from a CSV file (`lib/room-import.ts`). The same
 endpoint previews and saves; saving is all or nothing and never changes a room
 that exists. "A-04", "04" and "4" in block A count as the same room.
 
+### Housekeeping
+
+Each server runs `lib/cleanup.ts` one minute after it starts and then hourly
+(`lib/schedule-cleanup.ts`). It marks unused invitations as expired and deletes ID
+photos once every hostel that invited the visitor has passed its own limit
+(`hostels.id_photo_days`, 90 by default). Every step can be repeated safely, so
+several servers may run it. This needs a server that keeps running, not
+serverless functions.
+
 ### Failed loads
 
 Dashboard pages load with `fetchJson` and pass failures to `useLoadError`, which
