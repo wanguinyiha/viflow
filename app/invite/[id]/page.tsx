@@ -7,9 +7,9 @@ import Logo from "@/components/ui/Logo";
 
 interface InvitationData {
   id: string;
-  visit_code: string;
+  visit_code: string | null;
   status: string;
-  visitor_email: string;
+  visitor_email: string | null;
   visitor_name: string | null;
   visit_start: string;
   visit_end: string | null;
@@ -17,7 +17,7 @@ interface InvitationData {
   vehicle_registration: string | null;
   resident: { full_name: string } | null;
   room: { room_number: string; block: string } | null;
-  visitor: { full_name: string; email: string } | null;
+  visitor: { full_name: string } | null;
 }
 
 export default function InvitePage() {

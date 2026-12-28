@@ -39,10 +39,11 @@ function RegisterContent() {
     if (!invitationId) return;
 
     async function load() {
-      // Fetch invitation with room/visitor + saved ID/phone/vehicle details
-      const res = await fetch(
-        `/api/public/invitation?id=${encodeURIComponent(invitationId!)}&details=1`
-      );
+      // Saved phone and ID come from the visitor's own login, never the link.
+      const [res, savedRes] = await Promise.all([
+        fetch(`/api/public/invitation?id=${encodeURIComponent(invitationId!)}`),
+        fetch("/api/visitor/data?type=profile"),
+      ]);
 
       if (!res.ok) {
         setLoadingInvite(false);
@@ -51,7 +52,9 @@ function RegisterContent() {
 
       const json = await res.json();
       const invitation = json.data;
-      const details = json.details;
+      const own = savedRes.ok ? (await savedRes.json()).data : null;
+      const saved =
+        own?.email?.toLowerCase() === invitation?.visitor_email?.toLowerCase() ? own : null;
 
       if (!invitation) {
         setLoadingInvite(false);
@@ -68,12 +71,11 @@ function RegisterContent() {
 
       setData((prev) => ({
         ...prev,
-        fullName: invitation.visitor_name || prev.fullName,
+        fullName: saved?.full_name || invitation.visitor_name || prev.fullName,
         email: invitation.visitor_email || prev.email,
-        phone: details?.phone || prev.phone,
-        idNumber: details?.id_number || prev.idNumber,
-        vehiclePlate:
-          invitation.vehicle_registration || details?.vehicle_plate || prev.vehiclePlate,
+        phone: saved?.phone || prev.phone,
+        idNumber: saved?.id_number || prev.idNumber,
+        vehiclePlate: invitation.vehicle_registration || prev.vehiclePlate,
       }));
 
       setLoadingInvite(false);
@@ -134,7 +136,7 @@ function RegisterContent() {
       }
 
       if (invitationId) {
-        router.push(`/pass/${invitationId}`);
+        router.push(`/pass/${invitationId}${result.detailsKept ? "?details=kept" : ""}`);
       } else {
         router.push("/login");
       }

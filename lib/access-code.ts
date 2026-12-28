@@ -1,3 +1,6 @@
+/** Where the guard page keeps its offline snapshot; cleared at logout. */
+export const SNAPSHOT_STORAGE_KEY = "viflow_access_snapshot";
+
 export interface SnapshotEntry {
   kind: "visit" | "invitation";
   id: string;

@@ -3,7 +3,8 @@ import { fillStable } from "./helpers";
 
 const fields: Array<[string, string]> = [
   ["#fullName", "E2E Visitor Seven"],
-  ["#email", "e2e-visitor-7@example.com"],
+  // Unique per run: an address that already has an account must log in instead.
+  ["#email", `e2e-visitor-${Date.now()}@example.com`],
   ["#phone", "+254700000001"],
   ["#idNumber", "87654321"],
   ["#plate", "N/A"],

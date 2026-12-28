@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { sendInvitationEmail } from "@/lib/email";
 import { requireUser } from "@/lib/api-auth";
+import { sameHostel } from "@/lib/tenancy";
 import { db } from "@/lib/db";
 import { invitations, profiles, rooms } from "@/lib/db/schema";
 
@@ -27,7 +28,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invitation not found" }, { status: 404 });
     }
 
-    if (auth.role !== "admin" && invitation.residentId !== auth.userId) {
+    const allowed =
+      auth.role === "admin"
+        ? sameHostel(auth.hostelId, invitation.hostelId)
+        : invitation.residentId === auth.userId;
+    if (!allowed) {
       return NextResponse.json({ error: "Insufficient permissions" }, { status: 403 });
     }
 
