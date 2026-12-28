@@ -108,6 +108,8 @@ export const profiles = pgTable(
     passwordHash: text("password_hash"),
     // Sessions started before this moment are rejected (lib/session.ts)
     passwordChangedAt: timestamp("password_changed_at", { withTimezone: true }),
+    // Empty = the owner has not confirmed the address (lib/email-confirmation.ts)
+    emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
     phone: text("phone"),
     // Set = the account is switched off: no login, no session (lib/session.ts)
     deactivatedAt: timestamp("deactivated_at", { withTimezone: true }),
@@ -607,6 +609,16 @@ export const passwordResetTokens = pgTable(
     index("idx_password_reset_expires").on(t.expiresAt),
   ]
 );
+
+/** The newest confirmation code of an account; at most one works at a time. */
+export const emailCodes = pgTable("email_codes", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => profiles.id, { onDelete: "cascade" }),
+  codeHash: text("code_hash").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  attempts: integer("attempts").notNull().default(0),
+});
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Relations (used by Drizzle's relational query API for joined reads)

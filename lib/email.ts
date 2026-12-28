@@ -21,6 +21,10 @@ function getTransporter() {
       port,
       secure: port === 465,
       auth: { user, pass },
+      // Someone is waiting for the page; do not hang on a dead mail server.
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 15_000,
     });
   }
   return transporter;
@@ -142,6 +146,40 @@ export async function sendPasswordResetEmail(to: string, resetUrl: string) {
     return { error: null };
   } catch (err) {
     console.error("Failed to send password reset email:", err);
+    return { error: err };
+  }
+}
+
+export async function sendConfirmationEmail(to: string, code: string) {
+  const transport = getTransporter();
+  if (!transport) {
+    console.warn("SMTP not configured, skipping confirmation email");
+    return { error: new Error("SMTP not configured") };
+  }
+
+  try {
+    await transport.sendMail({
+      from: `"ViFlow" <${FROM_EMAIL}>`,
+      to,
+      subject: `${code} is your ViFlow code`,
+      html: `
+        <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto;">
+          <div style="background: #12294A; padding: 20px; text-align: center;">
+            <h1 style="color: #F6F9FE; margin: 0; font-size: 20px;">ViFlow</h1>
+          </div>
+          <div style="padding: 30px;">
+            <h2 style="color: #12294A;">Confirm your email</h2>
+            <p style="color: #333;">Hi,</p>
+            <p style="color: #333;">Type this code in ViFlow to confirm your email address. It works for 30 minutes.</p>
+            <p style="text-align: center; margin: 30px 0; color: #12294A; font-size: 32px; font-weight: 700; letter-spacing: 8px;">${code}</p>
+            <p style="color: #999; font-size: 12px;">If you did not sign up for ViFlow, ignore this email and do not share the code.</p>
+          </div>
+        </div>
+      `,
+    });
+    return { error: null };
+  } catch (err) {
+    console.error("Failed to send confirmation email:", err);
     return { error: err };
   }
 }

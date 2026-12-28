@@ -1,3 +1,4 @@
+import ConfirmEmail from "@/components/ConfirmEmail";
 import ToastContainer from "@/components/ui/Toast";
 import { AuthProvider } from "@/lib/context/AuthContext";
 import { getMeProfile } from "@/lib/session";
@@ -13,6 +14,7 @@ export default async function DashboardLayout({
   children: React.ReactNode;
 }) {
   const initialProfile = await getMeProfile();
+  if (initialProfile?.must_confirm_email) return <ConfirmEmail email={initialProfile.email} />;
 
   return (
     <AuthProvider initialProfile={initialProfile}>

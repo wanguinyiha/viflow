@@ -6,6 +6,8 @@ import { pgErrorCode } from "@/lib/api-response";
 import { clientIp, recordConsent } from "@/lib/consent";
 import { db } from "@/lib/db";
 import { profiles, visitorProfiles } from "@/lib/db/schema";
+import { emailConfigured } from "@/lib/email-config";
+import { sendConfirmationCode } from "@/lib/email-confirmation";
 import { POLICY_VERSION } from "@/lib/policy";
 
 const registerSchema = z.object({
@@ -57,11 +59,13 @@ export async function POST(request: Request) {
 
   const passwordHash = await bcrypt.hash(password, 10);
 
+  let userId: string;
   try {
     const [profile] = await db
       .insert(profiles)
       .values({ fullName, email, passwordHash, role })
       .returning({ id: profiles.id });
+    userId = profile.id;
 
     if (role === "visitor") {
       await db
@@ -79,6 +83,13 @@ export async function POST(request: Request) {
       );
     }
     throw err;
+  }
+
+  // The account exists either way; a code that failed can be sent again later.
+  if (emailConfigured()) {
+    await sendConfirmationCode({ id: userId, email }).catch((error) =>
+      console.error("Confirmation code failed:", error)
+    );
   }
 
   return NextResponse.json({ ok: true }, { status: 201 });

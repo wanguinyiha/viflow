@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
-import { and, eq, gt, isNull } from "drizzle-orm";
+import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { passwordResetTokens, profiles } from "@/lib/db/schema";
@@ -50,7 +50,12 @@ export async function POST(request: Request) {
     // passwordChangedAt logs out every device that used the old password.
     await tx
       .update(profiles)
-      .set({ passwordHash, passwordChangedAt: new Date() })
+      .set({
+        passwordHash,
+        passwordChangedAt: new Date(),
+        // The link came by email, which proves the address too.
+        emailVerifiedAt: sql`coalesce(${profiles.emailVerifiedAt}, now())`,
+      })
       .where(eq(profiles.id, used.userId));
 
     // Other links still sitting in the mailbox stop working too.
