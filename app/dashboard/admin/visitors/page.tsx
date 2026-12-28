@@ -164,6 +164,7 @@ export default function AdminVisitorsPage() {
               {selectedVisitor.photo_url ? (
                 <Image
                   src={selectedVisitor.photo_url}
+                  unoptimized
                   alt={selectedVisitor.full_name}
                   width={16} height={16}
                   className="h-16 w-16 rounded-full object-cover"

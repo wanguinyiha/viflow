@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { profiles } from "@/lib/db/schema";
+import { passwordVersion } from "@/lib/password-version";
 import type { Profile, UserRole } from "@/lib/types";
 
 export type SessionUser = {
@@ -19,6 +20,8 @@ export type SessionUser = {
  * Wrapped in React.cache so every consumer inside one request — proxy,
  * the dashboard layout, /api/me, requireUser — shares a single profile
  * round-trip instead of re-querying the same row per call.
+ *
+ * Returns null for a session started before the last password change.
  */
 export const getMeProfile = cache(async (): Promise<
   (Profile & { hostel_id: string | null }) | null
@@ -37,17 +40,21 @@ export const getMeProfile = cache(async (): Promise<
       hostel_id: profiles.hostelId,
       created_at: profiles.createdAt,
       updated_at: profiles.updatedAt,
+      password_changed_at: profiles.passwordChangedAt,
     })
     .from(profiles)
     .where(eq(profiles.id, id))
     .limit(1);
 
   if (!row) return null;
+  const { password_changed_at, ...profile } = row;
+  if (session.user.passwordVersion !== passwordVersion(password_changed_at)) return null;
+
   // Profile types timestamps as ISO strings (matches the JSON the API returns)
   return {
-    ...row,
-    created_at: row.created_at.toISOString(),
-    updated_at: row.updated_at.toISOString(),
+    ...profile,
+    created_at: profile.created_at.toISOString(),
+    updated_at: profile.updated_at.toISOString(),
   };
 });
 

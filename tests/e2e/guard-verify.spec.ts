@@ -16,7 +16,7 @@ test.describe("guard visitor verification", () => {
     await login(page, "guard@viflow.com", "guard123");
     await page.goto("/dashboard/guard/verify");
 
-    await fillStable(page, page.getByPlaceholder("VF-A1B2"), "VF-QQQQQ");
+    await fillStable(page, page.getByPlaceholder("VF-A2B3C"), "VF-QQQQQ");
     await page.getByRole("button", { name: "Verify" }).click();
 
     await expect(page.getByText("No visit found with that code.")).toBeVisible();
@@ -41,7 +41,7 @@ test.describe("guard visitor verification", () => {
     test.skip(!code, "snapshot is empty — seed the demo data first");
 
     await context.setOffline(true);
-    await fillStable(page, page.getByPlaceholder("VF-A1B2"), code!);
+    await fillStable(page, page.getByPlaceholder("VF-A2B3C"), code!);
     await page.getByRole("button", { name: "Verify" }).click();
 
     await expect(page.getByText("Signature verified offline")).toBeVisible();

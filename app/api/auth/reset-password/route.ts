@@ -30,39 +30,45 @@ export async function POST(request: Request) {
   const { token, password } = parsed.data;
   const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
 
-  const [row] = await db
-    .select()
-    .from(passwordResetTokens)
-    .where(
-      and(
-        eq(passwordResetTokens.tokenHash, tokenHash),
-        isNull(passwordResetTokens.usedAt),
-        gt(passwordResetTokens.expiresAt, new Date())
-      )
-    )
-    .limit(1);
+  const passwordHash = await bcrypt.hash(password, 10);
 
-  if (!row) {
+  const saved = await db.transaction(async (tx) => {
+    // Using up the link and checking it is one step, so it cannot work twice.
+    const [used] = await tx
+      .update(passwordResetTokens)
+      .set({ usedAt: new Date() })
+      .where(
+        and(
+          eq(passwordResetTokens.tokenHash, tokenHash),
+          isNull(passwordResetTokens.usedAt),
+          gt(passwordResetTokens.expiresAt, new Date())
+        )
+      )
+      .returning({ userId: passwordResetTokens.userId });
+    if (!used) return false;
+
+    // passwordChangedAt logs out every device that used the old password.
+    await tx
+      .update(profiles)
+      .set({ passwordHash, passwordChangedAt: new Date() })
+      .where(eq(profiles.id, used.userId));
+
+    // Other links still sitting in the mailbox stop working too.
+    await tx
+      .update(passwordResetTokens)
+      .set({ usedAt: new Date() })
+      .where(
+        and(eq(passwordResetTokens.userId, used.userId), isNull(passwordResetTokens.usedAt))
+      );
+    return true;
+  });
+
+  if (!saved) {
     return NextResponse.json(
       { error: "This reset link is invalid or has expired." },
       { status: 400 }
     );
   }
-
-  const passwordHash = await bcrypt.hash(password, 10);
-
-  await db.transaction(async (tx) => {
-    await tx
-      .update(profiles)
-      .set({ passwordHash, updatedAt: new Date() })
-      .where(eq(profiles.id, row.userId));
-
-    // Single-use: burn the token inside the same transaction
-    await tx
-      .update(passwordResetTokens)
-      .set({ usedAt: new Date() })
-      .where(eq(passwordResetTokens.id, row.id));
-  });
 
   return NextResponse.json({ ok: true });
 }

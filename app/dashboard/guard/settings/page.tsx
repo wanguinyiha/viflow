@@ -1,6 +1,7 @@
 "use client";
 
 import DashboardShell from "@/components/DashboardShell";
+import ChangePasswordButton from "@/components/ChangePasswordButton";
 import PageHeader from "@/components/ui/PageHeader";
 import { useAuth } from "@/lib/context/AuthContext";
 import {useRouter} from "next/navigation";
@@ -25,21 +26,8 @@ export default function GuardSettingsPage() {
         <div>
           <h2 className="font-display text-xl text-ink">Security</h2>
           <div className="mt-4 rounded-card border border-ink/15 bg-paper-dim p-5">
-            <p className="text-sm text-ink/70">Change your password.</p>
-            <button
-              onClick={async () => {
-                if (profile?.email) {
-                  await fetch("/api/auth/forgot-password", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ email: profile.email }),
-                  });
-                }
-              }}
-              className="focus-ring mt-4 rounded-card border border-ink/20 px-4 py-2 text-sm text-ink hover:border-ink/40"
-            >
-              Change Password
-            </button>
+            <p className="text-sm text-ink/70">Change your password. You will receive a reset link by email.</p>
+            <ChangePasswordButton />
           </div>
         </div>
 

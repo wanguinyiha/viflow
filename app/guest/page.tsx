@@ -65,7 +65,7 @@ export default function GuestPage() {
             <div>
               <h2 className="font-display text-xl text-ink">Show Your Visit Code</h2>
               <p className="mt-2 text-ink/60">
-                When you arrive at the hostel gate, show your visit code (e.g., <span className="font-mono text-ink">VF-A1B2</span>)
+                When you arrive at the hostel gate, show your visit code (e.g., <span className="font-mono text-ink">VF-A2B3C</span>)
                 to the guard. The guard will verify your identity against the invitation details.
               </p>
             </div>

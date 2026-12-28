@@ -100,6 +100,8 @@ export const profiles = pgTable(
     email: text("email").notNull().unique(),
     // bcrypt hash — never serialized into any API response (zero-leakage DTOs)
     passwordHash: text("password_hash"),
+    // Sessions started before this moment are rejected (lib/session.ts)
+    passwordChangedAt: timestamp("password_changed_at", { withTimezone: true }),
     phone: text("phone"),
     role: userRole("role").notNull().default("visitor"),
     hostelId: uuid("hostel_id").references(() => hostels.id, {

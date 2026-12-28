@@ -4,12 +4,21 @@ import { useEffect, useState } from "react";
 import DashboardShell from "@/components/DashboardShell";
 import StatCard from "@/components/ui/StatCard";
 import EmptyState from "@/components/ui/EmptyState";
+import ErrorState from "@/components/ui/ErrorState";
 import Sparkline from "@/components/charts/Sparkline";
 import { useAuth } from "@/lib/context/AuthContext";
+import { fetchJson } from "@/lib/fetch-json";
 import type { DashboardStats } from "@/lib/types";
 
 interface MiniAnalytics {
   series: { date: string; visits: number; invitations: number }[];
+}
+
+interface Overview {
+  stats: DashboardStats;
+  analytics: MiniAnalytics;
+  activities: RecentActivity[];
+  visits: RecentVisit[];
 }
 
 interface RecentActivity {
@@ -32,11 +41,9 @@ interface RecentVisit {
 
 export default function AdminDashboard() {
   const { user: profile, loading: authLoading } = useAuth();
-  const [stats, setStats] = useState<DashboardStats | null>(null);
-  const [recentActivity, setRecentActivity] = useState<RecentActivity[]>([]);
-  const [recentVisits, setRecentVisits] = useState<RecentVisit[]>([]);
-  const [mini, setMini] = useState<MiniAnalytics | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [overview, setOverview] = useState<Overview | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (authLoading || !profile) return;
@@ -44,25 +51,32 @@ export default function AdminDashboard() {
       try {
         // Single overview request (stats + analytics + recents in parallel
         // server-side) instead of four separate calls.
-        const res = await fetch("/api/admin/data?type=overview&days=7");
-        const json = await res.json();
-        setStats(json.stats);
-        setRecentActivity(json.activities ?? []);
-        setRecentVisits(json.visits ?? []);
-        setMini(json.analytics);
+        setOverview(await fetchJson<Overview>("/api/admin/data?type=overview&days=7"));
       } catch {
-        setStats({
-          totalVisitors: 9, totalResidents: 1, totalGuards: 1,
-          activeVisits: 4, todaysVisits: 4, pendingVerifications: 0,
-          flaggedActivity: 0, roomsOccupied: 8, totalRooms: 22, pendingInvitations: 0,
-        });
+        setFailed(true);
       }
-      setLoading(false);
     }
     load();
-  }, [authLoading, profile]);
+  }, [authLoading, profile, attempt]);
 
-  if (authLoading || loading || !profile) {
+  function retry() {
+    setFailed(false);
+    setAttempt((n) => n + 1);
+  }
+
+  if (failed && profile) {
+    return (
+      <DashboardShell role="admin" roleLabel="Administrator" personName={profile.full_name}>
+        <ErrorState
+          title="Could not load the dashboard"
+          description="The numbers could not be read from the server, so none are shown."
+          onRetry={retry}
+        />
+      </DashboardShell>
+    );
+  }
+
+  if (authLoading || !overview || !profile) {
     return (
       <DashboardShell role="admin" roleLabel="Administrator" personName="Loading…">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -74,7 +88,7 @@ export default function AdminDashboard() {
     );
   }
 
-  const s = stats!;
+  const { stats: s, analytics: mini, activities: recentActivity, visits: recentVisits } = overview;
 
   return (
     <DashboardShell role="admin" roleLabel="Administrator" personName={profile.full_name}>
@@ -98,7 +112,7 @@ export default function AdminDashboard() {
           footer={
             <div className="flex items-center justify-between">
               <span className="text-xs text-ink/40">7-day trend</span>
-              <Sparkline data={(mini?.series ?? []).map((d) => d.visits)} />
+              <Sparkline data={mini.series.map((d) => d.visits)} />
             </div>
           }
         />
@@ -113,7 +127,7 @@ export default function AdminDashboard() {
           footer={
             <div className="flex items-center justify-between">
               <span className="text-xs text-ink/40">7-day trend</span>
-              <Sparkline data={(mini?.series ?? []).map((d) => d.invitations)} />
+              <Sparkline data={mini.series.map((d) => d.invitations)} />
             </div>
           }
         />

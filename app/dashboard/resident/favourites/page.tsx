@@ -216,7 +216,7 @@ export default function FavouritesPage() {
                   <div className="flex items-center gap-3">
                     <div className="h-10 w-10 rounded-full bg-ink/10 text-ink/40 flex items-center justify-center text-sm font-medium">
                       {getDisplayPhoto(fav) ? (
-                        <Image src={getDisplayPhoto(fav)!} alt="" width={40} height={40} className="h-full w-full rounded-full object-cover" />
+                        <Image src={getDisplayPhoto(fav)!} alt="" unoptimized width={40} height={40} className="h-full w-full rounded-full object-cover" />
                       ) : (
                         getDisplayName(fav).charAt(0)
                       )}

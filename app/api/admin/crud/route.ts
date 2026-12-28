@@ -1,5 +1,4 @@
 import bcrypt from "bcryptjs";
-import crypto from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import {
   assignableRole,
@@ -14,7 +13,6 @@ import {
   activityReviews,
   auditLogs,
   invitations,
-  passwordResetTokens,
   profiles,
   residentProfiles,
   rooms,
@@ -28,7 +26,7 @@ import {
   activityFlagged,
   roomChanged,
 } from "@/lib/notifications";
-import { sendPasswordResetEmail } from "@/lib/email";
+import { sendPasswordReset } from "@/lib/password-reset";
 import { hostelScope } from "@/lib/tenancy";
 import { residentScope, visitorScope, visitScope } from "@/lib/tenant-scopes";
 import {
@@ -329,19 +327,8 @@ export async function POST(request: Request) {
         );
         if (!profile) return json({ error: "User not found" }, { status: 404 });
 
-        const token = crypto.randomBytes(32).toString("base64url");
-        const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
-        await db.insert(passwordResetTokens).values({
-          userId: profile.id,
-          tokenHash,
-          expiresAt: new Date(Date.now() + 60 * 60 * 1000),
-        });
-
-        const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
-        const resetUrl = `${appUrl}/reset-password?token=${token}`;
-        const { error } = await sendPasswordResetEmail(profile.email, resetUrl);
-        if (error) {
-          console.info(`[password-reset] link for ${email}: ${resetUrl}`);
+        if (!(await sendPasswordReset(profile))) {
+          return json({ error: "The reset email could not be sent." }, { status: 502 });
         }
 
         return json({ success: true });

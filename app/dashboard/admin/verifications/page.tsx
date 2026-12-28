@@ -172,6 +172,7 @@ export default function VerificationsPage() {
                   {selectedVerification.visitor?.photo_url ? (
                     <Image
                       src={selectedVerification.visitor.photo_url}
+                      unoptimized
                       alt={selectedVerification.visitor.full_name}
                       width={56} height={56}
                       className="h-14 w-14 rounded-full object-cover"
