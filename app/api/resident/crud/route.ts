@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { requireUser } from "@/lib/api-auth";
 import { json, pgErrorCode, pgMessage } from "@/lib/api-response";
 import { db } from "@/lib/db";
@@ -8,20 +8,24 @@ import {
   invitations,
   residentProfiles,
   rooms,
-  visitLogs,
   visits,
   visitorProfiles,
 } from "@/lib/db/schema";
 import { generateVisitCode, toTSTZ } from "@/lib/visit-code";
 import { residentVisitorScope } from "@/lib/tenant-scopes";
-import { checkInvitationTransition, checkVisitTransition } from "@/lib/state-machine";
+import {
+  assertSlotForDates,
+  closeInvitation,
+  lockResidentSlots,
+  lockVisit,
+  moveVisit,
+  VisitRuleError,
+} from "@/lib/visit-rules";
+import { visitWindow } from "@/lib/visit-window";
 
 export const dynamic = "force-dynamic";
 
 type Row = Record<string, unknown>;
-
-/** Max concurrent authorized/checked-in visits per resident (matches the UI guard). */
-const MAX_ACTIVE_VISITS = 4;
 
 export async function POST(request: NextRequest) {
   const auth = await requireUser(["resident"]);
@@ -61,21 +65,24 @@ export async function POST(request: NextRequest) {
           );
         }
 
-        const [active] = await db
-          .select({ value: sql<number>`count(*)::int` })
-          .from(visits)
-          .where(
-            and(
-              eq(visits.residentId, residentId),
-              sql`${visits.status} in ('authorized', 'checked_in')`
-            )
-          );
-        if ((active?.value ?? 0) >= MAX_ACTIVE_VISITS) {
-          return json({ error: "Active visit limit reached (4)." }, { status: 400 });
+        const start = new Date(toTSTZ(visitStart) ?? visitStart);
+        const end = visitEnd ? new Date(toTSTZ(visitEnd) ?? visitEnd) : null;
+        if (Number.isNaN(start.getTime()) || (end && Number.isNaN(end.getTime()))) {
+          return json({ error: "Invalid visit date" }, { status: 400 });
+        }
+        if (end && end <= start) {
+          return json({ error: "The visit must end after it starts" }, { status: 400 });
+        }
+        if (visitWindow(start, end).closesAt <= new Date()) {
+          return json({ error: "The visit date is in the past" }, { status: 400 });
         }
 
         const [room] = await db
-          .select({ id: rooms.id, hostelId: rooms.hostelId })
+          .select({
+            id: rooms.id,
+            hostelId: rooms.hostelId,
+            residentStatus: residentProfiles.status,
+          })
           .from(rooms)
           .innerJoin(residentProfiles, eq(residentProfiles.roomId, rooms.id))
           .where(eq(residentProfiles.userId, residentId))
@@ -83,25 +90,36 @@ export async function POST(request: NextRequest) {
         if (!room || room.id !== roomId) {
           return json({ error: "Invalid room" }, { status: 400 });
         }
+        if (room.residentStatus !== "active") {
+          return json(
+            { error: "Your residency must be active before you can invite visitors." },
+            { status: 403 }
+          );
+        }
 
         try {
-          const [invitation] = await db
-            .insert(invitations)
-            .values({
-              visitCode: generateVisitCode(),
-              residentId,
-              visitorId: visitorId || null,
-              visitorEmail,
-              visitorName: visitorName || null,
-              roomId,
-              hostelId: room.hostelId,
-              visitStart: new Date(toTSTZ(visitStart) ?? visitStart),
-              visitEnd: visitEnd ? new Date(toTSTZ(visitEnd) ?? visitEnd) : null,
-              reason: reason || null,
-              vehicleRegistration: vehicleRegistration || null,
-              status: "pending",
-            })
-            .returning();
+          const invitation = await db.transaction(async (tx) => {
+            await lockResidentSlots(tx, residentId);
+            await assertSlotForDates(tx, residentId, start, end);
+            const [created] = await tx
+              .insert(invitations)
+              .values({
+                visitCode: generateVisitCode(),
+                residentId,
+                visitorId: visitorId || null,
+                visitorEmail,
+                visitorName: visitorName || null,
+                roomId,
+                hostelId: room.hostelId,
+                visitStart: start,
+                visitEnd: end,
+                reason: reason || null,
+                vehicleRegistration: vehicleRegistration || null,
+                status: "pending",
+              })
+              .returning();
+            return created;
+          });
 
           return json({ invitation }, { status: 201 });
         } catch (error) {
@@ -118,26 +136,14 @@ export async function POST(request: NextRequest) {
           return json({ error: "invitationId required" }, { status: 400 });
         }
 
-        const [inv] = await db
-          .select({ id: invitations.id, status: invitations.status })
-          .from(invitations)
-          .where(
-            and(
-              eq(invitations.id, invitationId),
-              eq(invitations.residentId, residentId)
-            )
+        await db.transaction((tx) =>
+          closeInvitation(
+            tx,
+            and(eq(invitations.id, invitationId), eq(invitations.residentId, residentId)),
+            "cancelled",
+            { action: "cancelled_by_resident", performedBy: residentId }
           )
-          .limit(1);
-        if (!inv) return json({ error: "Invitation not found" }, { status: 404 });
-        const cancelViolation = checkInvitationTransition(inv.status, "cancelled");
-        if (cancelViolation) {
-          return json({ error: cancelViolation }, { status: 409 });
-        }
-
-        await db
-          .update(invitations)
-          .set({ status: "cancelled", updatedAt: new Date() })
-          .where(eq(invitations.id, invitationId));
+        );
 
         return json({ success: true });
       }
@@ -146,24 +152,12 @@ export async function POST(request: NextRequest) {
         const { visitId } = data as { visitId?: string };
         if (!visitId) return json({ error: "visitId required" }, { status: 400 });
 
-        const [visit] = await db
-          .select({ id: visits.id, status: visits.status })
-          .from(visits)
-          .where(and(eq(visits.id, visitId), eq(visits.residentId, residentId)))
-          .limit(1);
-        if (!visit) return json({ error: "Visit not found" }, { status: 404 });
-        const cancelViolation = checkVisitTransition(visit.status, "denied");
-        if (cancelViolation) {
-          return json({ error: cancelViolation }, { status: 409 });
-        }
-
         await db.transaction(async (tx) => {
-          await tx
-            .update(visits)
-            .set({ status: "denied", updatedAt: new Date() })
-            .where(eq(visits.id, visitId));
-          await tx.insert(visitLogs).values({
-            visitId,
+          const visit = await lockVisit(
+            tx,
+            and(eq(visits.id, visitId), eq(visits.residentId, residentId))
+          );
+          await moveVisit(tx, visit, "denied", {
             action: "cancelled_by_resident",
             performedBy: residentId,
             notes: "Cancelled by resident",
@@ -333,6 +327,9 @@ export async function POST(request: NextRequest) {
         return json({ error: "Unknown action" }, { status: 400 });
     }
   } catch (error) {
+    if (error instanceof VisitRuleError) {
+      return json({ error: error.message }, { status: error.status });
+    }
     console.error("Resident CRUD error:", error);
     return json({ error: pgMessage(error) }, { status: 500 });
   }

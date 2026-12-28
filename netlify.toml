@@ -1,0 +1,5 @@
+# Netlify deployments are paused until the hosting phase.
+# An "ignore" command that exits 0 tells Netlify to skip the build.
+# Delete this file to turn deployments back on.
+[build]
+  ignore = "exit 0"

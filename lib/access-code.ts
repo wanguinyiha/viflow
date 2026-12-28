@@ -7,6 +7,8 @@ export interface SnapshotEntry {
   resident: string | null;
   room: string | null;
   block: string | null;
+  /** Unix seconds before which this entry must not be honoured. */
+  nbf?: number;
   /** Unix seconds after which this entry must not be honoured. */
   exp: number;
 }
@@ -22,7 +24,7 @@ export interface SignedSnapshot extends AccessSnapshot {
 
 export type LookupResult =
   | { ok: true; entry: SnapshotEntry; issued_at: number }
-  | { ok: false; error: "invalid_snapshot" | "invalid_signature" | "not_found" | "expired" };
+  | { ok: false; error: "invalid_snapshot" | "invalid_signature" | "not_found" | "not_started" | "expired" };
 
 function toBase64Url(bytes: Uint8Array): string {
   let binary = "";
@@ -52,6 +54,8 @@ function canonicalize(snapshot: AccessSnapshot): string {
       resident: c.resident,
       room: c.room,
       block: c.block,
+      // Left out when missing, so snapshots signed before nbf existed still verify.
+      nbf: c.nbf,
       exp: c.exp,
     })),
   });
@@ -132,6 +136,11 @@ export async function lookupSnapshot(
   const wanted = code.trim().toUpperCase();
   const entry = verified.snapshot.codes.find((c) => c.code.trim().toUpperCase() === wanted);
   if (!entry) return { ok: false, error: "not_found" };
-  if (entry.exp <= Math.floor(Date.now() / 1000)) return { ok: false, error: "expired" };
+  // Someone already inside must still be found, however late it is.
+  if (entry.status !== "checked_in") {
+    const now = Math.floor(Date.now() / 1000);
+    if (entry.nbf !== undefined && entry.nbf > now) return { ok: false, error: "not_started" };
+    if (entry.exp <= now) return { ok: false, error: "expired" };
+  }
   return { ok: true, entry, issued_at: verified.snapshot.issued_at };
 }

@@ -24,6 +24,7 @@ interface VisitResult {
   checked_in_at: string | null;
   resident_id?: string;
   is_invitation_fallback?: boolean;
+  entry_error?: string | null;
   invitation_id?: string;
   room_id?: string;
   visitor: { full_name: string; photo_url: string | null; id_verified: boolean; email: string; id: string } | null;
@@ -37,9 +38,26 @@ const OFFLINE_ERRORS: Record<string, string> = {
   invalid_snapshot: "The cached offline snapshot is malformed. Reconnect to refresh it.",
   invalid_signature: "The cached offline snapshot failed signature verification. Reconnect to refresh it.",
   not_found: "Code not found in the offline snapshot.",
+  not_started: "This visit has not started yet.",
   expired: "This code's validity window has passed.",
   offline_no_snapshot: "No offline snapshot cached yet — connect once to enable offline checks.",
 };
+
+/** Posts an action; returns an error message, or null when it was saved. */
+async function postAction(url: string, body: Record<string, unknown>): Promise<string | null> {
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (res.ok) return null;
+    const json = await res.json().catch(() => null);
+    return json?.error ?? "The action could not be saved. Try again.";
+  } catch {
+    return "No connection. The action was not saved.";
+  }
+}
 
 export default function VerifyVisitorPage() {
   const { user: profile } = useAuth();
@@ -157,87 +175,41 @@ export default function VerifyVisitorPage() {
   async function handleAction(action: "approve" | "check_out" | "deny") {
     if (!result || !profile) return;
 
-    const isInvitationFallback = !!result.is_invitation_fallback;
-
-    if (action === "approve") {
-      if (isInvitationFallback) {
-        if (!result.visitor?.id) {
-          showToast("This visitor has not registered yet. Ask them to complete registration first.", "error");
-          setLoading(false);
-          return;
-        }
-
-        const res = await fetch("/api/guard/crud", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: "check_in_from_invitation",
-            invitationId: result.id,
-            visitorId: result.visitor.id,
-          }),
-        });
-
-        if (!res.ok) {
-          const json = await res.json().catch(() => ({ error: "Unknown error" }));
-          console.error("Visit create error:", json);
-          showToast("Failed to create visit: " + (json.error ?? "Unknown error"), "error");
-          setLoading(false);
-          return;
-        }
-
-        // Mark visitor ID as verified if checkbox was checked
-        if (idVerified && result.visitor?.id) {
-          await fetch("/api/admin/crud", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              action: "verify_visitor_id",
-              data: { visitorProfileId: result.visitor.id, verified: true },
-            }),
-          });
-        }
-      } else {
-        await fetch("/api/guard/crud", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "check_in_visit", visitId: result.id }),
-        });
-
-        // Mark visitor ID as verified if checkbox was checked
-        if (idVerified && result.visitor?.id) {
-          await fetch("/api/admin/crud", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              action: "verify_visitor_id",
-              data: { visitorProfileId: result.visitor.id, verified: true },
-            }),
-          });
-        }
-      }
-    } else if (action === "check_out") {
-      if (!isInvitationFallback) {
-        await fetch("/api/guard/crud", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "check_out_visit", visitId: result.id }),
-        });
-      }
-    } else if (action === "deny") {
-      if (isInvitationFallback) {
-        await fetch("/api/guard/crud", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "decline_invitation", invitationId: result.id }),
-        });
-      } else {
-        await fetch("/api/guard/crud", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "deny_visit", visitId: result.id }),
-        });
-      }
+    const isInvitation = !!result.is_invitation_fallback;
+    if (action === "check_out" && isInvitation) return;
+    if (action === "approve" && !result.visitor?.id) {
+      showToast("This visitor has not registered yet. Ask them to complete registration first.", "error");
+      return;
     }
+
+    const requests = {
+      approve: isInvitation
+        ? { action: "check_in_from_invitation", invitationId: result.id }
+        : { action: "check_in_visit", visitId: result.id },
+      check_out: { action: "check_out_visit", visitId: result.id },
+      deny: isInvitation
+        ? { action: "decline_invitation", invitationId: result.id }
+        : { action: "deny_visit", visitId: result.id },
+    };
+
+    setLoading(true);
+    const error = await postAction("/api/guard/crud", requests[action]);
+    if (error) {
+      // Keep the visit on screen: nothing was saved.
+      showToast(error, "error");
+      setLoading(false);
+      return;
+    }
+
+    if (action === "approve" && idVerified && result.visitor?.id) {
+      const idError = await postAction("/api/admin/crud", {
+        action: "verify_visitor_id",
+        visitorProfileId: result.visitor.id,
+        verified: true,
+      });
+      if (idError) showToast(`Checked in, but the ID check was not saved: ${idError}`, "error");
+    }
+    setLoading(false);
 
     const label = action === "approve" ? "checked in" : action === "check_out" ? "checked out" : "denied";
     showToast(`Visitor ${label}.`);
@@ -247,9 +219,8 @@ export default function VerifyVisitorPage() {
     setIdVerified(false);
   }
 
-  const canApprove = result && result.status === "authorized";
+  const canApprove = result && result.status === "authorized" && !result.entry_error;
   const canCheckOut = result && result.status === "checked_in";
-  const isCancelled = result?.invitation?.status === "cancelled";
 
   return (
     <DashboardShell role="guard" roleLabel="Guard" personName={profile?.full_name ?? "Guard"}>
@@ -366,13 +337,13 @@ export default function VerifyVisitorPage() {
               </div>
 
               {/* Warning messages */}
-              {isCancelled && result.status !== "denied" && result.status !== "checked_out" && (
+              {result.entry_error && (
                 <div className="mt-4 rounded-sm border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
-                  This invitation has been cancelled. Do not allow entry.
+                  {result.entry_error}. Do not allow entry.
                 </div>
               )}
 
-              {canApprove && !isCancelled && result.visitor?.id && (
+              {canApprove && result.visitor?.id && (
                 <label className="mt-6 flex items-center gap-3 cursor-pointer select-none">
                   <input
                     type="checkbox"
@@ -385,17 +356,17 @@ export default function VerifyVisitorPage() {
               )}
 
               <div className="mt-6 flex gap-3">
-                {canApprove && !isCancelled && (
-                  <button onClick={() => handleAction("approve")} className="focus-ring rounded-card bg-sage px-4 py-2.5 text-sm font-medium text-on-navy hover:bg-sage-dim">
+                {canApprove && (
+                  <button onClick={() => handleAction("approve")} disabled={loading} className="disabled:opacity-60 focus-ring rounded-card bg-sage px-4 py-2.5 text-sm font-medium text-on-navy hover:bg-sage-dim">
                     Check In
                   </button>
                 )}
                 {canCheckOut && (
-                  <button onClick={() => handleAction("check_out")} className="focus-ring rounded-card bg-navy px-4 py-2.5 text-sm font-medium text-on-navy hover:bg-navy-light">
+                  <button onClick={() => handleAction("check_out")} disabled={loading} className="disabled:opacity-60 focus-ring rounded-card bg-navy px-4 py-2.5 text-sm font-medium text-on-navy hover:bg-navy-light">
                     Check Out
                   </button>
                 )}
-                {result.status !== "denied" && result.status !== "checked_out" && (
+                {(result.status === "authorized" || result.status === "checked_in") && (
                   <button onClick={() => setDenyDialogOpen(true)} className="focus-ring rounded-card border border-red-300 px-4 py-2.5 text-sm text-red-700 hover:bg-red-50">
                     Deny
                   </button>
