@@ -51,7 +51,8 @@ describe("access-code snapshots (Ed25519)", () => {
   it("rejects a tampered signature", async () => {
     const keys = await generateAccessKeyPair();
     const signed = await signSnapshot(keys.privateKey, { codes: [entry()] });
-    signed.sig = signed.sig.slice(0, -2) + "AA";
+    // Always a different first character, so this can never equal the real one.
+    signed.sig = (signed.sig[0] === "A" ? "B" : "A") + signed.sig.slice(1);
 
     const verified = await verifySnapshot(keys.publicKey, signed);
     expect(verified.ok).toBe(false);

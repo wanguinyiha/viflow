@@ -301,7 +301,7 @@ export async function POST(request: Request) {
 
     if (linkedInvitation) {
       // Notify resident that visitor accepted their invitation
-      invitationAccepted({
+      await invitationAccepted({
         residentId: linkedInvitation.residentId,
         visitorName: saved.visitorName,
         invitationId: linkedInvitation.id,
