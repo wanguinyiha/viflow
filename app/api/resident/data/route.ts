@@ -1,9 +1,12 @@
 import { NextRequest } from "next/server";
-import { and, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
+import { and, desc, eq, gte, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import { requireUser } from "@/lib/api-auth";
 import { json } from "@/lib/api-response";
 import { db } from "@/lib/db";
+import { startOfHostelDay } from "@/lib/hostel-time";
+import { INVITATION_ENTRY_STATES } from "@/lib/state-machine";
 import { residentVisitorScope } from "@/lib/tenant-scopes";
+import { invitationClosesAt } from "@/lib/visit-rules";
 import {
   favouriteVisitors,
   invitations,
@@ -133,6 +136,43 @@ export async function GET(request: NextRequest) {
             : null,
         }));
         return json({ data: rows });
+      }
+
+      // Everyone on the way, inside, or gone since this morning.
+      case "live": {
+        const status = sql<string>`coalesce(${visits.status}::text, 'invited')`;
+        const data = await db
+          .select({
+            invitation_id: invitations.id,
+            name: sql<string>`coalesce(${visitorProfiles.fullName}, ${invitations.visitorName}, ${invitations.visitorEmail})`,
+            status,
+            visit_start: invitations.visitStart,
+            checked_in_at: visits.checkedInAt,
+            checked_out_at: visits.checkedOutAt,
+          })
+          .from(invitations)
+          .leftJoin(visits, eq(visits.invitationId, invitations.id))
+          .leftJoin(visitorProfiles, eq(visits.visitorId, visitorProfiles.id))
+          .where(
+            and(
+              eq(invitations.residentId, residentId),
+              or(
+                eq(visits.status, "checked_in"),
+                and(eq(visits.status, "checked_out"), gte(visits.checkedOutAt, startOfHostelDay())),
+                and(
+                  or(isNull(visits.id), eq(visits.status, "authorized")),
+                  inArray(invitations.status, [...INVITATION_ENTRY_STATES]),
+                  sql`${invitationClosesAt} > now()`
+                )
+              )
+            )
+          )
+          .orderBy(
+            sql`case ${status} when 'checked_in' then 0 when 'checked_out' then 2 else 1 end`,
+            invitations.visitStart
+          )
+          .limit(50);
+        return json({ data });
       }
 
       case "history": {

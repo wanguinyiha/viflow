@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import DashboardShell from "@/components/DashboardShell";
 import PageHeader from "@/components/ui/PageHeader";
+import ShareInvitation from "@/components/ShareInvitation";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { showToast } from "@/components/ui/Toast";
@@ -109,6 +110,14 @@ export default function InvitationDetailPage() {
             <span className="text-sm text-ink">{formatDateTime(invitation.created_at)}</span>
           </div>
         </div>
+
+        {["pending", "accepted"].includes(invitation.status) && (
+          <div className="mt-6">
+            <ShareInvitation
+              invitation={{ ...invitation, visitor_name: invitation.visitor?.full_name ?? invitation.visitor_name }}
+            />
+          </div>
+        )}
 
         <p className="mt-6 text-sm text-ink/65">
           The guard will check out the visitor when they leave. A new invitation is required for future visits.

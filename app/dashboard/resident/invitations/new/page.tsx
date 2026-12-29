@@ -1,17 +1,20 @@
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import DashboardShell from "@/components/DashboardShell";
 import PageHeader from "@/components/ui/PageHeader";
+import ShareInvitation from "@/components/ShareInvitation";
 import FormField, { Input, Textarea } from "@/components/ui/FormField";
 import { useAuth } from "@/lib/context/AuthContext";
 import { fetchJson } from "@/lib/fetch-json";
+import { hostelDay, startOfHostelDay } from "@/lib/hostel-time";
+import type { InviteToShare } from "@/lib/invite-message";
 import { useLoadError } from "@/lib/use-load-error";
 import type { FavouriteVisitor } from "@/lib/types";
 
 function CreateInvitationContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const prefillVisitorId = searchParams.get("visitor");
   const { user: profile } = useAuth();
@@ -19,11 +22,11 @@ function CreateInvitationContent() {
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
-  const [emailSent, setEmailSent] = useState(false);
+  const [created, setCreated] = useState<{ invitation: InviteToShare; emailSent: boolean } | null>(null);
   const [activeVisits, setActiveVisits] = useState(0);
   const [email, setEmail] = useState("");
   const [visitorName, setVisitorName] = useState("");
-  const [arrivalDate, setArrivalDate] = useState("");
+  const [arrivalDate, setArrivalDate] = useState(() => hostelDay());
   const [reason, setReason] = useState("");
   const [vehiclePlate, setVehiclePlate] = useState("");
   const [residentRoomId, setResidentRoomId] = useState<string | null>(null);
@@ -123,7 +126,7 @@ function CreateInvitationContent() {
       return;
     }
 
-    // Send email (awaited so the request completes before navigation)
+    let emailSent = false;
     if (invitation) {
       try {
         const emailRes = await fetch("/api/email/invitation", {
@@ -133,7 +136,7 @@ function CreateInvitationContent() {
         });
         const emailData = await emailRes.json();
         if (emailData.emailSent) {
-          setEmailSent(true);
+          emailSent = true;
         } else {
           console.error("Email send failed:", emailData.error);
         }
@@ -142,7 +145,14 @@ function CreateInvitationContent() {
       }
     }
 
-    router.push("/dashboard/resident/invitations");
+    setCreated({ invitation, emailSent });
+    setSending(false);
+  }
+
+  function inviteAnother() {
+    setCreated(null);
+    clearSelection();
+    setReason("");
   }
 
   if (loading || !profile) {
@@ -153,20 +163,42 @@ function CreateInvitationContent() {
     );
   }
 
+  if (created) {
+    return (
+      <DashboardShell role="resident" roleLabel="Resident" personName={profile.full_name}>
+        <PageHeader
+          title="Invitation created"
+          description={
+            created.emailSent
+              ? "We emailed it to your visitor. You can also send it yourself."
+              : "No email could be sent, so send it to your visitor yourself."
+          }
+        />
+        <div className="mt-8 max-w-lg space-y-5">
+          <ShareInvitation invitation={created.invitation} />
+          <div className="flex gap-3">
+            <button type="button" onClick={inviteAnother} className="focus-ring rounded-card border border-ink/20 px-5 py-2.5 text-sm text-ink hover:border-ink/40">
+              Invite someone else
+            </button>
+            <Link href="/dashboard/resident" className="focus-ring rounded-card border border-ink/20 px-5 py-2.5 text-sm text-ink hover:border-ink/40">
+              Done
+            </Link>
+          </div>
+        </div>
+      </DashboardShell>
+    );
+  }
+
+  const days = [["Today", hostelDay()], ["Tomorrow", hostelDay(startOfHostelDay(1))]];
+
   return (
     <DashboardShell role="resident" roleLabel="Resident" personName={profile.full_name}>
-      <PageHeader title="Create Invitation" description="Send an invitation to a visitor." />
+      <PageHeader title="Create Invitation" description="Pick a favourite or type an email address, then send." />
 
       <div className="mt-8 max-w-lg">
         {!residentRoomId && (
           <div className="mb-6 rounded-sm border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
             You do not have a room assigned. Contact an administrator to assign a room before creating invitations.
-          </div>
-        )}
-
-        {emailSent && (
-          <div className="mb-6 rounded-sm border border-sage bg-sage/5 px-4 py-3 text-sm text-sage-dim">
-            Invitation created! An email has been sent to the visitor.
           </div>
         )}
 
@@ -223,6 +255,19 @@ function CreateInvitationContent() {
           </FormField>
           <FormField label="Arrival Date" htmlFor="arrival" required helpText="The guard will log the check-in time when the visitor arrives.">
             <Input id="arrival" type="date" required value={arrivalDate} onChange={(e) => setArrivalDate(e.target.value)} />
+            <div className="mt-2 flex gap-2">
+              {days.map(([label, day]) => (
+                <button
+                  key={label}
+                  type="button"
+                  aria-pressed={arrivalDate === day}
+                  onClick={() => setArrivalDate(day)}
+                  className="focus-ring rounded-full border border-ink/20 px-3 py-1 text-sm text-ink aria-pressed:border-azure aria-pressed:bg-azure/10 aria-pressed:text-azure-dark"
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </FormField>
           <FormField label="Reason (optional)" htmlFor="reason">
             <Textarea id="reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Personal visit, study session, etc." rows={3} />
