@@ -17,7 +17,7 @@ This describes the automated tests in the repository. For current results, see t
 
 | Area | Examples |
 |---|---|
-| Access | Roles, separation between hostels, deactivated accounts, sessions ended by a password reset |
+| Access | Every API route with every role, separation between hostels, deactivated accounts, sessions ended by a password reset |
 | Accounts | Email confirmation, password reset, limits on login attempts, approval of new residents |
 | Visits | Allowed status changes, visiting times, the limit of four visitors, two requests at the same moment |
 | Gate | Lookup by code, offline check-in and check-out, watchlist, deliveries |
