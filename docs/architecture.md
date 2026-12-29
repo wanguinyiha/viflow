@@ -24,7 +24,8 @@
    PostgreSQL 16+                 tesseract.js (local OCR)
    (Drizzle migrations)           writes eng.traineddata once
 
-   uploads/id-documents/<uuid>.<ext>   ← ID photos (auth-gated route)
+   uploads/id-documents/<uuid>.<ext>   ← ID photos      (checked route,
+   uploads/visitor-photos/<uuid>.<ext> ← visitors' faces  never public)
    SMTP (optional)                     ← invitation / reset emails
 ```
 
@@ -90,10 +91,11 @@ overkill for the scale and migration burden.
 
 ### Rooms and residents
 
-A room holds up to `capacity` residents. Every move in, out or between rooms
-goes through `lib/residency.ts`, which locks the room before counting, so two
-admins cannot fill the last place twice. When a resident changes room, their
-planned visits follow.
+Each room is let to one student. Every move in, out or between rooms goes through
+`lib/residency.ts`, which locks the room before looking, so two admins cannot give it
+away twice; a unique index in the database says the same. When a resident changes
+room, their planned visits follow. The residents are adults who rent their room: the
+system records who visits, never whether a resident is at home.
 
 Admins add many rooms at once from a CSV file (`lib/room-import.ts`). The same
 endpoint previews and saves; saving is all or nothing and never changes a room
@@ -102,20 +104,31 @@ that exists. "A-04", "04" and "4" in block A count as the same room.
 ### Housekeeping
 
 Each server runs `lib/cleanup.ts` one minute after it starts and then hourly
-(`lib/schedule-cleanup.ts`). It marks unused invitations as expired and deletes ID
-photos once every hostel that invited the visitor has passed its own limit
+(`lib/schedule-cleanup.ts`). It marks unused invitations as expired and deletes the
+photos of a visitor once every hostel that invited the visitor has passed its own limit
 (`hostels.id_photo_days`, 90 by default). Every step can be repeated safely, so
 several servers may run it. This needs a server that keeps running, not
 serverless functions.
 
-### Roll call and curfew
+### Photos at the gate
 
-`/dashboard/admin/roll-call` lists the visitors inside, and downloads them together
-with all residents by room. Each download is audited. `lib/curfew.ts` decides when
-a visitor must leave: the hostel's curfew on the day they came in, or the end of
-the visit when the hostel has no curfew. Every five minutes
-`lib/curfew-alerts.ts` tells the admins, guards and host about anyone who stayed
-longer, once per visit (`visits.late_alert_at`).
+Visitors add a photo of their face and of their ID, checked for blur and light on
+their own phone (`lib/photo-quality.ts`). The guard compares the two next to each
+other (`components/PhotoCheck.tsx`). `lib/visitor-photos.ts` decides when a guard
+may see them: while the visitor may enter or is inside. Residents never do.
+
+### Live lists
+
+The admin's list of who is inside and the resident's list of expected visitors ask
+the server again every 20 to 30 seconds while the page is visible (`lib/use-refresh.ts`).
+Asking is simpler than an open connection and survives a bad network.
+
+### Errors
+
+`lib/report-error.ts` writes server errors to the log and, with `ERROR_WEBHOOK_URL`
+set, sends a short message that contains no personal data. `lib/check-config.ts` refuses
+to start in production without the settings that matter. Deploying, backups and
+restoring are in the [runbook](runbook.md).
 
 ### Failed loads
 
@@ -170,9 +183,9 @@ check-in, inside one transaction with the rows locked:
 
 A guard lets a courier in for 15, 30 or 60 minutes without an invitation
 (`deliveries`, `app/api/guard/deliveries`). The resident is told, the courier is
-compared with the watchlist, and appears on the roll call until the guard marks
-them as gone. Late couriers are reported like late visitors. Their details are
-deleted 90 days after they leave. This needs a connection.
+compared with the watchlist, and is shown as inside until the guard marks them as
+gone. The guards are told once about a courier who stays too long
+(`lib/delivery-alerts.ts`, every five minutes). The details are deleted 90 days after they leave. This needs a connection.
 
 ### Watchlist
 
@@ -190,8 +203,8 @@ it happened, and the admins are alerted.
 
 ## Offline access codes
 
-The offline story is signature-based, not QR-based (see
-[tools.md](tools.md)):
+The offline list is signed as a whole (why:
+[decision 3](decisions.md)):
 
 1. The server collects everyone inside, plus visit/invitation codes usable now
    or within 48 hours, into an `AccessSnapshot` (each entry carries its own
@@ -218,8 +231,8 @@ Properties:
 - **Limits**: this protects against edited data and stolen or old lists, not
   against someone who controls the guard's browser completely. Invitations
   without a visit, and denials, still need a connection.
-- **No QR infrastructure**: codes are short human-typable strings
-  (`VF-XXXXX`); the signature covers the data, so display medium is free.
+- **Nothing to scan**: codes are short enough to type (`VF-XXXXX`). The QR code on the
+  visitor's pass holds the same code, for any scanner that types what it reads.
 
 ## Security layers
 
@@ -231,7 +244,7 @@ Properties:
 | Security headers (content security policy, HSTS, nosniff, frame-deny, referrer, permissions-policy) | `next.config.ts` |
 | A password reset ends every older session of that user | `lib/session.ts`, `lib/password-version.ts` |
 | DPA consent (versioned, withdrawable) | `lib/policy.ts`, `lib/consent.ts` |
-| Upload validation (content/size); ID photos served to owner and own-hostel admins, audited | `lib/storage.ts`, `app/api/uploads/[...path]` |
+| Upload validation (content/size); photos served to their owner, admins of the hostel, and guards during the visit, audited | `lib/storage.ts`, `app/api/uploads/[...path]` |
 | OCR review flags (human-in-the-loop, never auto-reject) | `lib/ocr.ts` |
 | Zod validation on every mutating route | per-route schemas |
 | Audit log of sensitive actions | `audit_logs` table |
@@ -246,6 +259,76 @@ Properties:
   `watchlist_entries`, `deliveries`
 - **Platform**: `audit_logs`, `activity_reviews`, `notifications`,
   `idempotency_keys`, `domain_events`, `rate_limits`
+
+The main tables. Lines read as "one hostel has many rooms":
+
+```mermaid
+erDiagram
+  hostels ||--o{ profiles : "staff and residents"
+  hostels ||--o{ rooms : has
+  hostels ||--o{ watchlist_entries : keeps
+  hostels ||--o{ deliveries : receives
+  hostels ||--o{ audit_logs : records
+  profiles ||--o| resident_profiles : "lives as"
+  profiles ||--o| visitor_profiles : "visits as"
+  profiles ||--o{ residency_requests : asks
+  profiles ||--o{ consents : gives
+  profiles ||--o{ invitations : "resident sends"
+  profiles ||--o{ notifications : receives
+  rooms ||--o| resident_profiles : "let to one student"
+  rooms ||--o{ invitations : "is visited in"
+  visitor_profiles ||--o{ vehicles : drives
+  visitor_profiles |o--o{ invitations : "is invited by"
+  invitations ||--o| visits : "becomes at most one"
+  visits ||--o{ visit_logs : "each step"
+  visits ||--o{ verifications : "each ID check"
+
+  hostels {
+    uuid id PK
+    text slug UK
+    int id_photo_days
+  }
+  profiles {
+    uuid id PK
+    text email UK
+    enum role
+    uuid hostel_id FK
+    timestamptz deactivated_at
+  }
+  rooms {
+    uuid id PK
+    uuid hostel_id FK
+    text block
+    text room_number
+  }
+  visitor_profiles {
+    uuid id PK
+    uuid user_id FK
+    text id_number
+    text photo_url
+    text id_document_url
+    jsonb ai_flags
+  }
+  invitations {
+    uuid id PK
+    text visit_code UK
+    uuid resident_id FK
+    uuid visitor_id FK
+    uuid room_id FK
+    uuid hostel_id FK
+    timestamptz visit_start
+    timestamptz visit_end
+    enum status
+  }
+  visits {
+    uuid id PK
+    uuid invitation_id FK
+    uuid hostel_id FK
+    enum status
+    timestamptz checked_in_at
+    timestamptz checked_out_at
+  }
+```
 
 Migrations are generated with drizzle-kit and applied by
 `npm run db:migrate` (`drizzle/*.sql`).

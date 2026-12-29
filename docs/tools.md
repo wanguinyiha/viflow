@@ -14,19 +14,18 @@ Why each dependency is in the stack — and what was considered and rejected.
 | **Auth.js v5** | Authentication | Credentials provider + JWT sessions with zero session-table churn; the app re-reads the profile per request so authorization stays server-side and fresh. Migrated off Supabase Auth to own the stack end-to-end. |
 | **Zod** | Validation | One schema per route, shared by client forms and server handlers; v4's `z.email()` keeps handlers terse. |
 | **Tailwind CSS 4** | Styling | Design tokens (ink/paper/azure palette) as CSS variables; utility classes keep the dashboard shell component-driven without a CSS-in-JS runtime. |
-| **Vitest** | Unit + integration tests | Vite-native speed, real route handlers tested as plain functions with mocked auth, jsdom for component-ish tests. |
+| **Vitest** | Unit + integration tests | Vite-native speed, real route handlers tested as plain functions with mocked auth, jsdom where a test needs a page. |
 | **Playwright** | E2e tests | Four browser projects (chromium/firefox/webkit/iPhone) catch layout- and engine-specific breakage; traces on failure make CI debugging bearable. |
-| **tesseract.js** | ID OCR | Runs entirely on the server — visitor ID photos never leave the infrastructure for a cloud vision API (privacy + cost). Slow is fine: OCR is async to the human review flow, flagged by confidence. |
+| **tesseract.js** | ID OCR | Runs entirely on the server — visitor ID photos never leave the infrastructure for a cloud vision API (privacy + cost). Its result is only a hint for the guard, with a confidence score. |
 | **Nodemailer** | Email | SMTP-optional: unset in dev (emails skipped), configured in prod. No vendor lock-in. |
-| **pino** | Logging | Structured JSON logs with `pino-pretty` in dev; cheap enough for hot paths. |
-| **qrcode.react** | QR rendering | Used for shareable links (invitations), not for the offline verify flow. |
+| **qrcode.react** | QR rendering | Draws the visit code on the visitor's pass. Guards can always type the code instead. |
 
 ## Rejected
 
 | Alternative | Why not |
 |-------------|---------|
 | **Supabase** (original) | Auth + storage + RLS were convenient, but the brief called for plain Postgres: portable, self-hostable, no vendor coupling. Fully migrated (auth → Auth.js, storage → local `uploads/`, RLS → explicit scoping). |
-| **QR-based offline verification** | QR codes need camera permission, are hard to type by hand, and add a scanning UX for guards. Short codes + an **Ed25519-signed snapshot** give tamper-proof offline verification with zero hardware assumptions. (Kept `qrcode.react` only for invitation links.) |
+| **QR-based offline verification** | QR codes need camera permission, are hard to type by hand, and add a scanning UX for guards. Short codes + an **Ed25519-signed snapshot** give tamper-proof offline verification with zero hardware assumptions. (The QR code on the pass only repeats the visit code.) |
 | **Cloud OCR (AWS Textract, Google Vision)** | Per-image cost, data-protection friction (ID documents crossing the network), and a hard availability dependency. Local tesseract.js keeps the promise "IDs stay on your server". |
 | **Prisma** | Heavier runtime, generated client churn, and SQL that's harder to eyeball. Drizzle's schema-as-code matched the team's SQL-first preference. |
 | **DB session table** | Every request would hit Redis/Postgres just to read a session. JWT cookie + per-request *profile* read buys freshness only where it matters (authorization), not for session existence. |

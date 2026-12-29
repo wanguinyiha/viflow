@@ -2,7 +2,8 @@
 
 [![CI](https://github.com/wanguinyiha/viflow/actions/workflows/ci.yml/badge.svg)](https://github.com/wanguinyiha/viflow/actions/workflows/ci.yml)
 
-Visitor management for hostels — residents invite visitors, guards verify arrivals
+Visitor management for rented university hostels, where each student has their own
+room. Residents invite visitors, guards verify arrivals
 **online or fully offline** through signed access codes. Built with Next.js,
 Postgres, Drizzle, and Auth.js.
 
@@ -15,10 +16,19 @@ Postgres, Drizzle, and Auth.js.
 - **Offline guard verification** — guards download an Ed25519-signed snapshot and
   verify visit codes with zero connectivity; signatures verify in the browser.
   Check-ins and check-outs made offline are sent once the connection is back
+- **Photo check at the gate** — the visitor's face next to their ID, enlargeable, and
+  only while that visitor may enter. On a simulated slow 4G phone both photos appear
+  within 3 seconds ([how it was measured](tests/load/README.md#one-guard-with-a-phone))
+- **Quick invitations** — a resident invites somebody in one short form, shares the
+  code through WhatsApp, and sees when the visitor arrives
+- **Help with photos** — the visitor's own phone checks for blur and bad light
+  before anything is sent
+- **Live board and audit search** — the admin sees who is inside right now, and can
+  search everything that was recorded
 - **Watchlist** — an ID number or email on the hostel's list blocks entry; a
   similar name, phone or number plate only warns the guard
-- **Roll call and curfew** — who is inside right now, downloadable for an
-  evacuation, and alerts when a visitor stays too long
+- **One student per room** — two students cannot be given the same room, not even by
+  two admins at the same moment
 - **Delivery pass** — couriers get in for 15 to 60 minutes without an invitation
 - **Resident onboarding** — residents sign up themselves, confirm their email
   address and are approved by an admin; rooms can be imported from a CSV file
@@ -29,7 +39,7 @@ Postgres, Drizzle, and Auth.js.
   (`id_mismatch`, `low_confidence`, …) for human review, never auto-rejection
 - **DPA consent tracking** — versioned privacy-policy acceptance on signup,
   withdrawable at any time
-- **Limited storage of ID photos** — deleted after a number of days that each
+- **Limited storage of photos** — faces and IDs are deleted after a number of days that each
   hostel sets itself (90 by default)
 - **Abuse protection** — limits per address on login, signup, and password
   reset, a limit on wrong passwords per account, and strict security headers
@@ -38,7 +48,40 @@ Postgres, Drizzle, and Auth.js.
 
 ## Screenshots
 
-_Pending capture — see [docs/capture-guide.md](docs/capture-guide.md)._
+The people are invented; the face and the ID card are drawings.
+
+**Guard** — comparing a visitor with their ID, then the same code without a connection:
+
+<p>
+  <img src="docs/screenshots/guard-verify.png" width="60%" alt="Guard page on a computer: a visit code, and next to it the visitor's face, their ID photo, room and resident, with buttons to check in or deny">
+  <img src="docs/screenshots/guard-verify-phone.png" width="18%" alt="The same photo check on a phone">
+  <img src="docs/screenshots/guard-offline-phone.png" width="18%" alt="The visit found in the signed offline list on a phone without a connection">
+</p>
+
+**Admin** — who is inside now, and the audit log:
+
+<p>
+  <img src="docs/screenshots/admin-dashboard.png" width="48%" alt="Admin dashboard with a live list of the visitors inside and totals below it">
+  <img src="docs/screenshots/admin-audit.png" width="48%" alt="Audit log with search, a filter by action and dates">
+</p>
+
+**Resident** — inviting somebody, following visitors and sharing the code:
+
+<p>
+  <img src="docs/screenshots/resident-invite.png" width="56%" alt="Invitation form with email, name, date and reason">
+  <img src="docs/screenshots/resident-dashboard-phone.png" width="19%" alt="Resident's phone: today's visitors and whether each is expected, inside or gone">
+  <img src="docs/screenshots/resident-share-phone.png" width="19%" alt="Resident's phone: the visit code with buttons to share it">
+</p>
+
+**Visitor** — help with the photos, and the finished pass:
+
+<p>
+  <img src="docs/screenshots/visitor-dashboard.png" width="56%" alt="Visitor dashboard with the current visit, profile and privacy consent">
+  <img src="docs/screenshots/visitor-photos-phone.png" width="19%" alt="Photo guide on a phone, with a photo that passed the check">
+  <img src="docs/screenshots/visitor-pass-phone.png" width="19%" alt="Visitor pass on a phone with a QR code, the visit code, room and times">
+</p>
+
+More pictures, and how to renew them: [capture guide](docs/capture-guide.md).
 
 ## Tech stack
 
@@ -55,7 +98,9 @@ _Pending capture — see [docs/capture-guide.md](docs/capture-guide.md)._
 | Tests | Vitest (unit + integration) · Playwright (e2e, 4 browser projects) |
 | PWA | Hand-rolled service worker + manifest |
 
-Architecture details: [docs/architecture.md](docs/architecture.md) ·
+Architecture and database diagram: [docs/architecture.md](docs/architecture.md) ·
+Decisions and what they cost: [docs/decisions.md](docs/decisions.md) ·
+Threats and open risks: [docs/threat-model.md](docs/threat-model.md) ·
 Why these tools: [docs/tools.md](docs/tools.md)
 
 ## Quickstart
@@ -170,7 +215,7 @@ The [runbook](docs/runbook.md) covers the first deployment, updates, going back 
 version, backups and what to do when something breaks. In short:
 
 - **Use a host that keeps the server running** (a container or VM, not
-  serverless functions). Expired ID photos are deleted and late visitors
+  serverless functions). Expired photos are deleted and late couriers
   reported by jobs inside the server.
 - **Put it behind a proxy or load balancer** that adds the caller's address to
   `X-Forwarded-For`. Without one, callers can invent their address and avoid the
@@ -209,9 +254,9 @@ version, backups and what to do when something breaks. In short:
 - **Accessibility** — axe checks every page of every role against WCAG A and AA, in
   light and dark mode, as part of the e2e suite.
 - **CI** — every push/PR runs lint, typecheck, the full Vitest suite, a
-  production build, and the chromium e2e suite against a fresh Postgres
-  service container (`.github/workflows/ci.yml`).
-- **Load** — a k6 test of a busy gate, run by hand:
+  production build, the chromium e2e suite against a fresh Postgres service
+  container, and a start of the Docker image (`.github/workflows/ci.yml`).
+- **Load** — a k6 test of a busy gate and a timed lookup on a phone, run by hand:
   [how, and the measured results](tests/load/README.md).
 
 What is covered and what is not: [docs/test-summary.md](docs/test-summary.md).
@@ -228,14 +273,16 @@ viflow/
 ├── public/               # Icons, service worker (sw.js), manifest
 ├── scripts/              # migrate, seed, key generation, smoke tests
 ├── tests/                # unit · integration · e2e · load
-└── docs/                 # architecture, testing reports, capture guide
+└── docs/                 # architecture, decisions, threat model, runbook, tests
 ```
 
 ## Docs
 
-- [Architecture](docs/architecture.md) — auth, tenancy, state machine, offline codes
+- [Architecture](docs/architecture.md) — auth, tenancy, state machine, offline codes, database diagram
+- [Decision records](docs/decisions.md) — the main choices, their cost, when to reconsider
+- [Threat model](docs/threat-model.md) — what is protected, how it is tested, what is still open
 - [Runbook](docs/runbook.md) — deploying, backups, incidents
 - [Tools & trade-offs](docs/tools.md) — why each dependency was chosen
 - [Interview Q&A](docs/interview-qa.md) — design decisions explained
 - [Testing strategy](docs/testing-strategy.md) and [summary](docs/test-summary.md) — approach, coverage, known gaps
-- [Screenshot capture guide](docs/capture-guide.md) — for the portfolio/LinkedIn pass
+- [Screenshot guide](docs/capture-guide.md) — how the pictures above are made

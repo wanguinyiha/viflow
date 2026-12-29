@@ -47,8 +47,8 @@ which we get from the profile read.
 ## Offline
 
 **Q: Walk me through offline verification.**
-While online, the guard's PWA downloads an `AccessSnapshot`: every currently
-valid visit/invitation code with its own `exp`. The server signs a canonical
+While online, the guard's PWA downloads an `AccessSnapshot`: every
+code that is valid now or in the next two days, with its own start and end. The server signs a canonical
 JSON serialization with an Ed25519 private key (`lib/access-code.ts`).
 Offline, the browser verifies the signature with WebCrypto against the public
 key, then resolves the typed code and checks per-entry expiry. No server, no
@@ -75,7 +75,7 @@ how long ago it happened instead of a time, so a wrong clock does no harm.
 Typable short codes + signatures cover the same ground with fewer
 assumptions: no camera permission, no scanning UX in bright sunlight, and the
 "display medium" becomes irrelevant — a photo of a whiteboard works. QR
-survives only where it adds value: invitation links.
+survives only on the visitor's pass, where it repeats the same code.
 
 ## OCR & privacy
 
@@ -116,8 +116,9 @@ current version. Withdrawal is as easy as acceptance.
 `lib/storage.ts` checks the size (5 MB) and reads the type (jpeg/png/webp) from
 the file's first bytes rather than trusting the browser, then writes to a UUID
 filename. The serving route (`app/api/uploads/[...path]`) only answers the
-visitor the photo belongs to and admins of a hostel they were invited to;
-everyone else gets a 404. Admin views are audited, responses are `no-store`,
+visitor the photo belongs to, admins of a hostel they were invited to, and guards
+there while the visitor may enter or is inside; everyone else gets a 404. Views by
+others are audited, responses are `no-store`,
 and a strict UUID regex rules out path traversal.
 
 **Q: Registration is public. What stops me editing someone else's details?**
