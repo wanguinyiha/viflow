@@ -83,8 +83,8 @@ export default function AdminDashboard() {
   if (authLoading || !overview || !profile) {
     return (
       <DashboardShell role="admin" roleLabel="Administrator" personName="Loading…">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {[1, 2, 3, 4, 5].map((i) => (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[1, 2, 3, 4].map((i) => (
             <div key={i} className="h-24 animate-pulse rounded-card border border-ink/10 bg-paper-dim" />
           ))}
         </div>
@@ -107,11 +107,7 @@ export default function AdminDashboard() {
 
       <InsideBoard />
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <StatCard label="Total Visitors" value={s.totalVisitors} />
-        <StatCard label="Total Residents" value={s.totalResidents} />
-        <StatCard label="Total Guards" value={s.totalGuards} />
-        <StatCard label="Visitors Inside" value={s.activeVisits} />
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label="Today's Visits"
           value={s.todaysVisits}
@@ -122,11 +118,6 @@ export default function AdminDashboard() {
             </div>
           }
         />
-      </div>
-
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Total Rooms" value={s.totalRooms} />
-        <StatCard label="Rooms Occupied" value={s.roomsOccupied} />
         <StatCard
           label="Pending Invitations"
           value={s.pendingInvitations}
@@ -138,6 +129,7 @@ export default function AdminDashboard() {
           }
         />
         <StatCard label="Pending Verifications" value={s.pendingVerifications} />
+        <StatCard label="Rooms Taken" value={`${s.roomsOccupied}/${s.totalRooms}`} />
       </div>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
@@ -195,7 +187,7 @@ export default function AdminDashboard() {
           </a>
           <a href="/dashboard/admin/rooms" className="rounded-card border border-ink/15 bg-paper-dim p-4 hover:border-ink/25 transition-colors">
             <h3 className="font-display text-sm text-ink">Rooms</h3>
-            <p className="mt-1 text-xs text-ink/65">Block A & B rooms</p>
+            <p className="mt-1 text-xs text-ink/65">Which rooms are free or taken</p>
           </a>
           <a href="/dashboard/admin/invitations" className="rounded-card border border-ink/15 bg-paper-dim p-4 hover:border-ink/25 transition-colors">
             <h3 className="font-display text-sm text-ink">Invitations</h3>

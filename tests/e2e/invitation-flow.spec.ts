@@ -53,6 +53,8 @@ test.describe("resident invitation creation", () => {
     await fillStable(page, "#reason", "E2E test visit");
     await fillStable(page, "#plate", "N/A");
 
+    await expect(page.getByRole("complementary", { name: "What your visitor gets" }))
+      .toContainText("Hi E2E, you are invited to visit me on 25 Dec 2030.");
     await page.getByRole("button", { name: "Send Invitation" }).click();
 
     await expect(page.getByRole("heading", { name: "Invitation created" })).toBeVisible({ timeout: 30000 });

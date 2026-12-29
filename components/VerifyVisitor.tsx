@@ -331,7 +331,7 @@ export default function VerifyVisitor({ publicKey }: { publicKey: string }) {
         }
       />
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_1.2fr]">
+      <div className="mt-8 grid items-start gap-6 lg:grid-cols-[1fr_1.2fr]">
         {/* Search */}
         <div className="rounded-card border border-ink/15 bg-navy p-6 text-on-navy">
           <h2 className="font-display text-xl italic">Enter visit code</h2>

@@ -14,7 +14,7 @@ export default function About() {
             </h1>
             <p className="mt-6 text-lg leading-relaxed text-ink/70">
               ViFlow is a secure visitor management and access-control system designed
-              for student hostels. It replaces paper sign-in books, manual ID checks,
+              for university rentals. It replaces paper sign-in books, manual ID checks,
               and guesswork at the gate with a digital system that works for residents,
               visitors, guards, and administrators.
             </p>

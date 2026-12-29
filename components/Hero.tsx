@@ -12,7 +12,7 @@ export default function Hero() {
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 pb-20 pt-16 md:grid-cols-[1.1fr_0.9fr] md:px-10 md:pb-28 md:pt-24">
         <div>
           <p className="mb-5 font-mono text-[13px] text-azure-dark">
-            Visitor management for student hostels
+            Visitor management for university rentals
           </p>
           <h1 className="font-display text-[2.6rem] leading-[1.08] text-ink sm:text-[3.4rem]">
             Your visitor shouldn&apos;t have to sign in from scratch every single time.

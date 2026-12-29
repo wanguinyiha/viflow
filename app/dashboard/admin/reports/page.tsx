@@ -24,6 +24,7 @@ type RecentVisit = Visit & { visitor_name?: string };
 interface StatsData {
   totalVisitors: number;
   totalResidents: number;
+  totalGuards: number;
   activeVisits: number;
   todaysVisits: number;
   pendingInvitations: number;
@@ -294,6 +295,19 @@ export default function ReportsPage() {
           }% occupancy`}
         />
       </div>
+
+      <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-2 text-sm text-ink/65">
+        {[
+          ["Total Visitors", stats?.totalVisitors],
+          ["Total Residents", stats?.totalResidents],
+          ["Total Guards", stats?.totalGuards],
+        ].map(([label, total]) => (
+          <div key={label} className="flex gap-2">
+            <dt>{label}</dt>
+            <dd className="font-mono font-medium text-ink">{total ?? 0}</dd>
+          </div>
+        ))}
+      </dl>
 
       {/* Trend area chart */}
       <div className="mt-8">

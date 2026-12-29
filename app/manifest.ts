@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "ViFlow — Visitor access for student hostels",
+    name: "ViFlow — Visitor access for university rentals",
     short_name: "ViFlow",
     description:
       "ViFlow gives every hostel visitor a reusable digital profile, while every visit still needs a resident's sign-off. One QR pass replaces the sign-in book at the gate.",

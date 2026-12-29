@@ -5,7 +5,7 @@ import DashboardShell from "@/components/DashboardShell";
 import RoomImport from "@/components/RoomImport";
 import { useAuth } from "@/lib/context/AuthContext";
 import { fetchJson } from "@/lib/fetch-json";
-import { roomLabel } from "@/lib/room-label";
+import { bareRoomNumber, roomLabel } from "@/lib/room-label";
 import { useLoadError } from "@/lib/use-load-error";
 import SlideOver from "@/components/ui/SlideOver";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
@@ -118,32 +118,38 @@ export default function RoomsPage() {
         </select>
       </div>
 
-      {/* Room Grid */}
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        {filtered.map((room) => (
-          <button
-            key={room.id}
-            onClick={() => setSelectedRoom(room)}
-            className={`focus-ring rounded-card border p-4 text-left transition-colors hover:border-ink/25 ${
-              room.is_occupied ? "border-sage/30 bg-sage/5" : "border-ink/15 bg-paper-dim"
-            }`}
-          >
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-lg font-medium text-ink">{roomLabel(room)}</span>
-              <span className={`text-xs font-medium ${room.is_occupied ? "text-sage-dim" : "text-ink/65"}`}>
-                {occupancy(room)}
-              </span>
+      {blocks.map((block) => {
+        const inBlock = filtered.filter((room) => room.block === block);
+        if (inBlock.length === 0) return null;
+        return (
+          <section key={block} aria-labelledby={`block-${block}`} className="mt-8">
+            <h2 id={`block-${block}`} className="font-display text-xl text-ink">Block {block}</h2>
+            <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+              {inBlock.map((room) => (
+                <button
+                  key={room.id}
+                  onClick={() => setSelectedRoom(room)}
+                  className={`focus-ring rounded-card border p-4 text-left transition-colors hover:border-ink/25 ${
+                    room.is_occupied ? "border-sage/30 bg-sage/5" : "border-ink/15 bg-paper-dim"
+                  }`}
+                >
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-lg font-medium text-ink">Room {bareRoomNumber(room.block, room.room_number)}</span>
+                    <span className={`text-xs font-medium ${room.is_occupied ? "text-sage-dim" : "text-ink/65"}`}>
+                      {occupancy(room)}
+                    </span>
+                  </span>
+                  {room.resident_profiles.length > 0 && (
+                    <span className="mt-2 block text-sm text-ink/65">
+                      {room.resident_profiles.map((r) => r.profile?.full_name ?? "Unknown").join(", ")}
+                    </span>
+                  )}
+                </button>
+              ))}
             </div>
-            {room.resident_profiles.length > 0 ? (
-              <p className="mt-2 text-sm text-ink/65">
-                {room.resident_profiles.map((r) => r.profile?.full_name ?? "Unknown").join(", ")}
-              </p>
-            ) : (
-              <p className="mt-2 text-sm text-ink/65 italic">Nobody lives here</p>
-            )}
-          </button>
-        ))}
-      </div>
+          </section>
+        );
+      })}
 
       {filtered.length === 0 && (
         <p className="mt-8 text-center text-ink/65">No rooms found.</p>
