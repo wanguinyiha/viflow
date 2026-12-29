@@ -5,13 +5,15 @@ import { db } from "@/lib/db";
 import { auditLogs, visitorProfiles } from "@/lib/db/schema";
 import { readUpload } from "@/lib/storage";
 import { visitorScope } from "@/lib/tenant-scopes";
+import { PHOTO_KINDS, visitorAtGate, type PhotoKind } from "@/lib/visitor-photos";
 
 const notFound = () => NextResponse.json({ error: "Not found" }, { status: 404 });
 
 /**
- * Serves stored ID photos to two people only: the visitor it belongs to, and
- * an admin of a hostel that visitor has been invited to. Everyone else gets
- * the same 404 as for a missing file. Every admin view is audited.
+ * Serves stored photos of visitors and their IDs to the visitor they belong
+ * to, an admin of a hostel that visitor has been invited to, and a guard of
+ * that hostel while the visitor may enter or is inside. Everyone else gets the
+ * same 404 as for a missing file. Every view by someone else is audited.
  */
 export async function GET(
   _request: Request,
@@ -24,15 +26,19 @@ export async function GET(
   if (!parts || parts.length !== 2) return notFound();
   const [kind, fileName] = parts;
 
+  if (!Object.hasOwn(PHOTO_KINDS, kind)) return notFound();
+  const { column, viewed } = PHOTO_KINDS[kind as PhotoKind];
+
   const [owner] = await db
     .select({ visitorId: visitorProfiles.id, userId: visitorProfiles.userId })
     .from(visitorProfiles)
     .where(
       and(
-        eq(visitorProfiles.idDocumentUrl, `/api/uploads/${kind}/${fileName}`),
+        eq(column, `/api/uploads/${kind}/${fileName}`),
         or(
           eq(visitorProfiles.userId, auth.userId),
-          auth.role === "admin" ? visitorScope(auth.hostelId) : undefined
+          auth.role === "admin" ? visitorScope(auth.hostelId) : undefined,
+          auth.role === "guard" ? visitorAtGate(auth.hostelId) : undefined
         )
       )
     )
@@ -45,7 +51,7 @@ export async function GET(
   if (owner.userId !== auth.userId) {
     await db.insert(auditLogs).values({
       userId: auth.userId,
-      action: "id_document_viewed",
+      action: viewed,
       entityType: "visitor_profile",
       entityId: owner.visitorId,
       hostelId: auth.hostelId,

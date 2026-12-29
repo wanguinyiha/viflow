@@ -9,7 +9,7 @@ test("an admin chooses how long ID photos are kept", async ({ page }) => {
   await page.waitForURL("**/dashboard/**");
 
   await page.goto("/dashboard/admin/settings");
-  const days = page.getByLabel("Days to keep ID photos");
+  const days = page.getByLabel("Days to keep photos of visitors and their IDs");
   const next = (await days.inputValue()) === "45" ? "60" : "45";
   await fillStable(page, days, next);
   await page.getByRole("button", { name: "Save", exact: true }).click();

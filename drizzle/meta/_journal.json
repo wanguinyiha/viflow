@@ -85,6 +85,13 @@
       "when": 1798485872968,
       "tag": "0011_dashboard_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798517158459,
+      "tag": "0012_visitor_photo_date",
+      "breakpoints": true
     }
   ]
 }

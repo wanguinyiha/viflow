@@ -201,7 +201,6 @@ export async function POST(request: NextRequest) {
                       full_name: row.visitor_profiles.fullName,
                       email: row.visitor_profiles.email,
                       phone: row.visitor_profiles.phone,
-                      photo_url: row.visitor_profiles.photoUrl,
                     }
                   : null,
               },
@@ -273,7 +272,6 @@ export async function POST(request: NextRequest) {
                   full_name: row.visitor_profiles.fullName,
                   email: row.visitor_profiles.email,
                   phone: row.visitor_profiles.phone,
-                  photo_url: row.visitor_profiles.photoUrl,
                 }
               : null,
           },

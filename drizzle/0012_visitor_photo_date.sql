@@ -1,0 +1,1 @@
+ALTER TABLE "visitor_profiles" ADD COLUMN "photo_uploaded_at" timestamp with time zone;

@@ -9,7 +9,6 @@ import { showToast } from "@/components/ui/Toast";
 import { useAuth } from "@/lib/context/AuthContext";
 import { fetchJson } from "@/lib/fetch-json";
 import { useLoadError } from "@/lib/use-load-error";
-import Image from "next/image";
 import { formatTime } from "@/lib/hostel-time";
 
 interface ActiveVisit {
@@ -17,7 +16,7 @@ interface ActiveVisit {
   status: string;
   checked_in_at: string | null;
   created_at: string;
-  visitor: { full_name: string; photo_url: string | null } | null;
+  visitor: { full_name: string } | null;
   room: { room_number: string; block: string } | null;
   invitation: { reason: string | null; visit_start: string } | null;
 }
@@ -80,11 +79,7 @@ export default function ActiveVisitsPage() {
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div className="flex items-center gap-4">
                     <div className="h-12 w-12 rounded-full bg-ink/10 text-ink/65 flex items-center justify-center text-lg font-medium">
-                      {visit.visitor?.photo_url ? (
-                        <Image src={visit.visitor.photo_url} alt="" unoptimized width={48} height={48} className="h-full w-full rounded-full object-cover" />
-                      ) : (
-                        visit.visitor?.full_name?.charAt(0) ?? "?"
-                      )}
+                      {visit.visitor?.full_name?.charAt(0) ?? "?"}
                     </div>
                     <div>
                       <p className="text-[15px] font-medium text-ink">{visit.visitor?.full_name ?? "Unknown"}</p>

@@ -33,6 +33,7 @@ function RegisterContent() {
     vehiclePlate: "",
   });
   const [idFile, setIdFile] = useState<File | null>(null);
+  const [selfie, setSelfie] = useState<File | null>(null);
 
   // Pre-fill from invitation + favourite + visitor profile data
   useEffect(() => {
@@ -95,9 +96,9 @@ function RegisterContent() {
 
     try {
       let res: Response;
-      if (idFile) {
-        // Multipart so the ID photo travels with the registration and is
-        // stored + read by OCR only if the account is actually created.
+      if (idFile || selfie) {
+        // Multipart so the photos travel with the registration and are only
+        // stored if the account is actually created.
         const form = new FormData();
         form.append("email", data.email);
         form.append("fullName", data.fullName);
@@ -106,7 +107,8 @@ function RegisterContent() {
         form.append("vehiclePlate", data.vehiclePlate || "N/A");
         if (invitationId) form.append("invitationId", invitationId);
         form.append("consent", "true");
-        form.append("file", idFile);
+        if (idFile) form.append("file", idFile);
+        if (selfie) form.append("selfie", selfie);
         res = await fetch("/api/visitor/register", {
           method: "POST",
           body: form,
@@ -253,6 +255,20 @@ function RegisterContent() {
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
                     onChange={(e) => setIdFile(e.target.files?.[0] ?? null)}
+                    className="focus-ring w-full rounded-sm border border-ink/20 bg-paper px-3.5 py-2 text-sm text-ink file:mr-3 file:rounded file:border file:border-ink/20 file:bg-paper-dim file:px-3 file:py-1 file:text-xs file:font-medium file:text-ink"
+                  />
+                </FormField>
+                <FormField
+                  label="Photo of your face"
+                  htmlFor="selfie"
+                  helpText="Optional. The guard compares it with your ID, which makes entry faster (max 5 MB)"
+                >
+                  <input
+                    id="selfie"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    capture="user"
+                    onChange={(e) => setSelfie(e.target.files?.[0] ?? null)}
                     className="focus-ring w-full rounded-sm border border-ink/20 bg-paper px-3.5 py-2 text-sm text-ink file:mr-3 file:rounded file:border file:border-ink/20 file:bg-paper-dim file:px-3 file:py-1 file:text-xs file:font-medium file:text-ink"
                   />
                 </FormField>

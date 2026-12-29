@@ -51,16 +51,17 @@ export default function Privacy() {
                 <h2 className="font-display text-xl text-ink">Who can see visitor information</h2>
                 <p className="mt-3">
                   Visitor profiles are visible to administrators for verification purposes. Guards can view visitor
-                  information at the point of check-in. Residents see visit details but do not have access to stored
-                  identity documents.
+                  information at the point of check-in. That includes the photo of your face and of your identity
+                  document, which they compare with you, but only while you may enter their hostel or are inside.
+                  Residents see visit details but not your photos.
                 </p>
               </div>
               <div>
                 <h2 className="font-display text-xl text-ink">Data retention</h2>
                 <p className="mt-3">
                   Visit records and audit logs are maintained for security and accountability purposes. Visitor
-                  profile information is retained as long as the visitor&apos;s account is active. Photos of identity
-                  documents are only accessible to the visitor and authorized administrators. They are deleted
+                  profile information is retained as long as the visitor&apos;s account is active. Photos of your
+                  face and your identity document are deleted
                   automatically after the visitor&apos;s last visit: {DEFAULT_ID_PHOTO_DAYS} days later, unless the
                   hostel has chosen another period of at most {MAX_ID_PHOTO_DAYS} days. When a courier is let in, the
                   guard writes down their name and, if given, their company, phone number and number plate. These
@@ -71,8 +72,8 @@ export default function Privacy() {
                 <h2 className="font-display text-xl text-ink">Data security</h2>
                 <p className="mt-3">
                   Connections to ViFlow are encrypted. Passwords are stored only in a scrambled form that cannot
-                  be turned back. What each person can see depends on their role and their hostel, and every time an
-                  administrator opens a photo of an identity document, it is recorded.
+                  be turned back. What each person can see depends on their role and their hostel, and every time someone
+                  else opens a photo of you or your identity document, it is recorded.
                 </p>
               </div>
               <div>
