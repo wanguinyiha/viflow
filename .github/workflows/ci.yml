@@ -1,8 +1,8 @@
 name: CI
 
 on:
+  # Every branch, so that a change is checked before it is merged
   push:
-    branches: [main]
   pull_request:
 
 jobs:
