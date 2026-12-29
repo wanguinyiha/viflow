@@ -38,7 +38,7 @@ export default function GuestPage() {
               <h2 className="font-display text-xl text-ink">Get an Invitation</h2>
               <p className="mt-2 text-ink/65">
                 A resident who lives in the hostel will send you an invitation link.
-                You&apos;ll receive an email with a unique visit code and a link to register.
+                It comes by email or in a message such as WhatsApp, with your visit code.
               </p>
             </div>
           </div>
@@ -51,7 +51,7 @@ export default function GuestPage() {
             <div>
               <h2 className="font-display text-xl text-ink">Register Your Details</h2>
               <p className="mt-2 text-ink/65">
-                Click the link in your email and fill in your details: name, phone, ID number, and a profile photo.
+                Open the link you were sent and fill in your details: name, phone, ID number and, if you like, photos of your face and ID.
                 If you&apos;re coming by vehicle, you can add your registration number too.
               </p>
             </div>

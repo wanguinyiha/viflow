@@ -69,5 +69,11 @@ test.describe("visitor invitation acceptance", () => {
     await page.getByRole("button", { name: "Complete Registration" }).click();
 
     await expect(page).toHaveURL(new RegExp(`/pass/${invitation.id}`), { timeout: 30000 });
+
+    const pass = page.getByRole("article", { name: "Visitor pass" });
+    await expect(pass).toContainText(/VF-[A-Z0-9]+/);
+    await expect(pass).toContainText("25 Dec 2030, 10:00");
+    await expect(pass).toContainText("26 Dec 2030, 10:00");
+    await expect(pass).toContainText("8:00 AM - 9:00 PM");
   });
 });
