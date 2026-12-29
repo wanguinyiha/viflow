@@ -175,8 +175,7 @@ export async function seedDemo(db: Db): Promise<string[]> {
     log.push("Demo visitor: verified with vehicle");
   }
 
-  // 6. Extra visitors (no own accounts — they share the demo visitor's user row,
-  //    which is what the old seed did too)
+  // 6. Extra visitors: accounts of their own, without a password to log in with
   const extraVisitors = [
     { fullName: "Aisha Kwame", email: "aisha@example.com", phone: "+254712345001" },
     { fullName: "Brian Ochieng", email: "brian@example.com", phone: "+254712345002" },
@@ -188,10 +187,14 @@ export async function seedDemo(db: Db): Promise<string[]> {
   if (userIds.visitor) {
     for (const v of extraVisitors) {
       try {
+        const [account] = await db
+          .insert(profiles)
+          .values({ ...v, role: "visitor", hostelId, emailVerifiedAt: new Date() })
+          .returning({ id: profiles.id });
         const [vp] = await db
           .insert(visitorProfiles)
           .values({
-            userId: userIds.visitor,
+            userId: account.id,
             fullName: v.fullName,
             email: v.email,
             phone: v.phone,

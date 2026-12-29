@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { beforeEach, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { deliveries, residentProfiles, watchlistEntries } from "@/lib/db/schema";
+import { deliveries, profiles, residentProfiles, visitorProfiles, watchlistEntries } from "@/lib/db/schema";
 import { seedDemo } from "@/lib/seed";
 import { resetDb } from "../helpers/db";
 
@@ -21,4 +22,18 @@ it("the demo data can be reset while there are deliveries and a watchlist", asyn
   expect(await db.select().from(deliveries)).toEqual([]);
   expect(await db.select().from(watchlistEntries)).toEqual([]);
   expect(await db.select().from(residentProfiles)).toHaveLength(1);
+});
+
+it("every demo visitor has an account of their own, and no account can get a second profile", async () => {
+  await seedDemo(db);
+  const visitors = await db
+    .select({ email: visitorProfiles.email, account: profiles.email, userId: profiles.id })
+    .from(visitorProfiles)
+    .innerJoin(profiles, eq(profiles.id, visitorProfiles.userId));
+  expect(visitors).toHaveLength(5);
+  for (const { email, account } of visitors) expect(account).toBe(email);
+
+  await expect(
+    db.insert(visitorProfiles).values({ userId: visitors[0].userId, fullName: "Second", email: "second@example.com" })
+  ).rejects.toThrow();
 });

@@ -228,7 +228,7 @@ export const visitorProfiles = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [
-    index("idx_visitor_profiles_user_id").on(t.userId),
+    uniqueIndex("uq_visitor_profiles_user").on(t.userId),
     index("idx_visitor_profiles_email").on(t.email),
     index("idx_visitor_profiles_id_number").on(t.idNumber),
   ]
