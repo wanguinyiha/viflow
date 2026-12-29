@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { and, desc, eq, gte, isNull, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, gte, ilike, inArray, isNull, lt, or, sql, type SQL } from "drizzle-orm";
 import type { AnyPgColumn, AnyPgTable } from "drizzle-orm/pg-core";
 import { requireUser } from "@/lib/api-auth";
 import { json } from "@/lib/api-response";
 import { db } from "@/lib/db";
-import { HOSTEL_TIME_ZONE, hostelDay, startOfHostelDay } from "@/lib/hostel-time";
+import { HOSTEL_TIME_ZONE, hostelDay, parseHostelTime, startOfHostelDay } from "@/lib/hostel-time";
 import { compareRooms } from "@/lib/room-label";
 import { hostelScope } from "@/lib/tenancy";
 import { residentScope, userScope, visitorScope, visitScope } from "@/lib/tenant-scopes";
@@ -319,7 +319,7 @@ export async function GET(request: Request) {
         const rows = await db.query.profiles.findMany({
           columns: { passwordHash: false },
           where,
-          orderBy: desc(profiles.createdAt),
+          orderBy: [desc(profiles.createdAt), desc(profiles.id)],
           limit,
           offset,
         });
@@ -348,7 +348,7 @@ export async function GET(request: Request) {
             room: { columns: { id: true, roomNumber: true, block: true, floor: true } },
           },
           where,
-          orderBy: desc(residentProfiles.createdAt),
+          orderBy: [desc(residentProfiles.createdAt), desc(residentProfiles.id)],
           limit,
           offset,
         });
@@ -378,7 +378,7 @@ export async function GET(request: Request) {
         );
         const rows = await db.query.visitorProfiles.findMany({
           where,
-          orderBy: desc(visitorProfiles.createdAt),
+          orderBy: [desc(visitorProfiles.createdAt), desc(visitorProfiles.id)],
           limit,
           offset,
         });
@@ -395,7 +395,7 @@ export async function GET(request: Request) {
         const rows = await db.query.profiles.findMany({
           columns: { passwordHash: false },
           where,
-          orderBy: desc(profiles.createdAt),
+          orderBy: [desc(profiles.createdAt), desc(profiles.id)],
           limit,
           offset,
         });
@@ -436,7 +436,7 @@ export async function GET(request: Request) {
             room: { columns: { roomNumber: true, block: true } },
           },
           where,
-          orderBy: desc(invitations.createdAt),
+          orderBy: [desc(invitations.createdAt), desc(invitations.id)],
           limit,
           offset,
         });
@@ -473,7 +473,7 @@ export async function GET(request: Request) {
             resident: { columns: { fullName: true } },
           },
           where,
-          orderBy: desc(visits.createdAt),
+          orderBy: [desc(visits.createdAt), desc(visits.id)],
           limit,
           offset,
         });
@@ -482,22 +482,62 @@ export async function GET(request: Request) {
       }
 
       case "audit": {
-        const rows = await db.query.auditLogs.findMany({
-          with: { user: { columns: { id: true, fullName: true, email: true } } },
-          where: scopeAudit,
-          orderBy: desc(auditLogs.createdAt),
-          limit,
-          offset,
-        });
-        const total = await countRows(auditLogs, scopeAudit);
-        return json({ logs: rows, total });
+        const words = (searchParams.get("q") ?? "").trim().slice(0, 100);
+        const action = searchParams.get("action");
+        const from = searchParams.get("from");
+        const to = searchParams.get("to");
+        const start = from ? parseHostelTime(from) : null;
+        const lastDay = to ? parseHostelTime(to) : null;
+        if ([start, lastDay].some((at) => at && Number.isNaN(at.getTime()))) {
+          return json({ error: "Invalid date" }, { status: 400 });
+        }
+        const end = lastDay && startOfHostelDay(1, lastDay);
+        const pattern = `%${words.replace(/[\\%_]/g, "\\$&")}%`;
+        const where = and(
+          scopeAudit,
+          action ? eq(auditLogs.action, action) : undefined,
+          start ? gte(auditLogs.createdAt, start) : undefined,
+          end ? lt(auditLogs.createdAt, end) : undefined,
+          words
+            ? or(
+                // "roll call" finds roll_call_downloaded.
+                sql`replace(${auditLogs.action}, '_', ' ') ilike ${pattern}`,
+                sql`replace(${auditLogs.entityType}, '_', ' ') ilike ${pattern}`,
+                sql`${auditLogs.entityId}::text ilike ${pattern}`,
+                ilike(auditLogs.ipAddress, pattern),
+                inArray(
+                  auditLogs.userId,
+                  db
+                    .select({ id: profiles.id })
+                    .from(profiles)
+                    .where(or(ilike(profiles.fullName, pattern), ilike(profiles.email, pattern)))
+                )
+              )
+            : undefined
+        );
+        const [rows, total, actions] = await Promise.all([
+          db.query.auditLogs.findMany({
+            with: { user: { columns: { id: true, fullName: true, email: true } } },
+            where,
+            orderBy: [desc(auditLogs.createdAt), desc(auditLogs.id)],
+            limit,
+            offset,
+          }),
+          countRows(auditLogs, where),
+          db
+            .selectDistinct({ action: auditLogs.action })
+            .from(auditLogs)
+            .where(scopeAudit)
+            .orderBy(auditLogs.action),
+        ]);
+        return json({ logs: rows, total, actions: actions.map((row) => row.action) });
       }
 
       case "activity": {
         const rows = await db.query.visitLogs.findMany({
           with: { visit: { columns: { visitCode: true, status: true, visitorId: true } } },
           where: scopeVisitLogs,
-          orderBy: desc(visitLogs.createdAt),
+          orderBy: [desc(visitLogs.createdAt), desc(visitLogs.id)],
           limit,
           offset,
         });
@@ -512,7 +552,7 @@ export async function GET(request: Request) {
             reviewer: { columns: { fullName: true } },
           },
           where: scopeReviews,
-          orderBy: desc(activityReviews.createdAt),
+          orderBy: [desc(activityReviews.createdAt), desc(activityReviews.id)],
           limit,
           offset,
         });
@@ -537,7 +577,7 @@ export async function GET(request: Request) {
             verifier: { columns: { fullName: true } },
           },
           where,
-          orderBy: desc(verifications.createdAt),
+          orderBy: [desc(verifications.createdAt), desc(verifications.id)],
           limit,
           offset,
         });
@@ -549,7 +589,7 @@ export async function GET(request: Request) {
         const rows = await db.query.vehicles.findMany({
           with: { visitor: { columns: { fullName: true, email: true, phone: true } } },
           where: scopeVehicles,
-          orderBy: desc(vehicles.createdAt),
+          orderBy: [desc(vehicles.createdAt), desc(vehicles.id)],
           limit,
           offset,
         });
@@ -564,7 +604,7 @@ export async function GET(request: Request) {
         );
         const rows = await db.query.notifications.findMany({
           where,
-          orderBy: desc(notifications.createdAt),
+          orderBy: [desc(notifications.createdAt), desc(notifications.id)],
           limit,
           offset,
         });

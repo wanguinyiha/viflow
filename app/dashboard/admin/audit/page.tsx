@@ -1,18 +1,27 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import DashboardShell from "@/components/DashboardShell";
 import PageHeader from "@/components/ui/PageHeader";
 import DataTable, { type Column } from "@/components/ui/DataTable";
 import FilterBar from "@/components/ui/FilterBar";
 import SlideOver from "@/components/ui/SlideOver";
-import { Select } from "@/components/ui/FormField";
+import Pagination from "@/components/ui/Pagination";
+import { Input, Select } from "@/components/ui/FormField";
 import { useAuth } from "@/lib/context/AuthContext";
 import { fetchJson } from "@/lib/fetch-json";
 import { useLoadError } from "@/lib/use-load-error";
 import type { Profile } from "@/lib/types";
 import { formatDateTime } from "@/lib/hostel-time";
 
+
+const PAGE_SIZE = 25;
+
+interface AuditResult {
+  logs: AuditLogRow[];
+  total: number;
+  actions: string[];
+}
 
 interface AuditLogRow {
   id: string;
@@ -33,44 +42,43 @@ function formatAction(action: string): string {
 export default function AuditLogsPage() {
   const { user: profile, loading: authLoading } = useAuth();
   const showLoadError = useLoadError();
-  const [logs, setLogs] = useState<AuditLogRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
-  const [actionFilter, setActionFilter] = useState("");
+  const [result, setResult] = useState<AuditResult | null>(null);
+  const [filters, setFilters] = useState({ q: "", action: "", from: "", to: "" });
+  const [page, setPage] = useState(1);
   const [selectedLog, setSelectedLog] = useState<AuditLogRow | null>(null);
 
   useEffect(() => {
     if (authLoading || !profile) return;
-    async function load() {
-      setLogs((await fetchJson<{ logs: AuditLogRow[] }>("/api/admin/data?type=audit")).logs);
-      setLoading(false);
-    }
-    load().catch(showLoadError);
-  }, [authLoading, profile, showLoadError]);
+    const stop = new AbortController();
+    // Waits until someone stops typing.
+    const timer = setTimeout(() => {
+      const query = new URLSearchParams({
+        type: "audit",
+        ...Object.fromEntries(Object.entries(filters).filter(([, value]) => value)),
+        limit: String(PAGE_SIZE),
+        offset: String((page - 1) * PAGE_SIZE),
+      });
+      fetchJson<AuditResult>(`/api/admin/data?${query}`).then(
+        (data) => !stop.signal.aborted && setResult(data),
+        (error) => !stop.signal.aborted && showLoadError(error)
+      );
+    }, 250);
+    return () => {
+      clearTimeout(timer);
+      stop.abort();
+    };
+  }, [authLoading, profile, filters, page, showLoadError]);
 
-  const uniqueActions = useMemo(() => {
-    const actions = new Set(logs.map((l) => l.action));
-    return Array.from(actions).sort();
-  }, [logs]);
-
-  const filtered = useMemo(() => {
-    return logs.filter((log) => {
-      const matchesSearch =
-        !search ||
-        log.action.toLowerCase().includes(search.toLowerCase()) ||
-        log.entity_type.toLowerCase().includes(search.toLowerCase()) ||
-        log.entity_id?.toLowerCase().includes(search.toLowerCase());
-      const matchesAction = !actionFilter || log.action === actionFilter;
-      return matchesSearch && matchesAction;
-    });
-  }, [logs, search, actionFilter]);
+  function change(part: Partial<typeof filters>) {
+    setFilters({ ...filters, ...part });
+    setPage(1);
+  }
 
   const columns: Column<AuditLogRow>[] = [
     {
       key: "created_at",
       label: "Time",
       render: (row) => formatDateTime(row.created_at),
-      sortable: true,
     },
     {
       key: "action",
@@ -80,7 +88,6 @@ export default function AuditLogsPage() {
           {formatAction(row.action)}
         </span>
       ),
-      sortable: true,
     },
     {
       key: "entity",
@@ -110,7 +117,7 @@ export default function AuditLogsPage() {
     },
   ];
 
-  if (authLoading || loading || !profile) {
+  if (authLoading || !result || !profile) {
     return (
       <DashboardShell role="admin" roleLabel="Administrator" personName="Loading...">
         <div className="h-96 animate-pulse rounded-card border border-ink/10 bg-paper-dim" />
@@ -124,22 +131,36 @@ export default function AuditLogsPage() {
 
       <div className="mt-6">
         <FilterBar
-          search={search}
-          onSearchChange={setSearch}
-          searchPlaceholder="Search by action or entity..."
+          search={filters.q}
+          onSearchChange={(q) => change({ q })}
+          searchPlaceholder="Search by person, action or address…"
           filters={
-            <Select aria-label="Filter by action"
-              value={actionFilter}
-              onChange={(e) => setActionFilter(e.target.value)}
-              className="w-auto"
-            >
-              <option value="">All actions</option>
-              {uniqueActions.map((action) => (
-                <option key={action} value={action}>
-                  {formatAction(action)}
-                </option>
+            <>
+              <Select
+                aria-label="Filter by action"
+                value={filters.action}
+                onChange={(e) => change({ action: e.target.value })}
+                className="w-auto"
+              >
+                <option value="">All actions</option>
+                {result.actions.map((action) => (
+                  <option key={action} value={action}>
+                    {formatAction(action)}
+                  </option>
+                ))}
+              </Select>
+              {(["from", "to"] as const).map((side) => (
+                <label key={side} className="flex items-center gap-2 text-sm text-ink/70">
+                  {side === "from" ? "From" : "To"}
+                  <Input
+                    type="date"
+                    value={filters[side]}
+                    onChange={(e) => change({ [side]: e.target.value })}
+                    className="w-auto"
+                  />
+                </label>
               ))}
-            </Select>
+            </>
           }
         />
       </div>
@@ -147,11 +168,15 @@ export default function AuditLogsPage() {
       <div className="mt-6">
         <DataTable
           columns={columns}
-          data={filtered}
-          search=""
+          data={result.logs}
+          pageSize={PAGE_SIZE}
           onRowClick={(row) => setSelectedLog(row)}
-          emptyMessage="No audit logs found."
+          emptyMessage="Nothing matches your search."
         />
+        <p role="status" className="my-3 text-sm text-ink/65">
+          {result.total} {result.total === 1 ? "entry" : "entries"}
+        </p>
+        <Pagination page={page} totalPages={Math.ceil(result.total / PAGE_SIZE)} onPageChange={setPage} />
       </div>
 
       <SlideOver

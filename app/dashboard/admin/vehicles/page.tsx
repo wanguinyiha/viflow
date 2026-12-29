@@ -7,7 +7,7 @@ import DataTable, { type Column } from "@/components/ui/DataTable";
 import FilterBar from "@/components/ui/FilterBar";
 import SlideOver from "@/components/ui/SlideOver";
 import { useAuth } from "@/lib/context/AuthContext";
-import { fetchJson } from "@/lib/fetch-json";
+import { fetchAdminRows } from "@/lib/admin-rows";
 import { useLoadError } from "@/lib/use-load-error";
 import { formatDate } from "@/lib/hostel-time";
 
@@ -29,7 +29,7 @@ interface VehicleRow {
 }
 
 async function fetchVehicleRows(): Promise<VehicleRow[]> {
-  return (await fetchJson<{ vehicles: VehicleRow[] }>("/api/admin/data?type=vehicles")).vehicles;
+  return await fetchAdminRows<VehicleRow>("vehicles", "vehicles");
 }
 
 export default function AdminVehiclesPage() {
@@ -99,7 +99,7 @@ export default function AdminVehiclesPage() {
 
   if (authLoading || loading || !profile) {
     return (
-      <DashboardShell role="admin" roleLabel="Administrator" personName="Loading\u2026">
+      <DashboardShell role="admin" roleLabel="Administrator" personName="Loading…">
         <div className="space-y-3">
           {[1, 2, 3, 4, 5].map((i) => (
             <div
@@ -123,7 +123,7 @@ export default function AdminVehiclesPage() {
         <FilterBar
           search={search}
           onSearchChange={setSearch}
-          searchPlaceholder="Search by registration or visitor name\u2026"
+          searchPlaceholder="Search by registration or visitor name…"
         />
       </div>
 

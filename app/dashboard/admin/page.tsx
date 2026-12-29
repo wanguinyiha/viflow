@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import DashboardShell from "@/components/DashboardShell";
+import InsideBoard from "@/components/InsideBoard";
 import StatCard from "@/components/ui/StatCard";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import EmptyState from "@/components/ui/EmptyState";
@@ -105,6 +106,8 @@ export default function AdminDashboard() {
           </a>
         </div>
       </div>
+
+      <InsideBoard />
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <StatCard label="Total Visitors" value={s.totalVisitors} />

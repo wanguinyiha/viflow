@@ -8,7 +8,7 @@ import FilterBar from "@/components/ui/FilterBar";
 import SlideOver from "@/components/ui/SlideOver";
 import { Select } from "@/components/ui/FormField";
 import { useAuth } from "@/lib/context/AuthContext";
-import { fetchJson } from "@/lib/fetch-json";
+import { fetchAdminRows } from "@/lib/admin-rows";
 import { useLoadError } from "@/lib/use-load-error";
 import type { Visit } from "@/lib/types";
 import { formatDateTime } from "@/lib/hostel-time";
@@ -39,7 +39,7 @@ export default function ActivityReviewPage() {
   useEffect(() => {
     if (authLoading || !profile) return;
     async function load() {
-      setLogs((await fetchJson<{ logs: ActivityLog[] }>("/api/admin/data?type=activity")).logs);
+      setLogs(await fetchAdminRows<ActivityLog>("activity", "logs"));
       setLoading(false);
     }
     load().catch(showLoadError);

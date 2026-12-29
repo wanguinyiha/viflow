@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import DashboardShell from "@/components/DashboardShell";
 import RoomSelect from "@/components/RoomSelect";
 import { useAuth } from "@/lib/context/AuthContext";
+import { fetchAdminRows } from "@/lib/admin-rows";
 import { fetchJson } from "@/lib/fetch-json";
 import { useLoadError } from "@/lib/use-load-error";
 import Modal from "@/components/ui/Modal";
@@ -60,13 +61,13 @@ interface CreateUserPayload {
 }
 
 async function fetchUserRows(): Promise<UserRow[]> {
-  const [usersData, residentsData, visitorsData] = await Promise.all([
-    fetchJson<{ users: UserRow[] }>("/api/admin/data?type=users"),
-    fetchJson<{ residents: ResidentRow[] }>("/api/admin/data?type=residents"),
-    fetchJson<{ visitors: VisitorListRow[] }>("/api/admin/data?type=visitor_profiles"),
+  const [users, residentRows, visitorRows] = await Promise.all([
+    fetchAdminRows<UserRow>("users", "users"),
+    fetchAdminRows<ResidentRow>("residents", "residents"),
+    fetchAdminRows<VisitorListRow>("visitor_profiles", "visitors"),
   ]);
 
-  const residents: UserRow[] = residentsData.residents.map((r: ResidentRow) => ({
+  const residents: UserRow[] = residentRows.map((r: ResidentRow) => ({
     id: r.profile?.id ?? r.user_id,
     full_name: r.profile?.full_name ?? "Unknown",
     email: r.profile?.email ?? "",
@@ -78,11 +79,11 @@ async function fetchUserRows(): Promise<UserRow[]> {
 
   // Residents without a room: deactivated, or not assigned one yet.
   const housed = new Set(residents.map((r) => r.id));
-  const unhoused: UserRow[] = usersData.users.filter(
+  const unhoused: UserRow[] = users.filter(
     (u: UserRow) => u.role === "resident" && !housed.has(u.id)
   );
 
-  const visitors: UserRow[] = visitorsData.visitors.map((v: VisitorListRow) => ({
+  const visitors: UserRow[] = visitorRows.map((v: VisitorListRow) => ({
     id: v.user_id ?? v.id,
     full_name: v.full_name,
     email: v.email,
@@ -93,11 +94,11 @@ async function fetchUserRows(): Promise<UserRow[]> {
     photo_verified: v.photo_verified,
   }));
 
-  const guards: UserRow[] = usersData.users
+  const guards: UserRow[] = users
     .filter((u: UserRow) => u.role === "guard")
     .map((u: UserRow) => ({ ...u }));
 
-  const admins: UserRow[] = usersData.users
+  const admins: UserRow[] = users
     .filter((u: UserRow) => u.role === "admin")
     .map((u: UserRow) => ({ ...u }));
 

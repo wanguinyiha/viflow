@@ -11,6 +11,13 @@ export interface Column<T> {
   className?: string;
 }
 
+/** All text in a row, also of the visitor, resident or room inside it. */
+function textOf(value: unknown): string {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "object") return Object.values(value).map(textOf).join("\n");
+  return String(value);
+}
+
 export default function DataTable<T extends { id: string }>({
   columns,
   data,
@@ -33,11 +40,7 @@ export default function DataTable<T extends { id: string }>({
   const filtered = useMemo(() => {
     if (!search) return data;
     const q = search.toLowerCase();
-    return data.filter((row) =>
-      Object.values(row).some((v) =>
-        v !== null && v !== undefined && String(v).toLowerCase().includes(q)
-      )
-    );
+    return data.filter((row) => textOf(row).toLowerCase().includes(q));
   }, [data, search]);
 
   const sorted = useMemo(() => {
@@ -71,17 +74,21 @@ export default function DataTable<T extends { id: string }>({
               {columns.map((col) => (
                 <th
                   key={col.key}
-                  className={`px-4 py-3 font-medium ${col.className ?? ""} ${
-                    col.sortable ? "cursor-pointer select-none hover:text-ink" : ""
-                  }`}
-                  onClick={col.sortable ? () => handleSort(col.key) : undefined}
+                  className={`px-4 py-3 font-medium ${col.className ?? ""}`}
+                  aria-sort={sortKey === col.key ? (sortDir === "asc" ? "ascending" : "descending") : undefined}
                 >
-                  <span className="inline-flex items-center gap-1">
-                    {col.label}
-                    {sortKey === col.key && (
-                      <span className="text-ink/65">{sortDir === "asc" ? "↑" : "↓"}</span>
-                    )}
-                  </span>
+                  {col.sortable ? (
+                    <button
+                      type="button"
+                      onClick={() => handleSort(col.key)}
+                      className="focus-ring inline-flex items-center gap-1 rounded-sm uppercase hover:text-ink"
+                    >
+                      {col.label}
+                      <span aria-hidden="true">{sortKey !== col.key ? "↕" : sortDir === "asc" ? "↑" : "↓"}</span>
+                    </button>
+                  ) : (
+                    col.label
+                  )}
                 </th>
               ))}
             </tr>
@@ -99,10 +106,19 @@ export default function DataTable<T extends { id: string }>({
                   key={row.id}
                   className={`border-b border-ink/10 transition-colors last:border-b-0 ${
                     onRowClick
-                      ? "cursor-pointer hover:bg-paper-dim/60"
+                      ? "focus-ring cursor-pointer hover:bg-paper-dim/60"
                       : "hover:bg-paper-dim/40"
                   }`}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
+                  tabIndex={onRowClick ? 0 : undefined}
+                  onKeyDown={
+                    onRowClick
+                      ? (e) => {
+                          // Not for a button or link inside the row.
+                          if (e.key === "Enter" && e.target === e.currentTarget) onRowClick(row);
+                        }
+                      : undefined
+                  }
                 >
                   {columns.map((col) => (
                     <td key={col.key} className={`px-4 py-3 text-[15px] ${col.className ?? ""}`}>

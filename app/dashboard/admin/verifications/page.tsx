@@ -9,7 +9,7 @@ import { Select } from "@/components/ui/FormField";
 import SlideOver from "@/components/ui/SlideOver";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useAuth } from "@/lib/context/AuthContext";
-import { fetchJson } from "@/lib/fetch-json";
+import { fetchAdminRows } from "@/lib/admin-rows";
 import { useLoadError } from "@/lib/use-load-error";
 import Image from "next/image";
 import { formatDate, formatDateTime } from "@/lib/hostel-time";
@@ -37,7 +37,7 @@ interface VerificationRow {
 }
 
 async function fetchVerificationRows(): Promise<VerificationRow[]> {
-  return (await fetchJson<{ verifications: VerificationRow[] }>("/api/admin/data?type=verifications")).verifications;
+  return await fetchAdminRows<VerificationRow>("verifications", "verifications");
 }
 
 export default function VerificationsPage() {
@@ -46,6 +46,7 @@ export default function VerificationsPage() {
   const [verifications, setVerifications] = useState<VerificationRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState("");
+  const [search, setSearch] = useState("");
 
   const [selectedVerification, setSelectedVerification] =
     useState<VerificationRow | null>(null);
@@ -101,7 +102,7 @@ export default function VerificationsPage() {
 
   if (authLoading || loading || !profile) {
     return (
-      <DashboardShell role="admin" roleLabel="Administrator" personName="Loading\u2026">
+      <DashboardShell role="admin" roleLabel="Administrator" personName="Loading…">
         <div className="space-y-3">
           {[1, 2, 3, 4, 5].map((i) => (
             <div
@@ -123,9 +124,9 @@ export default function VerificationsPage() {
 
       <div className="mt-6">
         <FilterBar
-          search=""
-          onSearchChange={() => {}}
-          searchPlaceholder="Search by visitor or visit code\u2026"
+          search={search}
+          onSearchChange={setSearch}
+          searchPlaceholder="Search by visitor or visit code…"
           filters={
             <Select aria-label="Filter by status"
               value={statusFilter}
@@ -145,6 +146,7 @@ export default function VerificationsPage() {
         <DataTable
           columns={columns}
           data={filtered}
+          search={search}
           onRowClick={(row) => setSelectedVerification(row)}
         />
       </div>

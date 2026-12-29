@@ -12,7 +12,7 @@ import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { showToast } from "@/components/ui/Toast";
 import { useAuth } from "@/lib/context/AuthContext";
-import { fetchJson } from "@/lib/fetch-json";
+import { fetchAdminRows } from "@/lib/admin-rows";
 import { useLoadError } from "@/lib/use-load-error";
 import { formatDate, formatDateTime } from "@/lib/hostel-time";
 
@@ -42,7 +42,7 @@ interface VisitRow {
 }
 
 async function fetchVisitRows(): Promise<VisitRow[]> {
-  return (await fetchJson<{ visits: VisitRow[] }>("/api/admin/data?type=visits")).visits;
+  return await fetchAdminRows<VisitRow>("visits", "visits");
 }
 
 export default function AdminVisitsPage() {
@@ -150,7 +150,7 @@ export default function AdminVisitsPage() {
 
   if (authLoading || loading || !profile) {
     return (
-      <DashboardShell role="admin" roleLabel="Administrator" personName="Loading\u2026">
+      <DashboardShell role="admin" roleLabel="Administrator" personName="Loading…">
         <div className="space-y-3">
           {[1, 2, 3, 4, 5].map((i) => (
             <div
@@ -182,7 +182,7 @@ export default function AdminVisitsPage() {
         <FilterBar
           search={search}
           onSearchChange={setSearch}
-          searchPlaceholder="Search by code, visitor, or resident\u2026"
+          searchPlaceholder="Search by code, visitor, or resident…"
           filters={
             <>
               <Select aria-label="Filter by block"
