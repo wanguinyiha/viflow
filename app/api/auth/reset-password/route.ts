@@ -9,7 +9,7 @@ import { forgetLoginFailures } from "@/lib/login";
 
 const schema = z.object({
   token: z.string().min(20).max(200),
-  password: z.string().min(6).max(200),
+  password: z.string().min(8).max(200),
 });
 
 export async function POST(request: Request) {
@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   const parsed = schema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: "Password must be at least 6 characters." },
+      { error: "Password must be at least 8 characters." },
       { status: 400 }
     );
   }

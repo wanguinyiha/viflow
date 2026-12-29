@@ -28,7 +28,7 @@ describe("POST /api/auth/register — DPA consent", () => {
       post({
         fullName: "No Consent",
         email: "no-consent@test.local",
-        password: "secret1",
+        password: "secret12",
         role: "visitor",
         consent: false,
       })
@@ -48,7 +48,7 @@ describe("POST /api/auth/register — DPA consent", () => {
         {
           fullName: "Consenting User",
           email: "consent@test.local",
-          password: "secret1",
+          password: "secret12",
           role: "visitor",
           consent: true,
         },

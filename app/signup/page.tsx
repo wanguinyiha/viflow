@@ -122,9 +122,9 @@ export default function Signup() {
             name="password"
             type="password"
             required
-            minLength={6}
+            minLength={8}
             className="focus-ring w-full rounded-sm border border-ink/20 bg-paper px-3.5 py-2.5 text-[15px] text-ink outline-none transition-colors placeholder:text-ink/65 hover:border-ink/35 focus:border-azure"
-            placeholder="••••••••"
+            placeholder="Minimum 8 characters"
           />
         </div>
         <label className="flex items-start gap-2 text-sm text-ink/70">

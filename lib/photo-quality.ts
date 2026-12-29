@@ -12,8 +12,8 @@ export interface PhotoMeasure {
 
 /** The size at which photos are measured, so that the limits fit every camera. */
 const MEASURE_SIDE = 640;
-/** Large enough to read an ID, small enough for a slow connection. */
-const SENT_SIDE = 1600;
+/** An ID must stay readable; a face needs less, and guards wait for both. */
+export const SENT_SIDE = { user: 1000, environment: 1600 };
 
 const TOO_DARK = 60;
 const TOO_BRIGHT = 225;
@@ -71,7 +71,7 @@ function draw(image: ImageBitmap, side: number) {
  * Makes a photo small enough to send and checks it. The new copy no longer
  * has the place and time that phones hide in their photos.
  */
-export async function preparePhoto(file: File): Promise<{ file: File; advice: string | null }> {
+export async function preparePhoto(file: File, side: number): Promise<{ file: File; advice: string | null }> {
   const image = await createImageBitmap(file);
   try {
     const small = draw(image, MEASURE_SIDE);
@@ -79,7 +79,7 @@ export async function preparePhoto(file: File): Promise<{ file: File; advice: st
     const { data } = small.context.getImageData(0, 0, width, height);
     const advice = photoAdvice(measurePhoto(data, width, height));
 
-    const { canvas } = draw(image, SENT_SIDE);
+    const { canvas } = draw(image, side);
     const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", 0.85));
     if (!blob) throw new Error("The photo could not be read");
     return { file: new File([blob], "photo.jpg", { type: "image/jpeg" }), advice };
