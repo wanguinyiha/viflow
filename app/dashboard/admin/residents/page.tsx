@@ -13,6 +13,7 @@ import { fetchJson } from "@/lib/fetch-json";
 import { useLoadError } from "@/lib/use-load-error";
 import type { Room } from "@/lib/types";
 import { formatDate } from "@/lib/hostel-time";
+import { roomLabel } from "@/lib/room-label";
 
 interface ResidentRow {
   id: string;
@@ -234,7 +235,7 @@ export default function ResidentsPage() {
                 <td className="px-4 py-3">
                   {r.room ? (
                     <span className="inline-block rounded-full bg-sage/20 px-2 py-0.5 text-xs font-medium text-ink">
-                      Block {r.room.block} — Room {r.room.room_number.replace(/^[AB]-/, "")}
+                      {roomLabel(r.room)}
                     </span>
                   ) : (
                     <span className="text-ink/65 text-xs">Unassigned</span>
@@ -303,7 +304,7 @@ export default function ResidentsPage() {
                 <div className="mt-3 rounded-card border border-ink/10 bg-paper-dim/50 p-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="font-medium text-ink">Block {selectedResident.room.block} — Room {selectedResident.room.room_number.replace(/^[AB]-/, "")}</p>
+                      <p className="font-medium text-ink">{roomLabel(selectedResident.room)}</p>
                       <p className="text-sm text-ink/65">Floor {selectedResident.room.floor}</p>
                     </div>
                     <div className="space-x-2">
@@ -344,7 +345,7 @@ export default function ResidentsPage() {
         <div className="space-y-4">
           <p className="text-sm text-ink/65">
             Change room for {changeTarget?.profile?.full_name}.
-            {changeTarget?.room && ` Currently in Block ${changeTarget.room.block} — Room ${changeTarget.room.room_number.replace(/^[AB]-/, "")}.`}
+            {changeTarget?.room && ` Currently in ${roomLabel(changeTarget.room)}.`}
           </p>
           <div>
             <label htmlFor="change-room" className="block text-sm font-medium text-ink mb-1">New Room</label>

@@ -10,6 +10,7 @@ import { useLoadError } from "@/lib/use-load-error";
 import type { VisitorProfile } from "@/lib/types";
 import { formatDate, formatDateTime } from "@/lib/hostel-time";
 import { visitWindow } from "@/lib/visit-window";
+import { roomLabel } from "@/lib/room-label";
 
 interface ConsentState {
   policy_version: string;
@@ -99,6 +100,7 @@ export default function VisitorDashboard() {
         !visits.some((v) => v.invitation_id === inv.id && v.checked_out_at)
     )
     .sort((a, b) => a.visit_start.localeCompare(b.visit_start))[0];
+  const inside = visits.some((v) => v.invitation_id === next?.id && v.status === "checked_in");
 
   return (
     <DashboardShell role="visitor" roleLabel="Visitor" personName={profile.full_name}>
@@ -106,7 +108,7 @@ export default function VisitorDashboard() {
 
       <div className="mt-10 grid gap-6 lg:grid-cols-[1fr_1.1fr]">
         <div className="rounded-card border border-ink/15 bg-navy p-6 text-on-navy">
-          <h2 className="font-display text-xl">Your next visit</h2>
+          <h2 className="font-display text-xl">{inside ? "Your visit now" : "Your next visit"}</h2>
           {next ? (
             <>
               <p className="mt-3 text-lg">{next.resident?.full_name ?? "Resident"}</p>
@@ -251,7 +253,7 @@ export default function VisitorDashboard() {
                     </td>
                     <td className="px-6 py-3 text-[15px] text-ink">{v.resident?.full_name ?? "—"}</td>
                     <td className="px-6 py-3 text-[15px] text-ink/70">
-                      {v.room ? `${v.room.room_number}, ${v.room.block}` : "—"}
+                      {v.room ? roomLabel(v.room) : "—"}
                     </td>
                     <td className="px-6 py-3"><StatusBadge status={v.status} /></td>
                   </tr>

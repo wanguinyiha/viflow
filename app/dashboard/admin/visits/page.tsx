@@ -15,6 +15,7 @@ import { useAuth } from "@/lib/context/AuthContext";
 import { fetchAdminRows } from "@/lib/admin-rows";
 import { useLoadError } from "@/lib/use-load-error";
 import { formatDate, formatDateTime } from "@/lib/hostel-time";
+import { bareRoomNumber } from "@/lib/room-label";
 
 interface VisitRow {
   id: string;
@@ -111,7 +112,7 @@ export default function AdminVisitsPage() {
 
   function getRoomLabel(visit: VisitRow): string {
     if (!visit.room) return "\u2014";
-    return `${visit.room.block} — ${visit.room.room_number.replace(/^[AB]-/, "")}`;
+    return `${visit.room.block} — ${bareRoomNumber(visit.room.block, visit.room.room_number)}`;
   }
 
   const columns: Column<VisitRow>[] = [
@@ -188,7 +189,7 @@ export default function AdminVisitsPage() {
               <Select aria-label="Filter by block"
                 value={blockFilter}
                 onChange={(e) => setBlockFilter(e.target.value)}
-                className="w-auto"
+                className="w-auto!"
               >
                 <option value="">All blocks</option>
                 <option value="A">Block A</option>
@@ -197,7 +198,7 @@ export default function AdminVisitsPage() {
               <Select aria-label="Filter by status"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="w-auto"
+                className="w-auto!"
               >
                 <option value="">All statuses</option>
                 <option value="authorized">Expected</option>

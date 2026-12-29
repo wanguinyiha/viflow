@@ -13,6 +13,7 @@ import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { showToast } from "@/components/ui/Toast";
 import type { Room } from "@/lib/types";
 import { formatDate } from "@/lib/hostel-time";
+import { roomLabel } from "@/lib/room-label";
 
 interface UserRow {
   id: string;
@@ -343,7 +344,7 @@ export default function UsersPage() {
                   )}
                 </td>
                 <td className="px-4 py-3 text-ink/65">
-                  {u.role === "resident" && u.rooms ? `Block ${u.rooms.block} — Room ${u.rooms.room_number.replace(/^[AB]-/, "")}` :
+                  {u.role === "resident" && u.rooms ? roomLabel(u.rooms) :
                    u.role === "resident" ? <span className="text-azure-dark text-xs font-medium">Unassigned</span> :
                    u.role === "visitor" ? (
                     <span className={`text-xs font-medium ${u.id_verified ? "text-sage-dim" : "text-ink/65"}`}>
@@ -450,7 +451,7 @@ export default function UsersPage() {
               <div><span className="text-ink/65">Created</span><p className="font-medium text-ink">{formatDate(selectedUser.created_at)}</p></div>
               {selectedUser.role === "resident" && (
                 <div><span className="text-ink/65">Room</span><p className="font-medium text-ink">
-                  {selectedUser.rooms ? `Block ${selectedUser.rooms.block} — Room ${selectedUser.rooms.room_number.replace(/^[AB]-/, "")}` : "Unassigned"}
+                  {selectedUser.rooms ? roomLabel(selectedUser.rooms) : "Unassigned"}
                 </p></div>
               )}
               {selectedUser.role === "visitor" && (

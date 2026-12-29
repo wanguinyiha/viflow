@@ -5,6 +5,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import VisitorPass from "@/components/ui/VisitorPass";
 import Logo from "@/components/ui/Logo";
+import { bareRoomNumber } from "@/lib/room-label";
 
 interface InvitationData {
   id: string;
@@ -158,7 +159,7 @@ export default function PassPage() {
           hostel={invitation.hostel?.name ?? "Hostel"}
           room={
             invitation.room
-              ? `Block ${invitation.room.block}, room ${invitation.room.room_number.replace(/^[AB]-/, "")}`
+              ? `Block ${invitation.room.block}, room ${bareRoomNumber(invitation.room.block, invitation.room.room_number)}`
               : "—"
           }
           visitStart={invitation.visit_start}

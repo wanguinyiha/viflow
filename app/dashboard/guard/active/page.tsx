@@ -13,6 +13,7 @@ import { recordGateAction, waitingStatuses } from "@/lib/gate-queue";
 import { useLoadError } from "@/lib/use-load-error";
 import type { Visit } from "@/lib/types";
 import { formatDateTime, formatTime, hostelDay } from "@/lib/hostel-time";
+import { bareRoomNumber, roomLabel } from "@/lib/room-label";
 
 type ActiveVisit = Visit & { leave_by: string };
 
@@ -78,7 +79,7 @@ export default function ActiveVisitorsPage() {
       const visitorEmail = v.visitor?.email?.toLowerCase() ?? "";
       const residentName = v.resident?.full_name?.toLowerCase() ?? "";
       const roomBlock = v.room ? `block ${v.room.block}` : "";
-      const roomNumber = v.room ? `room ${v.room.room_number.replace(/^[AB]-/, "")}` : "";
+      const roomNumber = v.room ? `room ${bareRoomNumber(v.room.block, v.room.room_number)}` : "";
       return visitorName.includes(q) || visitorEmail.includes(q) || residentName.includes(q) || roomBlock.includes(q) || roomNumber.includes(q);
     });
   }, [visits, search]);
@@ -130,7 +131,7 @@ export default function ActiveVisitorsPage() {
                     </td>
                     <td className="px-4 py-3 text-[15px] text-ink/70">{v.resident?.full_name ?? "—"}</td>
                     <td className="px-4 py-3 text-[15px] text-ink/70">
-                      {v.room ? `Block ${v.room.block} — Room ${v.room.room_number.replace(/^[AB]-/, "")}` : "—"}
+                      {v.room ? roomLabel(v.room) : "—"}
                     </td>
                     <td className="px-4 py-3 font-mono text-sm text-ink/70">
                       {v.checked_in_at ? since(v.checked_in_at, now) : "—"}

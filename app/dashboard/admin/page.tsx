@@ -12,6 +12,7 @@ import { useAuth } from "@/lib/context/AuthContext";
 import { fetchJson } from "@/lib/fetch-json";
 import type { DashboardStats } from "@/lib/types";
 import { formatTime } from "@/lib/hostel-time";
+import { roomLabel } from "@/lib/room-label";
 
 interface MiniAnalytics {
   series: { date: string; visits: number; invitations: number }[];
@@ -95,7 +96,7 @@ export default function AdminDashboard() {
 
   return (
     <DashboardShell role="admin" roleLabel="Administrator" personName={profile.full_name}>
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-3xl italic text-ink">Admin Dashboard</h1>
         <div className="flex gap-2">
           <a href="/dashboard/admin/roll-call" className="focus-ring rounded-card border border-ink/15 bg-paper-dim px-4 py-2 text-sm font-medium text-ink hover:border-ink/25 transition-colors">
@@ -173,7 +174,7 @@ export default function AdminDashboard() {
                   <div>
                     <p className="text-sm font-medium text-ink">{v.invitation?.visitor_name ?? v.visit_code}</p>
                     <p className="text-xs text-ink/65">
-                      {v.room ? `Room ${v.room.block}${v.room.room_number.replace(/^[AB]-/, "")}` : ""} &middot; {v.invitation?.reason ?? ""}
+                      {v.room ? roomLabel(v.room) : ""} &middot; {v.invitation?.reason ?? ""}
                     </p>
                     <p className="text-xs text-ink/65 mt-0.5">
                       {v.checked_in_at ? `In: ${formatTime(v.checked_in_at)}` : ""}

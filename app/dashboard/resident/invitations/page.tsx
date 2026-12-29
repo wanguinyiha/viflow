@@ -74,7 +74,7 @@ export default function InvitationsPage() {
           onSearchChange={setSearch}
           searchPlaceholder="Search by visitor name or email…"
           filters={
-            <Select aria-label="Filter by status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="w-auto">
+            <Select aria-label="Filter by status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="w-auto!">
               <option value="">All statuses</option>
               <option value="pending">Pending</option>
               <option value="accepted">Accepted</option>

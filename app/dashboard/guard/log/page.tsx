@@ -11,6 +11,7 @@ import { useAuth } from "@/lib/context/AuthContext";
 import { fetchJson } from "@/lib/fetch-json";
 import { useLoadError } from "@/lib/use-load-error";
 import { formatDateTime } from "@/lib/hostel-time";
+import { roomLabel } from "@/lib/room-label";
 
 interface LogEntry {
   id: string;
@@ -46,7 +47,7 @@ export default function VisitLogPage() {
     { key: "created_at", label: "Time", render: (row) => formatDateTime(row.created_at), sortable: true },
     { key: "visitor", label: "Visitor", render: (row) => row.visit?.visitor?.full_name ?? "—" },
     { key: "resident", label: "Resident", render: (row) => row.visit?.resident?.full_name ?? "—" },
-    { key: "room", label: "Room", render: (row) => (row.visit?.room ? `${row.visit.room.room_number}, ${row.visit.room.block}` : "—") },
+    { key: "room", label: "Room", render: (row) => (row.visit?.room ? roomLabel(row.visit.room) : "—") },
     { key: "action", label: "Action", render: (row) => <StatusBadge status={row.action.replace("checked_", "")} type="visit" /> },
   ];
 
@@ -68,7 +69,7 @@ export default function VisitLogPage() {
           onSearchChange={setSearch}
           searchPlaceholder="Search by visitor or resident…"
           filters={
-            <Select aria-label="Filter by action" value={actionFilter} onChange={(e) => setActionFilter(e.target.value)} className="w-auto">
+            <Select aria-label="Filter by action" value={actionFilter} onChange={(e) => setActionFilter(e.target.value)} className="w-auto!">
               <option value="">All actions</option>
               <option value="checked_in">Checked In</option>
               <option value="checked_out">Checked Out</option>

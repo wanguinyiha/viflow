@@ -343,10 +343,16 @@ export default function DashboardShell({
     setExpandedGroups((prev) => ({ ...prev, [label]: !prev[label] }));
   }
 
-  function isActive(href: string) {
-    if (href === `/dashboard/${role}`) return pathname === href;
-    return pathname.startsWith(href);
-  }
+  // The most exact match, so that "Create Invitation" does not also mark "Invitations".
+  const activeHref = items
+    .flatMap((item) => (item.type === "group" ? item.items : [item]))
+    .map((item) => item.href)
+    .filter(
+      (href) =>
+        pathname === href || (href !== `/dashboard/${role}` && pathname.startsWith(`${href}/`))
+    )
+    .sort((a, b) => b.length - a.length)[0];
+  const isActive = (href: string) => href === activeHref;
 
   // Label of the page currently open, for the desktop top bar
   let currentLabel = "";

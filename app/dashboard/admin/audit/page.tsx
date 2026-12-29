@@ -140,7 +140,7 @@ export default function AuditLogsPage() {
                 aria-label="Filter by action"
                 value={filters.action}
                 onChange={(e) => change({ action: e.target.value })}
-                className="w-auto"
+                className="w-auto!"
               >
                 <option value="">All actions</option>
                 {result.actions.map((action) => (
@@ -156,7 +156,7 @@ export default function AuditLogsPage() {
                     type="date"
                     value={filters[side]}
                     onChange={(e) => change({ [side]: e.target.value })}
-                    className="w-auto"
+                    className="w-auto!"
                   />
                 </label>
               ))}

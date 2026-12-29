@@ -7,6 +7,7 @@ import FormField, { Input, Select } from "@/components/ui/FormField";
 import PhotoGuide from "@/components/PhotoGuide";
 import PhotoPicker from "@/components/PhotoPicker";
 import Logo from "@/components/ui/Logo";
+import { roomLabel } from "@/lib/room-label";
 
 interface FormData {
   fullName: string;
@@ -88,7 +89,7 @@ function RegisterContent() {
 
       setInviteInfo({
         residentName: resident?.full_name ?? "Your host",
-        roomLabel: room ? `Block ${room.block} — Room ${room.room_number.replace(/^[AB]-/, "")}` : "",
+        roomLabel: room ? roomLabel(room) : "",
       });
 
       setData((prev) => ({

@@ -15,7 +15,7 @@ export default function FilterBar({
 }) {
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <div className="w-full sm:w-64">
+      <div className="w-full sm:w-80">
         <Input
           type="search"
           aria-label={searchPlaceholder}

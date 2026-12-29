@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/context/AuthContext";
 import { fetchJson } from "@/lib/fetch-json";
 import { useLoadError } from "@/lib/use-load-error";
 import { formatDate, formatTime } from "@/lib/hostel-time";
+import { roomLabel } from "@/lib/room-label";
 
 interface RecentVisit {
   id: string;
@@ -84,7 +85,7 @@ export default function ResidentDashboard() {
         <div className="mt-4 rounded-card border border-sage/30 bg-sage/5 p-4">
           <p className="text-sm text-ink/65">Your Room</p>
           <p className="font-display text-xl text-ink">
-            Block {roomAssignment.room.block} — Room {roomAssignment.room.room_number.replace(/^[AB]-/, "")}
+            {roomLabel(roomAssignment.room)}
           </p>
         </div>
       )}
