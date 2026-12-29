@@ -19,7 +19,7 @@ const PAGES: Record<string, string[]> = {
   guard: ["", "/verify", "/deliveries", "/active", "/log", "/activity", "/profile", "/settings"],
   admin: [
     "", "/users", "/residents", "/visitors", "/guards", "/rooms", "/invitations", "/visits",
-    "/verifications", "/vehicles", "/roll-call", "/watchlist", "/deliveries", "/activity", "/audit",
+    "/verifications", "/vehicles", "/watchlist", "/deliveries", "/activity", "/audit",
     "/reports", "/settings",
   ],
   visitor: [""],

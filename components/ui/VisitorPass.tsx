@@ -9,7 +9,6 @@ export default function VisitorPass({
   room,
   visitStart,
   validUntil,
-  visitingHours,
   visitCode,
 }: {
   visitorName: string;
@@ -18,7 +17,6 @@ export default function VisitorPass({
   room: string;
   visitStart: string;
   validUntil: string;
-  visitingHours: string | null;
   visitCode: string;
 }) {
   const over = new Date(validUntil) <= new Date();
@@ -28,7 +26,6 @@ export default function VisitorPass({
     ["Room", room],
     ["Valid from", formatDateTime(visitStart)],
     ["Valid until", sameDay ? formatTime(validUntil) : formatDateTime(validUntil)],
-    ["Visiting hours", visitingHours],
   ];
 
   return (

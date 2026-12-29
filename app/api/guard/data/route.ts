@@ -2,7 +2,6 @@ import { NextRequest } from "next/server";
 import { and, desc, eq, gte, inArray, notExists, or, sql, type SQL } from "drizzle-orm";
 import { requireUser } from "@/lib/api-auth";
 import { json } from "@/lib/api-response";
-import { leaveBy } from "@/lib/curfew";
 import { signSnapshot, type SnapshotEntry } from "@/lib/access-code";
 import { db } from "@/lib/db";
 import { startOfHostelDay } from "@/lib/hostel-time";
@@ -15,7 +14,6 @@ import { idCheck } from "@/lib/visitor-photos";
 import { matchInvitation, matchInvitations } from "@/lib/watchlist";
 import {
   activityReviews,
-  hostels,
   invitations,
   profiles,
   rooms,
@@ -120,19 +118,11 @@ export async function GET(request: NextRequest) {
           .leftJoin(visitorProfiles, eq(visits.visitorId, visitorProfiles.id))
           .leftJoin(profiles, eq(visits.residentId, profiles.id))
           .leftJoin(rooms, eq(visits.roomId, rooms.id))
-          .innerJoin(invitations, eq(visits.invitationId, invitations.id))
-          .innerJoin(hostels, eq(visits.hostelId, hostels.id))
           .where(and(eq(visits.status, "checked_in"), scope))
           .orderBy(desc(visits.checkedInAt));
 
         const rows = data.map((r) => ({
           ...r.visits,
-          leave_by: leaveBy({
-            checkedInAt: r.visits.checkedInAt ?? r.visits.updatedAt,
-            visitStart: r.invitations.visitStart,
-            visitEnd: r.invitations.visitEnd,
-            curfew: r.hostels.curfewEnd,
-          }),
           visitor: r.visitor_profiles
             ? {
                 full_name: r.visitor_profiles.fullName,

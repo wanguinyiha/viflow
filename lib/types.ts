@@ -69,8 +69,6 @@ export interface Room {
   room_number: string;
   block: string;
   floor: number;
-  capacity: number;
-  /** Someone lives here; a shared room can still have space. */
   is_occupied: boolean;
   resident_profiles: {
     id: string;

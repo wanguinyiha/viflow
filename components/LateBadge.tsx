@@ -1,6 +1,6 @@
 import { formatDateTime, formatTime, hostelDay } from "@/lib/hostel-time";
 
-/** Marks a visitor who should have left; shows nothing while they are on time. */
+/** Marks a courier who should have left; shows nothing while they are on time. */
 export default function LateBadge({ leaveBy, now }: { leaveBy: string; now: number }) {
   if (new Date(leaveBy).getTime() > now) return null;
   const when = hostelDay(leaveBy) === hostelDay(now) ? formatTime(leaveBy) : formatDateTime(leaveBy);

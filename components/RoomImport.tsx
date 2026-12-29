@@ -7,7 +7,7 @@ import { ROOM_CSV_EXAMPLE, type ImportError } from "@/lib/room-import";
 import { roomLabel } from "@/lib/room-label";
 
 interface Preview {
-  added: { line: number; block: string; room_number: string; floor: number; capacity: number }[];
+  added: { line: number; block: string; room_number: string; floor: number }[];
   skipped: number;
   errors: ImportError[];
 }
@@ -76,8 +76,8 @@ export default function RoomImport({ onImported }: { onImported: () => void }) {
         {open && (
           <div className="space-y-4 text-sm text-ink">
             <p className="text-ink/70">
-              Choose a CSV file with the columns block, room_number, floor and capacity. The ground
-              floor is 1. Leave the capacity empty for 4 places.{" "}
+              Choose a CSV file with the columns block, room_number and floor. The ground
+              floor is 1. Each room is for one student.{" "}
               <a
                 href={`data:text/csv;charset=utf-8,${encodeURIComponent(ROOM_CSV_EXAMPLE)}`}
                 download="rooms-example.csv"
@@ -128,8 +128,7 @@ export default function RoomImport({ onImported }: { onImported: () => void }) {
                         <li key={room.line} className="flex justify-between gap-3 py-1.5">
                           <span>{roomLabel(room)}</span>
                           <span className="text-ink/65">
-                            Floor {room.floor}, {room.capacity}{" "}
-                            {room.capacity === 1 ? "place" : "places"}
+                            Floor {room.floor}
                           </span>
                         </li>
                       ))}

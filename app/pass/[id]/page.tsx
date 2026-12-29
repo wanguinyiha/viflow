@@ -15,7 +15,7 @@ interface InvitationData {
   valid_until: string;
   resident: { full_name: string } | null;
   room: { room_number: string; block: string } | null;
-  hostel: { name: string; visiting_hours: string } | null;
+  hostel: { name: string } | null;
   visitor: { full_name: string } | null;
 }
 
@@ -164,7 +164,6 @@ export default function PassPage() {
           }
           visitStart={invitation.visit_start}
           validUntil={invitation.valid_until}
-          visitingHours={invitation.hostel?.visiting_hours ?? null}
           visitCode={invitation.visit_code ?? ""}
         />
 

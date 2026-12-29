@@ -72,7 +72,6 @@ const navByRole: Record<string, NavEntry[]> = {
       type: "group",
       label: "Security",
       items: [
-        { label: "Roll Call", href: "/dashboard/admin/roll-call" },
         { label: "Watchlist", href: "/dashboard/admin/watchlist" },
         { label: "Deliveries", href: "/dashboard/admin/deliveries" },
         { label: "Activity Review", href: "/dashboard/admin/activity" },

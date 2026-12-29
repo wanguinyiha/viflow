@@ -507,7 +507,7 @@ export async function GET(request: Request) {
           end ? lt(auditLogs.createdAt, end) : undefined,
           words
             ? or(
-                // "roll call" finds roll_call_downloaded.
+                // "room updated" finds room_updated.
                 sql`replace(${auditLogs.action}, '_', ' ') ilike ${pattern}`,
                 sql`replace(${auditLogs.entityType}, '_', ' ') ilike ${pattern}`,
                 sql`${auditLogs.entityId}::text ilike ${pattern}`,

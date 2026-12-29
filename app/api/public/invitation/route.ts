@@ -31,7 +31,6 @@ export async function GET(request: NextRequest) {
         roomNumber: rooms.roomNumber,
         block: rooms.block,
         hostelName: hostels.name,
-        visitingHours: hostels.visitingHours,
         visitorName: visitorProfiles.fullName,
       })
       .from(invitations)
@@ -58,7 +57,7 @@ export async function GET(request: NextRequest) {
         vehicle_registration: invitation.vehicleRegistration,
         resident: { full_name: row.residentName },
         room: { room_number: row.roomNumber, block: row.block },
-        hostel: row.hostelName ? { name: row.hostelName, visiting_hours: row.visitingHours } : null,
+        hostel: row.hostelName ? { name: row.hostelName } : null,
         visitor: row.visitorName ? { full_name: row.visitorName } : null,
       },
     });

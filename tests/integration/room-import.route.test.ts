@@ -9,7 +9,7 @@ import { createRoom, createUser, resetDb, TEST_HOSTEL_ID } from "../helpers/db";
 const { requireUserMock } = vi.hoisted(() => ({ requireUserMock: vi.fn() }));
 vi.mock("@/lib/api-auth", () => ({ requireUser: requireUserMock }));
 
-const FILE = "block,room_number,floor,capacity\nA,04,1,2\nA,5,1,2\nC,C-1,1,\n";
+const FILE = "block,room_number,floor\nA,04,1\nA,5,1\nC,C-1,1\n";
 
 async function send(body: unknown) {
   const res = await POST(
@@ -29,7 +29,7 @@ beforeEach(async () => {
 });
 
 it("a preview changes nothing; saving adds only the new rooms", async () => {
-  await createRoom({ block: "A", roomNumber: "A-04", capacity: 4 });
+  await createRoom({ block: "A", roomNumber: "A-04" });
   // Another hostel's rooms neither count nor change.
   const [other] = await db.insert(hostels).values({ name: "Other", slug: "other" }).returning();
   await createRoom({ hostelId: other.id, block: "A", roomNumber: "5" });
@@ -41,11 +41,11 @@ it("a preview changes nothing; saving adds only the new rooms", async () => {
   expect(await allRooms()).toHaveLength(1);
 
   expect((await send({ csv: FILE, save: true })).status).toBe(201);
-  const saved = (await allRooms()).map((r) => [r.block, r.roomNumber, r.floor, r.capacity, r.isOccupied]);
+  const saved = (await allRooms()).map((r) => [r.block, r.roomNumber, r.floor, r.isOccupied]);
   expect(saved.sort()).toEqual([
-    ["A", "5", 1, 2, false],
-    ["A", "A-04", expect.any(Number), 4, false],
-    ["C", "1", 1, 4, false],
+    ["A", "5", 1, false],
+    ["A", "A-04", expect.any(Number), false],
+    ["C", "1", 1, false],
   ]);
   const [audit] = await db.select().from(auditLogs);
   expect(audit).toMatchObject({
@@ -56,7 +56,7 @@ it("a preview changes nothing; saving adds only the new rooms", async () => {
 });
 
 it("one bad line stops the whole file", async () => {
-  const res = await send({ csv: `${FILE}A,6,x,2\n`, save: true });
+  const res = await send({ csv: `${FILE}A,6,x\n`, save: true });
   expect(res.status).toBe(400);
   expect(res.body.errors).toEqual([{ line: 5, message: "Floor must be a whole number" }]);
   expect(await allRooms()).toHaveLength(0);
