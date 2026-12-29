@@ -208,6 +208,9 @@ Notes:
   production build, and the chromium e2e suite against a fresh Postgres
   service container (`.github/workflows/ci.yml`).
 
+- **Load** — a k6 test of a busy gate, run by hand:
+  [how, and the measured results](tests/load/README.md).
+
 What is covered and what is not: [docs/test-summary.md](docs/test-summary.md).
 
 ## Project structure

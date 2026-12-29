@@ -12,7 +12,7 @@ import {
 import { createNotifications } from "@/lib/notifications";
 import { hostelScope } from "@/lib/tenancy";
 import { VisitRuleError, type Tx } from "@/lib/visit-rules";
-import { emailKey, findMatch, type WatchlistMatch } from "@/lib/watchlist-match";
+import { emailKey, findMatch, watchlistMatcher, type WatchlistMatch } from "@/lib/watchlist-match";
 
 const present = (values: (string | null | undefined)[]) =>
   values.filter((value): value is string => !!value);
@@ -83,6 +83,7 @@ export async function matchInvitations(
   const byEmail = Map.groupBy(registered, (person) => emailKey(person.email));
   const carsOf = Map.groupBy(cars, (car) => car.visitorId);
 
+  const findListed = watchlistMatcher(list);
   for (const invitation of invited) {
     const people = new Set([
       ...present([invitation.invitedVisitorId, invitation.visitingVisitorId]).flatMap(
@@ -91,7 +92,7 @@ export async function matchInvitations(
       ...(byEmail.get(emailKey(invitation.email)) ?? []),
     ]);
     const known = [...people];
-    const match = findMatch(list, {
+    const match = findListed({
       names: present([invitation.name, ...known.map((p) => p.name)]),
       idNumbers: present(known.map((p) => p.idNumber)),
       scannedIdNumbers: present(known.map((p) => p.scannedIdNumber)),

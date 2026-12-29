@@ -27,8 +27,8 @@ This describes the automated tests in the repository. For current results, see t
 
 ## What is not covered
 
-- **Load.** `tests/load/seed-load.js` calls an address that no longer exists.
-  There are no valid performance figures.
+- **Load on a hosted server.** The load test ran on one laptop only, by hand. See
+  [the results](../tests/load/README.md).
 - **Firefox, Safari and phones.** The Playwright profiles exist but do not run in CI.
 - **Real email.** Tests replace the mail server.
 - **ID photo reading on real documents.** Its accuracy has not been measured.
@@ -40,5 +40,4 @@ This describes the automated tests in the repository. For current results, see t
 ## Readiness
 
 The main flows are tested automatically and suitable for a demonstration. Before
-real visitor data is used, the application still needs a load test, a trial with
-guards on their own devices, and a legal review of the privacy policy.
+real visitor data is used, the application still needs a trial with guards on their own devices, and a legal review of the privacy policy.
