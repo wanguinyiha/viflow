@@ -1,12 +1,12 @@
 # LinkedIn carousel — 8 slides
 
-Copy for the portfolio post. Pair each slide with the asset named in
-[capture-guide.md](capture-guide.md). Keep the post's intro short; the
+Copy for the portfolio post. The pictures are in
+[screenshots/](screenshots). Keep the post's intro short; the
 carousel carries the story.
 
 ---
 
-**Slide 1 — Hook** (`01-dashboard-admin.png`)
+**Slide 1 — Hook** (`admin-dashboard.png`)
 
 > I built a hostel visitor-management system that works **fully offline**.
 >
@@ -14,7 +14,7 @@ carousel carries the story.
 
 ---
 
-**Slide 2 — The problem** (`02-register-visitor.png`)
+**Slide 2 — The problem** (`visitor-photos-phone.png`)
 
 > Paper logbooks don't scale:
 >
@@ -26,7 +26,7 @@ carousel carries the story.
 
 ---
 
-**Slide 3 — The lifecycle** (`code-state-machine.png`)
+**Slide 3 — The lifecycle** (code: `lib/state-machine.ts`)
 
 > Visits aren't free-form statuses — they're a state machine.
 >
@@ -37,7 +37,7 @@ carousel carries the story.
 
 ---
 
-**Slide 4 — The offline trick** (`code-access-sign.png` + `04-guard-verify.png`)
+**Slide 4 — The offline trick** (`guard-offline-phone.png`)
 
 > The gate has no signal? No problem.
 >
@@ -47,7 +47,7 @@ carousel carries the story.
 
 ---
 
-**Slide 5 — Security by default** (`code-proxy-ratelimit.png`)
+**Slide 5 — Security by default** (code: `proxy.ts`)
 
 > Before any request reaches business logic:
 >
@@ -59,7 +59,7 @@ carousel carries the story.
 
 ---
 
-**Slide 6 — Privacy-first AI** (`code-ocr-flags.png` + `05-admin-visitors.png`)
+**Slide 6 — Privacy-first AI** (`guard-verify.png`)
 
 > ID photos are OCR'd **on the server** with tesseract.js — they never
 > leave the infrastructure.
@@ -69,7 +69,7 @@ carousel carries the story.
 
 ---
 
-**Slide 7 — Built to be trusted** (`code-ci.png`)
+**Slide 7 — Built to be trusted** (a green CI run)
 
 > Every PR runs:
 >
@@ -82,14 +82,14 @@ carousel carries the story.
 
 ---
 
-**Slide 8 — Ship it** (`08-privacy-consent.png` or architecture diagram)
+**Slide 8 — Ship it** (database diagram from [architecture.md](architecture.md))
 
 > Stack: Next.js 16 · Postgres + Drizzle · Auth.js v5 · Tailwind 4 ·
 > tesseract.js · Playwright
 >
 > Full architecture, trade-offs, and code in the repo → [link]
 >
-> What would you add next? A retry queue for email? A verification queue?
+> What would you add next?
 > Tell me below.
 
 ---

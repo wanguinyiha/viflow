@@ -9,7 +9,7 @@ ViFlow is not online yet. The steps marked **rehearsed** were carried out on
 
 | Part | Why |
 | --- | --- |
-| One container ([Dockerfile](../Dockerfile)) that keeps running | It sends late alerts and deletes old photos by itself every few minutes, which "serverless" hosting does not allow |
+| One container ([Dockerfile](../Dockerfile)) that keeps running | It reports late couriers and deletes old photos by itself every few minutes, which "serverless" hosting does not allow |
 | PostgreSQL 16 or newer | All data |
 | A private disk at `/app/uploads` | Photos of visitors and their IDs. They are never public |
 | HTTPS | Phones allow offline use only on a secure address |
@@ -69,7 +69,8 @@ data (`npm run seed:demo` with its `DATABASE_URL`). Never copy real visitors to 
 ## Going back to the previous version
 
 Migrations only add things, so the previous version works on the new database. Redeploy the
-previous version in the host's dashboard; do not undo the migration.
+previous version in the host's dashboard; do not undo the migration. The one exception is
+`0013_rental_rooms`, which removes columns; it was made before ViFlow was ever online.
 
 **Rehearsed:** the version from before migration `0012` ran on a database that already had it. The
 browser tests for registering, inviting, looking up a code and working offline all passed.
