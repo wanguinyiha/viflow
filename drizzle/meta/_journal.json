@@ -99,6 +99,13 @@
       "when": 1798521194185,
       "tag": "0013_rental_rooms",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798533276780,
+      "tag": "0014_one_profile_per_visitor",
+      "breakpoints": true
     }
   ]
 }
