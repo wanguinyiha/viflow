@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import DashboardShell from "@/components/DashboardShell";
 import ChangePasswordButton from "@/components/ChangePasswordButton";
 import PageHeader from "@/components/ui/PageHeader";
@@ -10,16 +9,8 @@ import { useRouter } from "next/navigation";
 export default function ResidentSettingsPage() {
   const router = useRouter();
   const { user: profile, loading: authLoading } = useAuth();
-  const [loading, setLoading] = useState(true);
 
-  // Stop showing the loading state once the profile has resolved.
-  const [syncedProfile, setSyncedProfile] = useState(profile);
-  if (profile !== syncedProfile) {
-    setSyncedProfile(profile);
-    if (profile) setLoading(false);
-  }
-
-  if (authLoading || loading || !profile) {
+  if (authLoading || !profile) {
     return (
       <DashboardShell role="resident" roleLabel="Resident" personName="Loading…">
         <div className="h-96 animate-pulse rounded-card border border-ink/10 bg-paper-dim" />
@@ -50,7 +41,7 @@ export default function ResidentSettingsPage() {
                 await signOut();
                 router.push("/login");
               }}
-              className="focus-ring mt-4 rounded-card border border-red-300 px-4 py-2 text-sm text-red-700 hover:bg-red-50"
+              className="focus-ring mt-4 rounded-card border border-red-300 px-4 py-2 text-sm text-danger hover:bg-danger/10"
             >
               Sign Out
             </button>

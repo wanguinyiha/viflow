@@ -28,7 +28,7 @@ export default function Modal({ open, onClose, title, children, wide }: ModalPro
     >
       <div className="flex items-center justify-between border-b border-ink/10 px-6 py-4">
         <h2 className="font-display text-xl text-ink">{title}</h2>
-        <button onClick={onClose} className="focus-ring rounded-sm p-1 text-ink/40 hover:text-ink" aria-label="Close">
+        <button onClick={onClose} className="focus-ring rounded-sm p-1 text-ink/65 hover:text-ink" aria-label="Close">
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M15 5L5 15M5 5l10 10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
         </button>
       </div>

@@ -87,7 +87,7 @@ export default function ConfirmEmail({ email }: { email: string }) {
         <button
           type="submit"
           disabled={busy || opening || code.length !== 6}
-          className="focus-ring w-full rounded-card bg-navy px-5 py-2.5 text-sm font-medium text-on-navy hover:bg-navy-light disabled:opacity-60"
+          className="focus-ring w-full rounded-card bg-azure px-5 py-2.5 text-sm font-medium text-on-navy hover:bg-azure-strong disabled:opacity-60"
         >
           {opening ? "Opening…" : "Confirm"}
         </button>

@@ -19,10 +19,10 @@ export default function Login() {
     const email = formData.get("email") as string;
     const password = formData.get("password") as string;
 
-    const result = await signIn(email, password);
+    const problem = await signIn(email, password);
 
-    if (result?.error) {
-      setError("Invalid email or password.");
+    if (problem) {
+      setError(problem);
       setLoading(false);
       return;
     }
@@ -62,7 +62,7 @@ export default function Login() {
             name="email"
             type="email"
             required
-            className="focus-ring w-full rounded-sm border border-ink/20 bg-paper px-3.5 py-2.5 text-[15px] text-ink outline-none placeholder:text-ink/40"
+            className="focus-ring w-full rounded-sm border border-ink/20 bg-paper px-3.5 py-2.5 text-[15px] text-ink outline-none transition-colors placeholder:text-ink/65 hover:border-ink/35 focus:border-azure"
             placeholder="you@example.com"
           />
         </div>
@@ -71,7 +71,7 @@ export default function Login() {
             <label htmlFor="password" className="text-sm font-medium text-ink/80">
               Password
             </label>
-            <a href="/forgot-password" className="focus-ring rounded-sm text-sm text-ink/50 hover:text-ink/80">
+            <a href="/forgot-password" className="focus-ring rounded-sm text-sm text-ink/65 hover:text-ink/80">
               Forgot password?
             </a>
           </div>
@@ -80,14 +80,14 @@ export default function Login() {
             name="password"
             type="password"
             required
-            className="focus-ring w-full rounded-sm border border-ink/20 bg-paper px-3.5 py-2.5 text-[15px] text-ink outline-none placeholder:text-ink/40"
+            className="focus-ring w-full rounded-sm border border-ink/20 bg-paper px-3.5 py-2.5 text-[15px] text-ink outline-none transition-colors placeholder:text-ink/65 hover:border-ink/35 focus:border-azure"
             placeholder="••••••••"
           />
         </div>
         <button
           type="submit"
           disabled={loading}
-          className="focus-ring w-full rounded-card bg-navy px-6 py-3.5 font-body text-[15px] font-medium text-on-navy transition-colors hover:bg-navy-light disabled:opacity-60"
+          className="focus-ring w-full rounded-card bg-azure px-6 py-3.5 font-body text-[15px] font-medium text-on-navy transition-colors hover:bg-azure-strong disabled:opacity-60"
         >
           {loading ? "Logging in…" : "Log in"}
         </button>

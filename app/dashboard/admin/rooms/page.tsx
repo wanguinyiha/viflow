@@ -55,7 +55,7 @@ function CapacityForm({ room, onSaved }: { room: Room; onSaved: () => void }) {
           className="focus-ring w-24 rounded-card border border-ink/15 bg-paper px-3 py-2 text-sm" />
       </div>
       <button type="submit" disabled={saving || Number(capacity) === room.capacity}
-        className="focus-ring rounded-card bg-navy px-4 py-2 text-sm font-medium text-on-navy hover:bg-navy-light disabled:opacity-50">
+        className="focus-ring rounded-card bg-azure px-4 py-2 text-sm font-medium text-on-navy hover:bg-azure-strong disabled:opacity-50">
         {saving ? "Saving…" : "Save"}
       </button>
     </form>
@@ -146,20 +146,20 @@ export default function RoomsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="font-display text-3xl italic text-ink">Rooms</h1>
-          <p className="mt-1 text-sm text-ink/50">{rooms.length} rooms &middot; {living} of {places} places taken</p>
+          <p className="mt-1 text-sm text-ink/65">{rooms.length} rooms &middot; {living} of {places} places taken</p>
         </div>
         <RoomImport onImported={loadRooms} />
       </div>
 
       <div className="mt-6 flex flex-wrap gap-3">
         <input type="text" placeholder="Search rooms or residents…" value={search} onChange={(e) => setSearch(e.target.value)}
-          className="focus-ring rounded-card border border-ink/15 bg-paper px-4 py-2 text-sm text-ink placeholder:text-ink/40 w-64" />
-        <select value={blockFilter} onChange={(e) => setBlockFilter(e.target.value)}
+          className="focus-ring rounded-card border border-ink/15 bg-paper px-4 py-2 text-sm text-ink placeholder:text-ink/65 w-64" />
+        <select aria-label="Filter by block" value={blockFilter} onChange={(e) => setBlockFilter(e.target.value)}
           className="focus-ring rounded-card border border-ink/15 bg-paper px-4 py-2 text-sm">
           <option value="">All blocks</option>
           {blocks.map((b) => <option key={b} value={b}>Block {b}</option>)}
         </select>
-        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}
+        <select aria-label="Filter by status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}
           className="focus-ring rounded-card border border-ink/15 bg-paper px-4 py-2 text-sm">
           <option value="">All rooms</option>
           <option value="space">Has space</option>
@@ -180,23 +180,23 @@ export default function RoomsPage() {
           >
             <div className="flex items-center justify-between">
               <span className="font-mono text-lg font-medium text-ink">{roomLabel(room)}</span>
-              <span className={`text-xs font-medium ${room.is_occupied ? "text-sage" : "text-ink/40"}`}>
+              <span className={`text-xs font-medium ${room.is_occupied ? "text-sage-dim" : "text-ink/65"}`}>
                 {occupancy(room)}
               </span>
             </div>
             {room.resident_profiles.length > 0 ? (
-              <p className="mt-2 text-sm text-ink/60">
+              <p className="mt-2 text-sm text-ink/65">
                 {room.resident_profiles.map((r) => r.profile?.full_name ?? "Unknown").join(", ")}
               </p>
             ) : (
-              <p className="mt-2 text-sm text-ink/30 italic">No residents</p>
+              <p className="mt-2 text-sm text-ink/65 italic">No residents</p>
             )}
           </button>
         ))}
       </div>
 
       {filtered.length === 0 && (
-        <p className="mt-8 text-center text-ink/40">No rooms found.</p>
+        <p className="mt-8 text-center text-ink/65">No rooms found.</p>
       )}
 
       {/* Detail SlideOver */}
@@ -204,11 +204,11 @@ export default function RoomsPage() {
         {selectedRoom && (
           <div className="space-y-6">
             <dl className="grid grid-cols-2 gap-4 text-sm">
-              <div><dt className="text-ink/50">Block</dt><dd className="font-medium text-ink">Block {selectedRoom.block}</dd></div>
-              <div><dt className="text-ink/50">Room</dt><dd className="font-mono font-medium text-ink">{selectedRoom.room_number}</dd></div>
-              <div><dt className="text-ink/50">Floor</dt><dd className="text-ink">{selectedRoom.floor}</dd></div>
-              <div><dt className="text-ink/50">Status</dt><dd>
-                <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${selectedRoom.is_occupied ? "bg-sage/20 text-ink" : "bg-ink/10 text-ink/60"}`}>
+              <div><dt className="text-ink/65">Block</dt><dd className="font-medium text-ink">Block {selectedRoom.block}</dd></div>
+              <div><dt className="text-ink/65">Room</dt><dd className="font-mono font-medium text-ink">{selectedRoom.room_number}</dd></div>
+              <div><dt className="text-ink/65">Floor</dt><dd className="text-ink">{selectedRoom.floor}</dd></div>
+              <div><dt className="text-ink/65">Status</dt><dd>
+                <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${selectedRoom.is_occupied ? "bg-sage/20 text-ink" : "bg-ink/10 text-ink/65"}`}>
                   {occupancy(selectedRoom)}
                 </span>
               </dd></div>
@@ -217,24 +217,24 @@ export default function RoomsPage() {
             <CapacityForm key={selectedRoom.id} room={selectedRoom} onSaved={() => { setSelectedRoom(null); loadRooms(); }} />
 
             <div className="rounded-card border border-ink/10 p-4">
-              <p className="text-xs text-ink/50">Residents</p>
+              <p className="text-xs text-ink/65">Residents</p>
               {selectedRoom.resident_profiles.length === 0 && (
-                <p className="mt-1 text-sm text-ink/50">Nobody lives here yet.</p>
+                <p className="mt-1 text-sm text-ink/65">Nobody lives here yet.</p>
               )}
               <ul className="divide-y divide-ink/10">
                 {selectedRoom.resident_profiles.map((resident) => (
                   <li key={resident.id} className="flex items-start justify-between gap-3 py-3">
                     <div>
                       <p className="font-medium text-ink">{resident.profile?.full_name ?? "Unknown"}</p>
-                      <p className="text-sm text-ink/50">{resident.profile?.email}</p>
+                      <p className="text-sm text-ink/65">{resident.profile?.email}</p>
                       {resident.student_number && (
-                        <p className="text-sm text-ink/50">Student #{resident.student_number}</p>
+                        <p className="text-sm text-ink/65">Student #{resident.student_number}</p>
                       )}
                       {resident.status !== "active" && (
-                        <p className="text-xs text-ink/50">Status: {resident.status.replace(/_/g, " ")}</p>
+                        <p className="text-xs text-ink/65">Status: {resident.status.replace(/_/g, " ")}</p>
                       )}
                     </div>
-                    <button onClick={() => handleUnassign(resident.id)} className="text-xs text-red-500 hover:text-red-700">Remove from room</button>
+                    <button onClick={() => handleUnassign(resident.id)} className="text-xs text-danger hover:underline">Remove from room</button>
                   </li>
                 ))}
               </ul>
@@ -246,7 +246,7 @@ export default function RoomsPage() {
             </div>
 
             <div className="border-t border-ink/10 pt-4">
-              <button onClick={() => setDeleteTarget(selectedRoom)} className="text-xs text-red-500 hover:text-red-700">Delete room</button>
+              <button onClick={() => setDeleteTarget(selectedRoom)} className="text-xs text-danger hover:underline">Delete room</button>
             </div>
           </div>
         )}

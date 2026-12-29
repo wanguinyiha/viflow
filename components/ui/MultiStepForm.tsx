@@ -41,12 +41,12 @@ export default function MultiStepForm({
                     ? "bg-sage text-on-navy"
                     : i === current
                       ? "bg-navy text-on-navy"
-                      : "bg-ink/10 text-ink/40"
+                      : "bg-ink/10 text-ink/65"
                 }`}
               >
                 {i < current ? "✓" : i + 1}
               </div>
-              <span className={`ml-2 hidden text-sm sm:inline ${i === current ? "text-ink" : "text-ink/40"}`}>
+              <span className={`ml-2 hidden text-sm sm:inline ${i === current ? "text-ink" : "text-ink/65"}`}>
                 {step.label}
               </span>
               {i < steps.length - 1 && (
@@ -71,7 +71,7 @@ export default function MultiStepForm({
         </button>
         <button
           onClick={next}
-          className="focus-ring rounded-card bg-navy px-5 py-2.5 text-sm font-medium text-on-navy hover:bg-navy-light"
+          className="focus-ring rounded-card bg-azure px-5 py-2.5 text-sm font-medium text-on-navy hover:bg-azure-strong"
         >
           {current === steps.length - 1 ? "Submit" : "Continue"}
         </button>

@@ -40,7 +40,7 @@ export default function GuardSettingsPage() {
                 await signOut();
                 router.push("/login");
               }}
-              className="focus-ring rounded-card border border-red-300 px-4 py-2 text-sm text-red-700 hover:bg-red-50"
+              className="focus-ring rounded-card border border-red-300 px-4 py-2 text-sm text-danger hover:bg-danger/10"
             >
               Sign Out
             </button>

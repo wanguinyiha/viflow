@@ -17,7 +17,8 @@ export default function FilterBar({
     <div className="flex flex-wrap items-center gap-3">
       <div className="w-full sm:w-64">
         <Input
-          type="text"
+          type="search"
+          aria-label={searchPlaceholder}
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder={searchPlaceholder}

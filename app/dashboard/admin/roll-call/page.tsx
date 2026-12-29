@@ -71,7 +71,7 @@ export default function RollCallPage() {
           <a
             href="/api/admin/roll-call?format=csv"
             download
-            className="focus-ring rounded-card bg-navy px-4 py-2.5 text-sm font-medium text-on-navy hover:bg-navy-light"
+            className="focus-ring rounded-card bg-azure px-4 py-2.5 text-sm font-medium text-on-navy hover:bg-azure-strong"
           >
             Download list
           </a>
@@ -96,7 +96,7 @@ export default function RollCallPage() {
               The list could not be updated. It was right at {formatTime(list.at)}.
             </p>
           ) : (
-            <p className="mt-1 text-sm text-ink/50">Updated at {formatTime(list.at)}, every 30 seconds.</p>
+            <p className="mt-1 text-sm text-ink/65">Updated at {formatTime(list.at)}, every 30 seconds.</p>
           )}
 
           <div className="mt-6">
@@ -106,7 +106,7 @@ export default function RollCallPage() {
               <div className="overflow-x-auto rounded-card border border-ink/15">
                 <table className="w-full min-w-[640px] border-collapse text-left">
                   <thead>
-                    <tr className="border-b border-ink/15 bg-paper-dim text-sm text-ink/60">
+                    <tr className="border-b border-ink/15 bg-paper-dim text-sm text-ink/65">
                       <th className="px-4 py-3 font-medium">Person</th>
                       <th className="px-4 py-3 font-medium">Room</th>
                       <th className="px-4 py-3 font-medium">Visiting</th>
@@ -119,7 +119,7 @@ export default function RollCallPage() {
                         <td className="px-4 py-3">
                           <p className="font-medium text-ink">
                             {v.name}
-                            {v.isCourier && <span className="font-normal text-ink/60"> · Delivery</span>}
+                            {v.isCourier && <span className="font-normal text-ink/65"> · Delivery</span>}
                           </p>
                           <Phone number={v.phone} />
                         </td>

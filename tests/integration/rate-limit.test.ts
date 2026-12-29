@@ -100,21 +100,22 @@ describe("guessing one account's password", () => {
   it("stops after 20 wrong ones, even with the right one", async () => {
     const user = await account();
     await guess(19);
-    expect((await checkLogin("ASHA@test.local", PASSWORD))?.id).toBe(user.id);
+    expect(await checkLogin("ASHA@test.local", PASSWORD)).toMatchObject({ id: user.id });
     // Getting in clears the count.
     await guess(20);
-    expect(await checkLogin("asha@test.local", PASSWORD)).toBeNull();
+    expect(await checkLogin("asha@test.local", PASSWORD)).toBe("limited");
   });
 
   it("resetting the password lets the owner in at once", async () => {
     const user = await account();
-    await guess(21);
+    await guess(20);
+    expect(await checkLogin("asha@test.local", PASSWORD)).toBe("limited");
     const request = (body: unknown) =>
       new Request("http://localhost/api", { method: "POST", body: JSON.stringify(body) });
     await forgotPassword(request({ email: "asha@test.local" }));
     const token = new URL(sendEmailMock.mock.calls[0][1]).searchParams.get("token");
     expect((await resetPassword(request({ token, password: "new-password" }))).status).toBe(200);
-    expect((await checkLogin("asha@test.local", "new-password"))?.id).toBe(user.id);
+    expect(await checkLogin("asha@test.local", "new-password")).toMatchObject({ id: user.id });
   });
 
   it("refuses unknown and deactivated accounts", async () => {

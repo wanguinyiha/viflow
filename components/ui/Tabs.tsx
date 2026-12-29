@@ -19,13 +19,13 @@ export default function Tabs({
             className={`focus-ring border-b-2 pb-3 text-sm font-medium transition-colors ${
               activeTab === tab.id
                 ? "border-ink text-ink"
-                : "border-transparent text-ink/50 hover:border-ink/20 hover:text-ink/70"
+                : "border-transparent text-ink/65 hover:border-ink/20 hover:text-ink/70"
             }`}
             aria-current={activeTab === tab.id ? "page" : undefined}
           >
             {tab.label}
             {tab.count !== undefined && (
-              <span className="ml-2 rounded-full bg-ink/10 px-2 py-0.5 text-xs text-ink/60">
+              <span className="ml-2 rounded-full bg-ink/10 px-2 py-0.5 text-xs text-ink/65">
                 {tab.count}
               </span>
             )}

@@ -109,7 +109,7 @@ const ROLE_COLORS: Record<string, string> = {
   admin: "bg-azure/20 text-ink",
   guard: "bg-sage/20 text-ink",
   resident: "bg-ink/10 text-ink",
-  visitor: "bg-paper-dim text-ink/60",
+  visitor: "bg-paper-dim text-ink/65",
 };
 
 export default function UsersPage() {
@@ -271,14 +271,14 @@ export default function UsersPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="font-display text-3xl italic text-ink">Users</h1>
-          <p className="mt-1 text-sm text-ink/50">Manage residents, visitors, guards, and admins.</p>
+          <p className="mt-1 text-sm text-ink/65">Manage residents, visitors, guards, and admins.</p>
         </div>
         <button
           onClick={() => {
             setShowCreate(true);
             loadAvailableRooms();
           }}
-          className="focus-ring rounded-card bg-navy px-4 py-2 text-sm font-medium text-on-navy hover:bg-navy-light transition-colors"
+          className="focus-ring rounded-card bg-azure px-4 py-2 text-sm font-medium text-on-navy hover:bg-azure-strong transition-colors"
         >
           + Create Account
         </button>
@@ -291,11 +291,11 @@ export default function UsersPage() {
             key={tab}
             onClick={() => setActiveTab(tab)}
             className={`focus-ring flex-1 rounded-sm px-4 py-2 text-sm font-medium transition-colors ${
-              activeTab === tab ? "bg-navy text-on-navy" : "text-ink/60 hover:text-ink"
+              activeTab === tab ? "bg-navy text-on-navy" : "text-ink/65 hover:text-ink"
             }`}
           >
             {tab === "all" ? "All" : tab.charAt(0).toUpperCase() + tab.slice(1)}
-            <span className="ml-1.5 text-xs opacity-60">({counts[tab as keyof typeof counts]})</span>
+            <span className="ml-1.5 text-xs">({counts[tab as keyof typeof counts]})</span>
           </button>
         ))}
       </div>
@@ -306,7 +306,7 @@ export default function UsersPage() {
           placeholder="Search by name or email…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="focus-ring rounded-card border border-ink/15 bg-paper px-4 py-2 text-sm text-ink placeholder:text-ink/40 w-full max-w-sm"
+          className="focus-ring rounded-card border border-ink/15 bg-paper px-4 py-2 text-sm text-ink placeholder:text-ink/65 w-full max-w-sm"
         />
       </div>
 
@@ -331,7 +331,7 @@ export default function UsersPage() {
                     <div className="flex h-8 w-8 items-center justify-center rounded-full bg-ink/10 text-xs font-medium text-ink">{u.full_name.charAt(0)}</div>
                     <div>
                       <p className="font-medium text-ink">{u.full_name}</p>
-                      <p className="text-xs text-ink/50">{u.email}</p>
+                      <p className="text-xs text-ink/65">{u.email}</p>
                     </div>
                   </div>
                 </td>
@@ -341,29 +341,29 @@ export default function UsersPage() {
                     <span className="ml-2 inline-block rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">Deactivated</span>
                   )}
                 </td>
-                <td className="px-4 py-3 text-ink/60">
+                <td className="px-4 py-3 text-ink/65">
                   {u.role === "resident" && u.rooms ? `Block ${u.rooms.block} — Room ${u.rooms.room_number.replace(/^[AB]-/, "")}` :
-                   u.role === "resident" ? <span className="text-azure text-xs font-medium">Unassigned</span> :
+                   u.role === "resident" ? <span className="text-azure-dark text-xs font-medium">Unassigned</span> :
                    u.role === "visitor" ? (
-                    <span className={`text-xs font-medium ${u.id_verified ? "text-sage" : "text-ink/40"}`}>
+                    <span className={`text-xs font-medium ${u.id_verified ? "text-sage-dim" : "text-ink/65"}`}>
                       {u.id_verified ? "✓ Verified" : "Pending"}
                     </span>
                    ) :
                    u.phone || "—"}
                 </td>
-                <td className="px-4 py-3 text-ink/50">{formatDate(u.created_at)}</td>
+                <td className="px-4 py-3 text-ink/65">{formatDate(u.created_at)}</td>
                 <td className="px-4 py-3 text-right">
-                  <button onClick={() => setSelectedUser(u)} className="text-xs text-ink/50 hover:text-ink mr-3">View</button>
+                  <button onClick={() => setSelectedUser(u)} className="text-xs text-ink/65 hover:text-ink mr-3">View</button>
                   {u.deactivated_at ? (
-                    <button onClick={() => handleReactivate(u)} className="text-xs text-azure hover:text-azure-dark">Reactivate</button>
+                    <button onClick={() => handleReactivate(u)} className="text-xs text-azure-dark hover:underline">Reactivate</button>
                   ) : u.role !== "admin" && u.role !== "visitor" && (
-                    <button onClick={() => setDeleteTarget(u)} className="text-xs text-red-500 hover:text-red-700">Deactivate</button>
+                    <button onClick={() => setDeleteTarget(u)} className="text-xs text-danger hover:underline">Deactivate</button>
                   )}
                 </td>
               </tr>
             ))}
             {filtered.length === 0 && (
-              <tr><td colSpan={5} className="px-4 py-8 text-center text-ink/40">No users found.</td></tr>
+              <tr><td colSpan={5} className="px-4 py-8 text-center text-ink/65">No users found.</td></tr>
             )}
           </tbody>
         </table>
@@ -373,7 +373,7 @@ export default function UsersPage() {
         <form onSubmit={handleCreate} className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-ink mb-1">Role</label>
-            <select
+            <select aria-label="Role"
               value={form.role}
               onChange={(e) => setForm({ ...form, role: e.target.value, roomId: "", studentNumber: "" })}
               className="focus-ring w-full rounded-card border border-ink/15 bg-paper px-3 py-2 text-sm"
@@ -402,7 +402,7 @@ export default function UsersPage() {
                 <label htmlFor="new-user-room" className="block text-sm font-medium text-ink mb-1">Block & Room *</label>
                 <RoomSelect id="new-user-room" required rooms={availableRooms} value={form.roomId} onChange={(roomId) => setForm({ ...form, roomId })} />
                 {availableRooms.length === 0 && (
-                  <p className="mt-1 text-xs text-azure">No rooms found for your hostel.</p>
+                  <p className="mt-1 text-xs text-azure-dark">No rooms found for your hostel.</p>
                 )}
               </div>
               <div>
@@ -426,7 +426,7 @@ export default function UsersPage() {
           </div>
           <div className="flex justify-end gap-3 pt-2">
             <button type="button" onClick={() => setShowCreate(false)} className="focus-ring rounded-card border border-ink/15 px-4 py-2 text-sm font-medium text-ink hover:bg-ink/5">Cancel</button>
-            <button type="submit" disabled={creating} className="focus-ring rounded-card bg-navy px-4 py-2 text-sm font-medium text-on-navy hover:bg-navy-light disabled:opacity-50">
+            <button type="submit" disabled={creating} className="focus-ring rounded-card bg-azure px-4 py-2 text-sm font-medium text-on-navy hover:bg-azure-strong disabled:opacity-50">
               {creating ? "Creating…" : "Create Account"}
             </button>
           </div>
@@ -440,21 +440,21 @@ export default function UsersPage() {
               <div className="flex h-14 w-14 items-center justify-center rounded-full bg-ink/10 text-xl font-medium text-ink">{selectedUser.full_name.charAt(0)}</div>
               <div>
                 <p className="font-display text-lg text-ink">{selectedUser.full_name}</p>
-                <p className="text-sm text-ink/50">{selectedUser.email}</p>
+                <p className="text-sm text-ink/65">{selectedUser.email}</p>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4 text-sm">
-              <div><span className="text-ink/50">Role</span><p className="font-medium text-ink capitalize">{selectedUser.role}</p></div>
-              <div><span className="text-ink/50">Phone</span><p className="font-medium text-ink">{selectedUser.phone || "—"}</p></div>
-              <div><span className="text-ink/50">Created</span><p className="font-medium text-ink">{formatDate(selectedUser.created_at)}</p></div>
+              <div><span className="text-ink/65">Role</span><p className="font-medium text-ink capitalize">{selectedUser.role}</p></div>
+              <div><span className="text-ink/65">Phone</span><p className="font-medium text-ink">{selectedUser.phone || "—"}</p></div>
+              <div><span className="text-ink/65">Created</span><p className="font-medium text-ink">{formatDate(selectedUser.created_at)}</p></div>
               {selectedUser.role === "resident" && (
-                <div><span className="text-ink/50">Room</span><p className="font-medium text-ink">
+                <div><span className="text-ink/65">Room</span><p className="font-medium text-ink">
                   {selectedUser.rooms ? `Block ${selectedUser.rooms.block} — Room ${selectedUser.rooms.room_number.replace(/^[AB]-/, "")}` : "Unassigned"}
                 </p></div>
               )}
               {selectedUser.role === "visitor" && (
                 <>
-                  <div><span className="text-ink/50">ID Verified</span><p className="font-medium text-ink">{selectedUser.id_verified ? "✓ Yes" : "—"}</p></div>
+                  <div><span className="text-ink/65">ID Verified</span><p className="font-medium text-ink">{selectedUser.id_verified ? "✓ Yes" : "—"}</p></div>
                 </>
               )}
             </div>

@@ -15,7 +15,7 @@ type Props = {
 const INPUT =
   "focus-ring w-full rounded-card border border-ink/15 bg-paper px-3 py-2.5 text-sm text-ink";
 const BUTTON =
-  "focus-ring rounded-card bg-navy px-5 py-2.5 text-sm font-medium text-on-navy hover:bg-navy-light disabled:opacity-60";
+  "focus-ring rounded-card bg-azure px-5 py-2.5 text-sm font-medium text-on-navy hover:bg-azure-strong disabled:opacity-60";
 
 export default function JoinHostel({ personName, residency, hostels }: Props) {
   const router = useRouter();
@@ -109,7 +109,7 @@ function RequestForm({
       )}
 
       {hostels.length === 0 ? (
-        <p className="mt-6 text-sm text-ink/60">No hostel is accepting requests right now.</p>
+        <p className="mt-6 text-sm text-ink/65">No hostel is accepting requests right now.</p>
       ) : (
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
@@ -127,7 +127,7 @@ function RequestForm({
           </div>
           <div>
             <label htmlFor="studentNumber" className="mb-1 block text-sm font-medium text-ink">
-              Student number <span className="font-normal text-ink/50">(optional)</span>
+              Student number <span className="font-normal text-ink/65">(optional)</span>
             </label>
             <input id="studentNumber" name="studentNumber" maxLength={40} className={INPUT} />
           </div>

@@ -38,6 +38,7 @@ const navByRole: Record<string, NavEntry[]> = {
   guard: [
     { type: "single", label: "Dashboard", href: "/dashboard/guard" },
     { type: "single", label: "Verify Visitor", href: "/dashboard/guard/verify" },
+    { type: "single", label: "Deliveries", href: "/dashboard/guard/deliveries" },
     { type: "single", label: "Active Visitors", href: "/dashboard/guard/active" },
     { type: "single", label: "Visit Log", href: "/dashboard/guard/log" },
     { type: "single", label: "Activity Review", href: "/dashboard/guard/activity" },
@@ -71,6 +72,9 @@ const navByRole: Record<string, NavEntry[]> = {
       type: "group",
       label: "Security",
       items: [
+        { label: "Roll Call", href: "/dashboard/admin/roll-call" },
+        { label: "Watchlist", href: "/dashboard/admin/watchlist" },
+        { label: "Deliveries", href: "/dashboard/admin/deliveries" },
         { label: "Activity Review", href: "/dashboard/admin/activity" },
         { label: "Audit Logs", href: "/dashboard/admin/audit" },
       ],
@@ -93,6 +97,110 @@ function timeAgo(dateStr: string): string {
   return `${Math.floor(diff / 86400)}d ago`;
 }
 
+/* ── Mobile bottom tab bar ──────────────────────────────────────────────── */
+const tabPaths: Record<string, string[]> = {
+  "/dashboard/resident": ["M3 10.5 12 3l9 7.5", "M5 9.5V21h14V9.5"],
+  "/dashboard/resident/invitations/new": ["M12 5v14", "M5 12h14"],
+  "/dashboard/resident/visitors": [
+    "M16 20v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2",
+    "M9 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8",
+    "M22 20v-2a4 4 0 0 0-3-3.87",
+  ],
+  "/dashboard/resident/favourites": [
+    "m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.9z",
+  ],
+  "/dashboard/resident/invitations": [
+    "M4 6h16v12H4z",
+    "m4 7 8 6 8-6",
+  ],
+  "/dashboard/resident/active": [
+    "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18",
+    "M12 7v5l3 3",
+  ],
+  "/dashboard/resident/history": [
+    "M3 12a9 9 0 1 0 3-6.7",
+    "M3 4v5h5",
+    "M12 8v4l3 2",
+  ],
+  "/dashboard/resident/profile": [
+    "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8",
+    "M4 21a8 8 0 0 1 16 0",
+  ],
+  "/dashboard/resident/settings": [
+    "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6",
+    "M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1",
+  ],
+  "/dashboard/guard": ["M3 10.5 12 3l9 7.5", "M5 9.5V21h14V9.5"],
+  "/dashboard/guard/verify": [
+    "M12 3 4 6v6c0 5 3.4 8.4 8 9 4.6-.6 8-4 8-9V6z",
+    "m9 12 2 2 4-4",
+  ],
+  "/dashboard/guard/deliveries": ["M4 8l8-4 8 4v8l-8 4-8-4z", "m4 8 8 4 8-4", "M12 12v8"],
+  "/dashboard/guard/active": [
+    "M16 20v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2",
+    "M9 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8",
+    "M22 20v-2a4 4 0 0 0-3-3.87",
+  ],
+  "/dashboard/guard/log": ["M8 6h13", "M8 12h13", "M8 18h13", "M3.5 6h.01", "M3.5 12h.01", "M3.5 18h.01"],
+  "/dashboard/guard/activity": [
+    "M3 12h4l3-8 4 16 3-8h4",
+  ],
+  "/dashboard/guard/profile": [
+    "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8",
+    "M4 21a8 8 0 0 1 16 0",
+  ],
+  "/dashboard/guard/settings": [
+    "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6",
+    "M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1",
+  ],
+  "/dashboard/admin": ["M3 10.5 12 3l9 7.5", "M5 9.5V21h14V9.5"],
+  "/dashboard/admin/rooms": [
+    "M4 21V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v16",
+    "M3 21h18",
+    "M13.5 12.5h.01",
+  ],
+  "/dashboard/admin/reports": ["M4 20V10", "M10 20V4", "M16 20v-7", "M22 20H2"],
+  "/dashboard/admin/settings": [
+    "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6",
+    "M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1",
+  ],
+};
+
+const tabLabels: Record<string, string> = {
+  "/dashboard/resident/invitations/new": "Invite",
+  "/dashboard/resident/visitors": "Visitors",
+  "/dashboard/resident/favourites": "Favourites",
+  "/dashboard/resident/invitations": "Invites",
+  "/dashboard/resident/active": "Active",
+  "/dashboard/resident/history": "History",
+  "/dashboard/guard/verify": "Verify",
+  "/dashboard/guard/deliveries": "Deliveries",
+  "/dashboard/guard/active": "Active",
+  "/dashboard/guard/log": "Log",
+  "/dashboard/guard/activity": "Activity",
+};
+
+function TabIcon({ href }: { href: string }) {
+  const paths = tabPaths[href] ?? ["M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18"];
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {paths.map((d) => (
+        <path key={d} d={d} />
+      ))}
+    </svg>
+  );
+}
+
 export default function DashboardShell({
   role,
   roleLabel,
@@ -108,6 +216,11 @@ export default function DashboardShell({
   const router = useRouter();
   const { user: authUser } = useAuth();
   const items = navByRole[role];
+  const flatItems = items.filter((i): i is NavSingle => i.type === "single");
+  const tabs = flatItems.slice(0, 4);
+  const showTabs = flatItems.length >= 3;
+  const hasMoreTabs =
+    flatItems.length > tabs.length || items.some((i) => i.type === "group");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
   const [unreadCount, setUnreadCount] = useState(0);
@@ -235,17 +348,33 @@ export default function DashboardShell({
     return pathname.startsWith(href);
   }
 
+  // Label of the page currently open, for the desktop top bar
+  let currentLabel = "";
+  for (const entry of items) {
+    if (entry.type === "single" && isActive(entry.href)) {
+      currentLabel = entry.label;
+      break;
+    }
+    if (entry.type === "group") {
+      const child = entry.items.find((c) => pathname.startsWith(c.href));
+      if (child) {
+        currentLabel = child.label;
+        break;
+      }
+    }
+  }
+
   function renderItem(entry: NavEntry, depth = 0) {
     if (entry.type === "single") {
       return (
         <Link
           key={entry.label}
           href={entry.href}
-          className={`focus-ring rounded-sm px-3 py-2 text-[15px] transition-colors ${
+          className={`focus-ring relative rounded-sm px-3 py-2 text-[15px] transition-colors ${
             depth > 0 ? "pl-6 text-[14px]" : ""
           } ${
             isActive(entry.href)
-              ? "bg-navy-light text-on-navy"
+              ? "bg-navy-light font-medium text-on-navy before:absolute before:left-0 before:top-1/2 before:h-4 before:w-0.5 before:-translate-y-1/2 before:rounded-full before:bg-azure-light"
               : "text-on-navy/70 hover:bg-navy-light/60"
           }`}
         >
@@ -265,7 +394,7 @@ export default function DashboardShell({
           className={`focus-ring flex w-full items-center justify-between rounded-sm px-3 py-2 text-[15px] transition-colors ${
             hasActiveChild && !isExpanded
               ? "text-on-navy"
-              : "text-on-navy/50 hover:text-on-navy/70"
+              : "text-on-navy/75 hover:text-on-navy/70"
           }`}
         >
           <span className="font-medium uppercase tracking-wider text-[11px]">{entry.label}</span>
@@ -289,8 +418,8 @@ export default function DashboardShell({
                 href={child.href}
                 className={`focus-ring block rounded-sm px-3 py-1.5 text-[14px] transition-colors ${
                   isActive(child.href)
-                    ? "bg-navy-light text-on-navy"
-                    : "text-on-navy/60 hover:bg-navy-light/60"
+                    ? "bg-navy-light font-medium text-on-navy"
+                    : "text-on-navy/75 hover:bg-navy-light/60"
                 }`}
               >
                 {child.label}
@@ -307,7 +436,7 @@ export default function DashboardShell({
       <button
         onClick={() => setPanelOpen((p) => !p)}
         className={`focus-ring relative rounded-sm p-3 ${
-          tone === "dark" ? "text-on-navy/60 hover:text-on-navy" : "text-ink/40 hover:text-ink"
+          tone === "dark" ? "text-on-navy/75 hover:text-on-navy" : "text-ink/65 hover:text-ink"
         }`}
         aria-label="Notifications"
       >
@@ -330,7 +459,7 @@ export default function DashboardShell({
           <div className="flex items-center justify-between border-b border-ink/10 px-4 py-3">
             <p className="font-display text-sm italic text-ink">Notifications</p>
             {unreadCount > 0 && (
-              <button onClick={markAllRead} className="text-xs text-azure-dark hover:text-azure">
+              <button onClick={markAllRead} className="text-xs text-azure-dark hover:underline">
                 Mark all as read
               </button>
             )}
@@ -354,11 +483,11 @@ export default function DashboardShell({
                       <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-azure" />
                     )}
                     <div className="min-w-0 flex-1">
-                      <p className={`text-[13px] ${n.read ? "text-ink/60" : "font-medium text-ink"}`}>
+                      <p className={`text-[13px] ${n.read ? "text-ink/65" : "font-medium text-ink"}`}>
                         {n.title}
                       </p>
-                      <p className="mt-0.5 text-xs text-ink/50 line-clamp-2">{n.message}</p>
-                      <p className="mt-1 text-[11px] text-ink/30">{timeAgo(n.created_at)}</p>
+                      <p className="mt-0.5 text-xs text-ink/65 line-clamp-2">{n.message}</p>
+                      <p className="mt-1 text-[11px] text-ink/65">{timeAgo(n.created_at)}</p>
                     </div>
                     {n.kind === "alert" && (
                       <span className="mt-0.5 shrink-0 rounded-full bg-red-100 px-1.5 py-0.5 text-[10px] font-medium text-red-700">
@@ -418,7 +547,7 @@ export default function DashboardShell({
             </Link>
             <button
               onClick={() => setSidebarOpen(false)}
-              className="focus-ring rounded-sm p-2.5 text-on-navy/50 hover:text-on-navy md:hidden"
+              className="focus-ring rounded-sm p-2.5 text-on-navy/75 hover:text-on-navy md:hidden"
               aria-label="Close menu"
             >
               <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -440,7 +569,7 @@ export default function DashboardShell({
                 await signOut();
                 router.push("/login");
               }}
-              className="focus-ring mt-3 inline-block rounded-sm text-sm text-on-navy/50 hover:text-on-navy/80"
+              className="focus-ring mt-3 inline-block rounded-sm text-sm text-on-navy/75 hover:text-on-navy/80"
             >
               Log out
             </button>
@@ -452,22 +581,84 @@ export default function DashboardShell({
           {/* Top header bar */}
           <header className="hidden border-b border-ink/10 bg-paper/70 px-6 py-3 backdrop-blur-md md:block">
             <div className="flex items-center justify-between">
-              <div />
+              <div className="flex items-center gap-2.5">
+                <span className="font-mono text-[11px] uppercase tracking-widest text-ink/65">
+                  {roleLabel}
+                </span>
+                {currentLabel && (
+                  <>
+                    <span className="text-ink/65">/</span>
+                    <span className="font-display text-sm italic text-ink/75">
+                      {currentLabel}
+                    </span>
+                  </>
+                )}
+              </div>
               <div className="flex items-center gap-4">
                 <ThemeToggle />
                 {renderNotifications("light")}
 
                 <div className="text-right">
                   <p className="text-sm font-medium text-ink">{personName}</p>
-                  <p className="text-xs text-ink/50 capitalize">{roleLabel}</p>
+                  <p className="text-xs text-ink/65 capitalize">{roleLabel}</p>
                 </div>
               </div>
             </div>
           </header>
 
-          <div className="px-6 py-10 md:px-12 md:py-14">{children}</div>
+          <div className="px-6 py-10 pb-28 md:px-12 md:py-14 md:pb-14">{children}</div>
         </div>
       </div>
+
+      {/* Mobile bottom tab bar */}
+      {showTabs && (
+        <nav
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-ink/10 bg-paper/95 backdrop-blur-md md:hidden"
+          aria-label="Quick navigation"
+        >
+          <div className="flex items-stretch">
+            {tabs.map((tab) => {
+              const active = isActive(tab.href);
+              return (
+                <Link
+                  key={tab.href}
+                  href={tab.href}
+                  className={`focus-ring flex min-w-0 flex-1 flex-col items-center gap-1 px-1 pb-[calc(env(safe-area-inset-bottom)_+_0.35rem)] pt-2 text-[10px] font-medium transition-colors ${
+                    active ? "text-azure-dark" : "text-ink/65 hover:text-ink/75"
+                  }`}
+                >
+                  <TabIcon href={tab.href} />
+                  <span className="w-full truncate text-center">
+                    {tabLabels[tab.href] ?? tab.label}
+                  </span>
+                </Link>
+              );
+            })}
+            {hasMoreTabs && (
+              <button
+                onClick={() => setSidebarOpen(true)}
+                className="focus-ring flex min-w-0 flex-1 flex-col items-center gap-1 px-1 pb-[calc(env(safe-area-inset-bottom)_+_0.35rem)] pt-2 text-[10px] font-medium text-ink/65 transition-colors hover:text-ink/75"
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none" />
+                  <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" />
+                  <circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none" />
+                </svg>
+                <span>More</span>
+              </button>
+            )}
+          </div>
+        </nav>
+      )}
     </div>
   );
 }

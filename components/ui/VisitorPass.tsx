@@ -25,13 +25,13 @@ export default function VisitorPass({
         <div className="flex justify-center pt-4">
           <div className="hole-punch bg-navy shadow-[inset_0_2px_3px_rgba(0,0,0,0.4)]" />
         </div>
-        <div className="perf-edge-bottom px-6 pb-7 pt-3" style={{ ["--perf-bg" as string]: "#12294A" }}>
+        <div className="perf-edge-bottom px-6 pb-7 pt-3" style={{ ["--perf-bg" as string]: "#0F172A" }}>
           <p className="font-mono text-[11px] uppercase text-azure-light">Visitor pass</p>
           <h2 className="mt-2 font-display text-2xl italic">{visitorName}</h2>
           <p className="mt-1 text-sm text-on-navy/70">Visiting {room}, {hostel}</p>
           <p className="text-sm text-on-navy/70">Host: {residentName}</p>
-          <p className="mt-2 text-sm text-on-navy/50">{visitDate}</p>
-          <p className="font-mono text-xs text-on-navy/40">
+          <p className="mt-2 text-sm text-on-navy/75">{visitDate}</p>
+          <p className="font-mono text-xs text-on-navy/75">
             Arrival: {validFrom}
           </p>
 
@@ -43,9 +43,9 @@ export default function VisitorPass({
           </div>
         </div>
         <div className="bg-navy-light px-6 py-4 text-center">
-          <p className="font-mono text-[11px] uppercase text-on-navy/50 mb-1">Your Visit Code</p>
+          <p className="font-mono text-[11px] uppercase text-on-navy/75 mb-1">Your Visit Code</p>
           <p className="font-mono text-2xl font-bold tracking-wider text-on-navy">{visitCode}</p>
-          <p className="font-mono text-[11px] text-on-navy/40 mt-1">Show this code at the gate</p>
+          <p className="font-mono text-[11px] text-on-navy/75 mt-1">Show this code at the gate</p>
         </div>
       </div>
     </div>

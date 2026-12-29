@@ -63,7 +63,7 @@ export default function InvitationDetailPage() {
         title="Invitation Details"
         action={
           invitation.status === "pending" && (
-            <button onClick={() => setShowCancel(true)} className="focus-ring rounded-card border border-red-300 px-4 py-2 text-sm text-red-700 hover:bg-red-50">
+            <button onClick={() => setShowCancel(true)} className="focus-ring rounded-card border border-red-300 px-4 py-2 text-sm text-danger hover:bg-danger/10">
               Cancel Invitation
             </button>
           )
@@ -73,44 +73,44 @@ export default function InvitationDetailPage() {
       <div className="mt-8 max-w-lg">
         <div className="rounded-card border border-ink/15 bg-paper-dim p-6 space-y-4">
           <div className="flex justify-between border-b border-ink/10 pb-3">
-            <span className="text-sm text-ink/60">Visitor</span>
+            <span className="text-sm text-ink/65">Visitor</span>
             <span className="text-sm font-medium text-ink">{invitation.visitor?.full_name || invitation.visitor_email}</span>
           </div>
           <div className="flex justify-between border-b border-ink/10 pb-3">
-            <span className="text-sm text-ink/60">Email</span>
+            <span className="text-sm text-ink/65">Email</span>
             <span className="text-sm text-ink">{invitation.visitor_email}</span>
           </div>
           <div className="flex justify-between border-b border-ink/10 pb-3">
-            <span className="text-sm text-ink/60">Room</span>
+            <span className="text-sm text-ink/65">Room</span>
             <span className="text-sm font-medium text-ink">{invitation.room?.room_number}, {invitation.room?.block}</span>
           </div>
           <div className="flex justify-between border-b border-ink/10 pb-3">
-            <span className="text-sm text-ink/60">Status</span>
+            <span className="text-sm text-ink/65">Status</span>
             <StatusBadge status={invitation.status} type="invitation" />
           </div>
           <div className="flex justify-between border-b border-ink/10 pb-3">
-            <span className="text-sm text-ink/60">Arrival Date</span>
+            <span className="text-sm text-ink/65">Arrival Date</span>
             <span className="text-sm text-ink">{formatDate(invitation.visit_start)}</span>
           </div>
           {invitation.reason && (
             <div className="flex justify-between border-b border-ink/10 pb-3">
-              <span className="text-sm text-ink/60">Reason</span>
+              <span className="text-sm text-ink/65">Reason</span>
               <span className="text-sm text-ink">{invitation.reason}</span>
             </div>
           )}
           {invitation.vehicle_registration && (
             <div className="flex justify-between border-b border-ink/10 pb-3">
-              <span className="text-sm text-ink/60">Vehicle</span>
+              <span className="text-sm text-ink/65">Vehicle</span>
               <span className="text-sm text-ink">{invitation.vehicle_registration}</span>
             </div>
           )}
           <div className="flex justify-between pb-1">
-            <span className="text-sm text-ink/60">Created</span>
+            <span className="text-sm text-ink/65">Created</span>
             <span className="text-sm text-ink">{formatDateTime(invitation.created_at)}</span>
           </div>
         </div>
 
-        <p className="mt-6 text-sm text-ink/40">
+        <p className="mt-6 text-sm text-ink/65">
           The guard will check out the visitor when they leave. A new invitation is required for future visits.
         </p>
       </div>

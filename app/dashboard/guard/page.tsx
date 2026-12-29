@@ -76,7 +76,7 @@ export default function GuardDashboard() {
       </div>
 
       <div className="mt-8 flex flex-wrap gap-3">
-        <a href="/dashboard/guard/verify" className="focus-ring rounded-card bg-navy px-5 py-2.5 text-sm font-medium text-on-navy hover:bg-navy-light">
+        <a href="/dashboard/guard/verify" className="focus-ring rounded-card bg-azure px-5 py-2.5 text-sm font-medium text-on-navy hover:bg-azure-strong">
           Verify Visitor
         </a>
         <a href="/dashboard/guard/deliveries" className="focus-ring rounded-card border border-ink/20 px-5 py-2.5 text-sm text-ink hover:border-ink/40">
@@ -96,7 +96,7 @@ export default function GuardDashboard() {
           <div className="mt-4 overflow-x-auto rounded-card border border-ink/15">
             <table className="w-full min-w-[400px] border-collapse text-left">
               <thead>
-                <tr className="border-b border-ink/15 bg-paper-dim text-sm text-ink/60">
+                <tr className="border-b border-ink/15 bg-paper-dim text-sm text-ink/65">
                   <th className="px-4 py-3 font-medium">Time</th>
                   <th className="px-4 py-3 font-medium">Visitor</th>
                   <th className="px-4 py-3 font-medium">Action</th>

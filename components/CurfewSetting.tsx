@@ -36,7 +36,7 @@ export default function CurfewSetting({ initialCurfew }: { initialCurfew: string
       <label htmlFor="curfew" className="text-sm font-medium text-ink">
         Visitors must leave by
       </label>
-      <p id="curfew-help" className="mt-1 text-sm text-ink/60">
+      <p id="curfew-help" className="mt-1 text-sm text-ink/65">
         Admins, guards and the host are told about visitors who are still inside after this time.
         Leave it empty to go by the end of each visit instead.
       </p>
@@ -52,7 +52,7 @@ export default function CurfewSetting({ initialCurfew }: { initialCurfew: string
         <button
           type="submit"
           disabled={saving || curfew === saved}
-          className="focus-ring rounded-card bg-navy px-4 py-2 text-sm font-medium text-on-navy hover:bg-navy-light disabled:opacity-50"
+          className="focus-ring rounded-card bg-azure px-4 py-2 text-sm font-medium text-on-navy hover:bg-azure-strong disabled:opacity-50"
         >
           {saving ? "Saving…" : "Save curfew"}
         </button>

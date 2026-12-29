@@ -25,7 +25,7 @@ export default function CtaFooter() {
           <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
             <Link
               href="/login"
-              className="focus-ring rounded-card bg-navy px-6 py-3.5 font-body text-[15px] font-medium text-on-navy transition-colors hover:bg-navy-light"
+              className="focus-ring rounded-card bg-azure px-6 py-3.5 font-body text-[15px] font-medium text-on-navy transition-colors hover:bg-azure-strong"
             >
               Log in
             </Link>
@@ -51,7 +51,7 @@ export default function CtaFooter() {
             <Link href="/dashboard/guard" className="focus-ring rounded-sm hover:text-on-navy">Guard</Link>
           </div>
         </div>
-        <div className="border-t border-on-navy/10 px-6 py-5 text-xs text-on-navy/50 md:px-10">
+        <div className="border-t border-on-navy/10 px-6 py-5 text-xs text-on-navy/75 md:px-10">
           &copy; {new Date().getFullYear()} ViFlow.
         </div>
       </footer>

@@ -156,7 +156,7 @@ function RegisterContent() {
           </Link>
           <p className="mt-4 font-mono text-[13px] text-azure-dark">Visitor Registration</p>
           {inviteInfo && (
-            <p className="mt-2 text-sm text-ink/50">
+            <p className="mt-2 text-sm text-ink/65">
               You&apos;ve been invited by <span className="font-medium text-ink">{inviteInfo.residentName}</span>
               {inviteInfo.roomLabel && <> &middot; {inviteInfo.roomLabel}</>}
             </p>
@@ -171,18 +171,18 @@ function RegisterContent() {
 
         {loadingInvite ? (
           <div className="py-12 text-center">
-            <p className="font-mono text-sm text-ink/50">Loading invitation details…</p>
+            <p className="font-mono text-sm text-ink/65">Loading invitation details…</p>
           </div>
         ) : submitting ? (
           <div className="py-12 text-center">
-            <p className="font-mono text-sm text-ink/50">Submitting your registration…</p>
+            <p className="font-mono text-sm text-ink/65">Submitting your registration…</p>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-8">
             {/* Personal Info */}
             <div className="rounded-card border border-ink/15 bg-paper-dim p-6">
               <h2 className="font-display text-xl text-ink">Personal Information</h2>
-              <p className="mt-1 text-sm text-ink/50">Your name, email, and phone number.</p>
+              <p className="mt-1 text-sm text-ink/65">Your name, email, and phone number.</p>
               <div className="mt-5 space-y-4">
                 <FormField label="Full Name" htmlFor="fullName" required>
                   <Input
@@ -220,7 +220,7 @@ function RegisterContent() {
             {/* Identity */}
             <div className="rounded-card border border-ink/15 bg-paper-dim p-6">
               <h2 className="font-display text-xl text-ink">Identity</h2>
-              <p className="mt-1 text-sm text-ink/50">Your identification details for verification at the gate.</p>
+              <p className="mt-1 text-sm text-ink/65">Your identification details for verification at the gate.</p>
               <div className="mt-5 space-y-4">
                 <FormField label="ID Type" htmlFor="idType" required>
                   <Select
@@ -262,7 +262,7 @@ function RegisterContent() {
             {/* Vehicle */}
             <div className="rounded-card border border-ink/15 bg-paper-dim p-6">
               <h2 className="font-display text-xl text-ink">Vehicle</h2>
-              <p className="mt-1 text-sm text-ink/50">If you will be arriving by vehicle. Write N/A if you have no vehicle.</p>
+              <p className="mt-1 text-sm text-ink/65">If you will be arriving by vehicle. Write N/A if you have no vehicle.</p>
               <div className="mt-5">
                 <FormField label="Registration Number" htmlFor="plate" required helpText="Write N/A if you have no vehicle">
                   <Input
@@ -280,32 +280,32 @@ function RegisterContent() {
             {/* Review */}
             <div className="rounded-card border border-ink/15 bg-paper-dim p-6">
               <h2 className="font-display text-xl text-ink">Review</h2>
-              <p className="mt-1 text-sm text-ink/50">Confirm your details before submitting.</p>
+              <p className="mt-1 text-sm text-ink/65">Confirm your details before submitting.</p>
               <div className="mt-5 space-y-3">
                 <div className="flex justify-between border-b border-ink/10 pb-2">
-                  <span className="text-sm text-ink/60">Name</span>
+                  <span className="text-sm text-ink/65">Name</span>
                   <span className="text-sm font-medium text-ink">{data.fullName || "—"}</span>
                 </div>
                 <div className="flex justify-between border-b border-ink/10 pb-2">
-                  <span className="text-sm text-ink/60">Email</span>
+                  <span className="text-sm text-ink/65">Email</span>
                   <span className="text-sm font-medium text-ink">{data.email || "—"}</span>
                 </div>
                 <div className="flex justify-between border-b border-ink/10 pb-2">
-                  <span className="text-sm text-ink/60">Phone</span>
+                  <span className="text-sm text-ink/65">Phone</span>
                   <span className="text-sm font-medium text-ink">{data.phone || "—"}</span>
                 </div>
                 <div className="flex justify-between border-b border-ink/10 pb-2">
-                  <span className="text-sm text-ink/60">ID Type</span>
+                  <span className="text-sm text-ink/65">ID Type</span>
                   <span className="text-sm font-medium text-ink">
                     {data.idType === "passport" ? "Passport" : data.idType === "drivers_license" ? "Driver's License" : "National ID"}
                   </span>
                 </div>
                 <div className="flex justify-between border-b border-ink/10 pb-2">
-                  <span className="text-sm text-ink/60">ID Number</span>
+                  <span className="text-sm text-ink/65">ID Number</span>
                   <span className="text-sm font-medium text-ink">{data.idNumber || "—"}</span>
                 </div>
                 <div className="flex justify-between pb-1">
-                  <span className="text-sm text-ink/60">Vehicle</span>
+                  <span className="text-sm text-ink/65">Vehicle</span>
                   <span className="text-sm font-medium text-ink">{data.vehiclePlate || "N/A"}</span>
                 </div>
               </div>
@@ -335,7 +335,7 @@ function RegisterContent() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="focus-ring rounded-card bg-navy px-5 py-2.5 text-sm font-medium text-on-navy hover:bg-navy-light disabled:opacity-60"
+                className="focus-ring rounded-card bg-azure px-5 py-2.5 text-sm font-medium text-on-navy hover:bg-azure-strong disabled:opacity-60"
               >
                 {submitting ? "Submitting…" : "Complete Registration"}
               </button>
@@ -354,7 +354,7 @@ export default function RegisterPage() {
   return (
     <Suspense fallback={
       <div className="flex min-h-screen items-center justify-center bg-paper">
-        <p className="font-mono text-sm text-ink/50">Loading…</p>
+        <p className="font-mono text-sm text-ink/65">Loading…</p>
       </div>
     }>
       <RegisterContent />

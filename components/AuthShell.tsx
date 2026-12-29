@@ -32,7 +32,7 @@ export default function AuthShell({
 
         <div className="mt-9 max-w-sm">{children}</div>
 
-        <p className="mt-8 text-sm text-ink/60">{footer}</p>
+        <p className="mt-8 text-sm text-ink/65">{footer}</p>
       </div>
 
       <div className="relative hidden items-center justify-center overflow-hidden bg-navy md:flex">
@@ -55,18 +55,18 @@ export default function AuthShell({
           <div className="flex justify-center pt-4">
             <div className="hole-punch bg-navy-light shadow-[inset_0_2px_3px_rgba(0,0,0,0.4)]" />
           </div>
-          <div className="perf-edge-bottom px-6 pb-7 pt-3" style={{ ["--perf-bg" as string]: "#1E3D66" }}>
+          <div className="perf-edge-bottom px-6 pb-7 pt-3" style={{ ["--perf-bg" as string]: "#1E3A8A" }}>
             <p className="font-mono text-[11px] uppercase text-azure-light">Resident</p>
             <h2 className="mt-2 font-display text-2xl italic">Tendai Wanjiru</h2>
             <p className="mt-1 text-sm text-on-navy/70">Room 214, Block C</p>
             <div className="mt-6 flex items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-sage-light" />
-              <span className="font-mono text-[11px] uppercase text-on-navy/60">
+              <span className="font-mono text-[11px] uppercase text-on-navy/75">
                 2 visits authorized today
               </span>
             </div>
           </div>
-          <div className="bg-navy px-6 py-3 text-[11px] font-mono text-on-navy/50">
+          <div className="bg-navy px-6 py-3 text-[11px] font-mono text-on-navy/75">
             One profile. Access earned each visit.
           </div>
         </div>

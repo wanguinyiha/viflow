@@ -67,7 +67,7 @@ export default function RoomImport({ onImported }: { onImported: () => void }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="focus-ring rounded-card bg-navy px-4 py-2 text-sm font-medium text-on-navy hover:bg-navy-light"
+        className="focus-ring rounded-card bg-azure px-4 py-2 text-sm font-medium text-on-navy hover:bg-azure-strong"
       >
         Import rooms
       </button>
@@ -127,7 +127,7 @@ export default function RoomImport({ onImported }: { onImported: () => void }) {
                       {preview.added.map((room) => (
                         <li key={room.line} className="flex justify-between gap-3 py-1.5">
                           <span>{roomLabel(room)}</span>
-                          <span className="text-ink/60">
+                          <span className="text-ink/65">
                             Floor {room.floor}, {room.capacity}{" "}
                             {room.capacity === 1 ? "place" : "places"}
                           </span>
@@ -151,7 +151,7 @@ export default function RoomImport({ onImported }: { onImported: () => void }) {
                 type="button"
                 onClick={save}
                 disabled={busy || !preview || preview.errors.length > 0 || preview.added.length === 0}
-                className="focus-ring rounded-card bg-navy px-4 py-2 font-medium text-on-navy hover:bg-navy-light disabled:opacity-50"
+                className="focus-ring rounded-card bg-azure px-4 py-2 font-medium text-on-navy hover:bg-azure-strong disabled:opacity-50"
               >
                 {busy ? "Working…" : "Add rooms"}
               </button>

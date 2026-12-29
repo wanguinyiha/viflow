@@ -188,7 +188,7 @@ export default function ResidentsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="font-display text-3xl italic text-ink">Residents</h1>
-          <p className="mt-1 text-sm text-ink/50">Manage resident profiles and room assignments.</p>
+          <p className="mt-1 text-sm text-ink/65">Manage resident profiles and room assignments.</p>
         </div>
       </div>
 
@@ -196,8 +196,8 @@ export default function ResidentsPage() {
 
       <div className="mt-6 flex flex-wrap gap-3">
         <input type="text" placeholder="Search by name, email, or room…" value={search} onChange={(e) => setSearch(e.target.value)}
-          className="focus-ring rounded-card border border-ink/15 bg-paper px-4 py-2 text-sm text-ink placeholder:text-ink/40 w-64" />
-        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}
+          className="focus-ring rounded-card border border-ink/15 bg-paper px-4 py-2 text-sm text-ink placeholder:text-ink/65 w-64" />
+        <select aria-label="Filter by status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}
           className="focus-ring rounded-card border border-ink/15 bg-paper px-4 py-2 text-sm">
           <option value="">All statuses</option>
           <option value="active">Active</option>
@@ -226,7 +226,7 @@ export default function ResidentsPage() {
                     </div>
                     <div>
                       <p className="font-medium text-ink">{r.profile?.full_name ?? "Unknown"}</p>
-                      <p className="text-xs text-ink/50">{r.profile?.email}</p>
+                      <p className="text-xs text-ink/65">{r.profile?.email}</p>
                     </div>
                   </div>
                 </td>
@@ -236,28 +236,28 @@ export default function ResidentsPage() {
                       Block {r.room.block} — Room {r.room.room_number.replace(/^[AB]-/, "")}
                     </span>
                   ) : (
-                    <span className="text-ink/40 text-xs">Unassigned</span>
+                    <span className="text-ink/65 text-xs">Unassigned</span>
                   )}
                 </td>
                 <td className="px-4 py-3">
-                  <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${r.status === "active" ? "bg-sage/20 text-ink" : "bg-ink/10 text-ink/40"}`}>
+                  <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${r.status === "active" ? "bg-sage/20 text-ink" : "bg-ink/10 text-ink/65"}`}>
                     {r.status}
                   </span>
                 </td>
-                <td className="px-4 py-3 text-ink/60 font-mono text-xs">{r.student_number ?? "—"}</td>
+                <td className="px-4 py-3 text-ink/65 font-mono text-xs">{r.student_number ?? "—"}</td>
                 <td className="px-4 py-3 text-right space-x-2">
-                  <button onClick={() => setSelectedResident(r)} className="text-xs text-ink/50 hover:text-ink">View</button>
+                  <button onClick={() => setSelectedResident(r)} className="text-xs text-ink/65 hover:text-ink">View</button>
                   {!r.room && (
-                    <button onClick={() => openAssignRoom(r)} className="text-xs text-azure hover:text-azure-dark">Assign Room</button>
+                    <button onClick={() => openAssignRoom(r)} className="text-xs text-azure-dark hover:underline">Assign Room</button>
                   )}
                   {r.room && (
-                    <button onClick={() => openChangeRoom(r)} className="text-xs text-ink/50 hover:text-ink">Change Room</button>
+                    <button onClick={() => openChangeRoom(r)} className="text-xs text-ink/65 hover:text-ink">Change Room</button>
                   )}
                 </td>
               </tr>
             ))}
             {filtered.length === 0 && (
-              <tr><td colSpan={5} className="px-4 py-8 text-center text-ink/40">No residents found.</td></tr>
+              <tr><td colSpan={5} className="px-4 py-8 text-center text-ink/65">No residents found.</td></tr>
             )}
           </tbody>
         </table>
@@ -273,19 +273,19 @@ export default function ResidentsPage() {
               </div>
               <div>
                 <p className="font-display text-lg text-ink">{selectedResident.profile?.full_name ?? "Unknown"}</p>
-                <p className="text-sm text-ink/50">{selectedResident.profile?.email}</p>
+                <p className="text-sm text-ink/65">{selectedResident.profile?.email}</p>
               </div>
             </div>
 
             <dl className="grid grid-cols-2 gap-4 text-sm">
-              <div><dt className="text-ink/50">Phone</dt><dd className="font-medium text-ink">{selectedResident.profile?.phone || "—"}</dd></div>
-              <div><dt className="text-ink/50">Status</dt><dd>
-                <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${selectedResident.status === "active" ? "bg-sage/20 text-ink" : "bg-ink/10 text-ink/40"}`}>
+              <div><dt className="text-ink/65">Phone</dt><dd className="font-medium text-ink">{selectedResident.profile?.phone || "—"}</dd></div>
+              <div><dt className="text-ink/65">Status</dt><dd>
+                <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${selectedResident.status === "active" ? "bg-sage/20 text-ink" : "bg-ink/10 text-ink/65"}`}>
                   {selectedResident.status}
                 </span>
               </dd></div>
-              <div><dt className="text-ink/50">Student #</dt><dd className="font-mono text-ink">{selectedResident.student_number || "—"}</dd></div>
-              <div><dt className="text-ink/50">Created</dt><dd className="text-ink">{formatDate(selectedResident.created_at)}</dd></div>
+              <div><dt className="text-ink/65">Student #</dt><dd className="font-mono text-ink">{selectedResident.student_number || "—"}</dd></div>
+              <div><dt className="text-ink/65">Created</dt><dd className="text-ink">{formatDate(selectedResident.created_at)}</dd></div>
             </dl>
 
             <div className="border-t border-ink/10 pt-4">
@@ -303,16 +303,16 @@ export default function ResidentsPage() {
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="font-medium text-ink">Block {selectedResident.room.block} — Room {selectedResident.room.room_number.replace(/^[AB]-/, "")}</p>
-                      <p className="text-sm text-ink/50">Floor {selectedResident.room.floor}</p>
+                      <p className="text-sm text-ink/65">Floor {selectedResident.room.floor}</p>
                     </div>
                     <div className="space-x-2">
-                      <button onClick={() => { setSelectedResident(null); openChangeRoom(selectedResident); }} className="text-xs text-ink/50 hover:text-ink">Change</button>
-                      <button onClick={() => handleUnassignRoom(selectedResident)} className="text-xs text-red-500 hover:text-red-700">Unassign</button>
+                      <button onClick={() => { setSelectedResident(null); openChangeRoom(selectedResident); }} className="text-xs text-ink/65 hover:text-ink">Change</button>
+                      <button onClick={() => handleUnassignRoom(selectedResident)} className="text-xs text-danger hover:underline">Unassign</button>
                     </div>
                   </div>
                 </div>
               ) : (
-                <p className="mt-3 text-sm text-ink/40">No room assigned.</p>
+                <p className="mt-3 text-sm text-ink/65">No room assigned.</p>
               )}
             </div>
           </div>
@@ -322,7 +322,7 @@ export default function ResidentsPage() {
       {/* Assign Room Modal */}
       <Modal open={showAssign} onClose={() => { setShowAssign(false); setAssignTarget(null); setSelectedRoomId(""); }} title="Assign Room">
         <div className="space-y-4">
-          <p className="text-sm text-ink/60">Select a room with space for {assignTarget?.profile?.full_name}.</p>
+          <p className="text-sm text-ink/65">Select a room with space for {assignTarget?.profile?.full_name}.</p>
           <div>
             <label htmlFor="assign-room" className="block text-sm font-medium text-ink mb-1">Room</label>
             <RoomSelect id="assign-room" rooms={availableRooms} value={selectedRoomId} onChange={setSelectedRoomId} />
@@ -331,7 +331,7 @@ export default function ResidentsPage() {
             <button type="button" onClick={() => { setShowAssign(false); setAssignTarget(null); setSelectedRoomId(""); }}
               className="focus-ring rounded-card border border-ink/15 px-4 py-2 text-sm font-medium text-ink hover:bg-ink/5">Cancel</button>
             <button onClick={handleAssignRoom} disabled={!selectedRoomId || assigning}
-              className="focus-ring rounded-card bg-navy px-4 py-2 text-sm font-medium text-on-navy hover:bg-navy-light disabled:opacity-50">
+              className="focus-ring rounded-card bg-azure px-4 py-2 text-sm font-medium text-on-navy hover:bg-azure-strong disabled:opacity-50">
               {assigning ? "Assigning…" : "Assign Room"}
             </button>
           </div>
@@ -341,7 +341,7 @@ export default function ResidentsPage() {
       {/* Change Room Modal */}
       <Modal open={showChangeRoom} onClose={() => { setShowChangeRoom(false); setChangeTarget(null); setNewRoomId(""); }} title="Change Room">
         <div className="space-y-4">
-          <p className="text-sm text-ink/60">
+          <p className="text-sm text-ink/65">
             Change room for {changeTarget?.profile?.full_name}.
             {changeTarget?.room && ` Currently in Block ${changeTarget.room.block} — Room ${changeTarget.room.room_number.replace(/^[AB]-/, "")}.`}
           </p>
@@ -353,7 +353,7 @@ export default function ResidentsPage() {
             <button type="button" onClick={() => { setShowChangeRoom(false); setChangeTarget(null); setNewRoomId(""); }}
               className="focus-ring rounded-card border border-ink/15 px-4 py-2 text-sm font-medium text-ink hover:bg-ink/5">Cancel</button>
             <button onClick={handleChangeRoom} disabled={!newRoomId || changing}
-              className="focus-ring rounded-card bg-navy px-4 py-2 text-sm font-medium text-on-navy hover:bg-navy-light disabled:opacity-50">
+              className="focus-ring rounded-card bg-azure px-4 py-2 text-sm font-medium text-on-navy hover:bg-azure-strong disabled:opacity-50">
               {changing ? "Changing…" : "Change Room"}
             </button>
           </div>

@@ -16,11 +16,15 @@ const failuresKey = (email: string) => `login-failures:${email.trim().toLowerCas
 
 export const forgetLoginFailures = (email: string) => clearRateLimit(failuresKey(email));
 
-/** Returns the account when the password is right and the account is in use. */
+/**
+ * Returns the account when the password is right and the account is in use.
+ * "limited" is also what an unknown email gets, so it says nothing about who
+ * has an account.
+ */
 export async function checkLogin(email: string, password: string) {
   // Counted before the check, so guesses made at the same time all count.
   const attempts = await rateLimit(failuresKey(email), MAX_FAILURES, FAILURE_WINDOW_MS);
-  if (!attempts.ok) return null;
+  if (!attempts.ok) return "limited" as const;
 
   const [profile] = await db
     .select()

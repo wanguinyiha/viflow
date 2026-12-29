@@ -90,7 +90,7 @@ function ResidentPicker({ onPick }: { onPick: (resident: Resident) => void }) {
         <p role="alert" className="mt-2 text-sm text-red-700">The search failed. Check the connection.</p>
       )}
       {result?.residents?.length === 0 && (
-        <p className="mt-2 text-sm text-ink/60">No resident found.</p>
+        <p className="mt-2 text-sm text-ink/65">No resident found.</p>
       )}
       {!!result?.residents?.length && (
         <ul aria-label="Residents found" className="mt-2 divide-y divide-ink/10 rounded-card border border-ink/15 bg-paper">
@@ -102,7 +102,7 @@ function ResidentPicker({ onPick }: { onPick: (resident: Resident) => void }) {
                 className="focus-ring w-full px-3.5 py-2.5 text-left text-sm hover:bg-ink/5"
               >
                 <span className="font-medium text-ink">{resident.name}</span>{" "}
-                <span className="text-ink/60">{roomLabel(resident)}</span>
+                <span className="text-ink/65">{roomLabel(resident)}</span>
               </button>
             </li>
           ))}
@@ -205,7 +205,7 @@ export default function DeliveriesPage() {
             <div className="flex items-start justify-between gap-4 rounded-card border border-ink/15 bg-paper px-3.5 py-2.5 text-sm">
               <p>
                 For <strong className="text-ink">{resident.name}</strong>
-                <span className="block text-ink/60">{roomLabel(resident)}</span>
+                <span className="block text-ink/65">{roomLabel(resident)}</span>
               </p>
               <button type="button" onClick={() => setResident(null)} className="focus-ring rounded-sm text-azure-dark hover:underline">
                 Change
@@ -241,7 +241,7 @@ export default function DeliveriesPage() {
           <button
             type="submit"
             disabled={saving || !resident || (!!match && !different)}
-            className="focus-ring w-full rounded-card bg-sage px-4 py-2.5 text-sm font-medium text-on-navy hover:bg-sage-dim disabled:opacity-60"
+            className="focus-ring w-full rounded-card bg-sage px-4 py-2.5 text-sm font-medium text-on-navy hover:opacity-90 disabled:opacity-60"
           >
             {saving ? "Saving…" : "Let in"}
           </button>
@@ -261,7 +261,7 @@ export default function DeliveriesPage() {
                     <div className="text-sm text-ink/70">
                       <p className="text-base font-medium text-ink">
                         {d.name}
-                        {d.company && <span className="font-normal text-ink/60"> · {d.company}</span>}
+                        {d.company && <span className="font-normal text-ink/65"> · {d.company}</span>}
                       </p>
                       <p>For {d.host_name}, {roomLabel(d)}</p>
                       <p className="mb-1">In since {formatTime(d.since)}, until {formatTime(d.leave_by)}</p>
@@ -270,7 +270,7 @@ export default function DeliveriesPage() {
                     <button
                       onClick={() => markLeft(d)}
                       aria-label={`${d.name} has left`}
-                      className="focus-ring shrink-0 rounded-card bg-navy px-4 py-2.5 text-sm font-medium text-on-navy hover:bg-navy-light"
+                      className="focus-ring shrink-0 rounded-card bg-azure px-4 py-2.5 text-sm font-medium text-on-navy hover:bg-azure-strong"
                     >
                       Left
                     </button>

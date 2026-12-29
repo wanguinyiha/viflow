@@ -56,7 +56,7 @@ export default function ActivityReviewPage() {
           <div className="overflow-x-auto rounded-card border border-ink/15">
             <table className="w-full border-collapse text-left">
               <thead>
-                <tr className="border-b border-ink/15 bg-paper-dim text-sm text-ink/60">
+                <tr className="border-b border-ink/15 bg-paper-dim text-sm text-ink/65">
                   <th className="px-4 py-3 font-medium">Visitor</th>
                   <th className="px-4 py-3 font-medium">Reason</th>
                   <th className="px-4 py-3 font-medium">Status</th>
@@ -68,7 +68,7 @@ export default function ActivityReviewPage() {
                   <tr key={r.id} className="border-b border-ink/5 last:border-b-0">
                     <td className="px-4 py-3">
                       <p className="text-[15px] text-ink">{r.visitor?.full_name ?? "—"}</p>
-                      <p className="text-xs text-ink/50">{r.visitor?.email}</p>
+                      <p className="text-xs text-ink/65">{r.visitor?.email}</p>
                     </td>
                     <td className="px-4 py-3 text-sm text-ink/70">{r.reason}</td>
                     <td className="px-4 py-3">

@@ -1,40 +1,36 @@
 import type { InvitationStatus, VisitStatus, VerificationStatus } from "@/lib/types";
 
-const invitationStyles: Record<InvitationStatus, string> = {
-  pending: "bg-azure/10 text-azure-dark border-azure/20",
-  accepted: "bg-sage/10 text-sage-dim border-sage/20",
-  declined: "bg-red-50 text-red-700 border-red-200",
-  expired: "bg-ink/5 text-ink/50 border-ink/10",
-  cancelled: "bg-red-50 text-red-600 border-red-200",
+/** Green = fine, amber = waiting, red = no entry, grey = over. Nothing else uses these colours. */
+const good = "border-emerald-200 bg-emerald-50 text-emerald-800";
+const waiting = "border-amber-200 bg-amber-50 text-amber-900";
+const bad = "border-red-200 bg-red-50 text-red-800";
+const over = "border-slate-200 bg-slate-100 text-slate-700";
+const plain = "border-blue-200 bg-blue-50 text-blue-800";
+
+const styles: {
+  invitation: Record<InvitationStatus, string>;
+  visit: Record<VisitStatus, string>;
+  verification: Record<VerificationStatus, string>;
+  role: Record<string, string>;
+} = {
+  invitation: { pending: waiting, accepted: good, declined: bad, expired: bad, cancelled: bad },
+  visit: {
+    pending: waiting,
+    authorized: waiting,
+    checked_in: good,
+    checked_out: over,
+    cancelled: bad,
+    expired: bad,
+    denied: bad,
+  },
+  verification: { pending: waiting, verified: good, rejected: bad },
+  role: { visitor: plain, resident: plain, guard: plain, admin: plain },
 };
 
-const visitStyles: Record<VisitStatus, string> = {
-  pending: "bg-azure/10 text-azure-dark border-azure/20",
-  authorized: "bg-azure/10 text-azure-dark border-azure/20",
-  checked_in: "bg-blue-50 text-blue-700 border-blue-200",
-  checked_out: "bg-ink/5 text-ink/50 border-ink/10",
-  cancelled: "bg-red-50 text-red-600 border-red-200",
-  expired: "bg-ink/5 text-ink/50 border-ink/10",
-  denied: "bg-red-50 text-red-700 border-red-200",
-};
-
-const visitLabels: Partial<Record<VisitStatus, string>> = {
+const visitLabels: Record<string, string> = {
   checked_in: "Active",
-  authorized: "Pending Approval",
+  authorized: "Expected",
   checked_out: "Completed",
-};
-
-const verificationStyles: Record<VerificationStatus, string> = {
-  pending: "bg-azure/10 text-azure-dark border-azure/20",
-  verified: "bg-sage/10 text-sage-dim border-sage/20",
-  rejected: "bg-red-50 text-red-700 border-red-200",
-};
-
-const roleStyles: Record<string, string> = {
-  visitor: "bg-azure/10 text-azure-dark border-azure/20",
-  resident: "bg-sage/10 text-sage-dim border-sage/20",
-  guard: "bg-blue-50 text-blue-700 border-blue-200",
-  admin: "bg-purple-50 text-purple-700 border-purple-200",
 };
 
 export function StatusBadge({
@@ -44,21 +40,13 @@ export function StatusBadge({
   status: string;
   type?: "invitation" | "visit" | "verification" | "role";
 }) {
-  let styles = "bg-ink/5 text-ink/50 border-ink/10";
-  let label = status.replace(/_/g, " ");
-  if (type === "invitation") {
-    styles = invitationStyles[status as InvitationStatus] ?? styles;
-  } else if (type === "visit") {
-    styles = visitStyles[status as VisitStatus] ?? styles;
-    label = visitLabels[status as VisitStatus] ?? label;
-  } else if (type === "verification") {
-    styles = verificationStyles[status as VerificationStatus] ?? styles;
-  } else if (type === "role") {
-    styles = roleStyles[status] ?? styles;
-  }
+  const style = (styles[type] as Record<string, string>)[status] ?? over;
+  const label = (type === "visit" && visitLabels[status]) || status.replace(/_/g, " ");
 
   return (
-    <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-xs uppercase ${styles}`}>
+    <span
+      className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 font-mono text-xs uppercase ${style}`}
+    >
       {label}
     </span>
   );

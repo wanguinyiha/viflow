@@ -88,7 +88,7 @@ export default function AdminVehiclesPage() {
           className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-xs uppercase ${
             row.is_active
               ? "bg-sage/10 text-sage-dim border-sage/20"
-              : "bg-ink/5 text-ink/50 border-ink/10"
+              : "bg-ink/5 text-ink/65 border-ink/10"
           }`}
         >
           {row.is_active ? "Active" : "Inactive"}
@@ -151,7 +151,7 @@ export default function AdminVehiclesPage() {
                 className={`mt-1 inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-xs uppercase ${
                   selectedVehicle.is_active
                     ? "bg-sage/10 text-sage-dim border-sage/20"
-                    : "bg-ink/5 text-ink/50 border-ink/10"
+                    : "bg-ink/5 text-ink/65 border-ink/10"
                 }`}
               >
                 {selectedVehicle.is_active ? "Active" : "Inactive"}
@@ -162,25 +162,25 @@ export default function AdminVehiclesPage() {
               <h3 className="font-display text-lg text-ink">Vehicle Info</h3>
               <div className="mt-3 grid grid-cols-2 gap-4 text-sm">
                 {/* <div>
-                  <span className="text-ink/50">Make</span>
+                  <span className="text-ink/65">Make</span>
                   <p className="font-medium text-ink">
                     {selectedVehicle.make ?? "\u2014"}
                   </p>
                 </div>
                 <div>
-                  <span className="text-ink/50">Model</span>
+                  <span className="text-ink/65">Model</span>
                   <p className="font-medium text-ink">
                     {selectedVehicle.model ?? "\u2014"}
                   </p>
                 </div>
                 <div>
-                  <span className="text-ink/50">Color</span>
+                  <span className="text-ink/65">Color</span>
                   <p className="font-medium text-ink">
                     {selectedVehicle.color ?? "\u2014"}
                   </p>
                 </div> */}
                 <div>
-                  <span className="text-ink/50">Registration</span>
+                  <span className="text-ink/65">Registration</span>
                   <p className="font-mono font-medium text-ink">
                     {selectedVehicle.registration_number}
                   </p>
@@ -192,19 +192,19 @@ export default function AdminVehiclesPage() {
               <h3 className="font-display text-lg text-ink">Visitor</h3>
               <div className="mt-3 grid grid-cols-2 gap-4 text-sm">
                 <div>
-                  <span className="text-ink/50">Name</span>
+                  <span className="text-ink/65">Name</span>
                   <p className="font-medium text-ink">
                     {selectedVehicle.visitor?.full_name ?? "\u2014"}
                   </p>
                 </div>
                 <div>
-                  <span className="text-ink/50">Email</span>
+                  <span className="text-ink/65">Email</span>
                   <p className="font-medium text-ink">
                     {selectedVehicle.visitor?.email ?? "\u2014"}
                   </p>
                 </div>
                 <div>
-                  <span className="text-ink/50">Phone</span>
+                  <span className="text-ink/65">Phone</span>
                   <p className="font-medium text-ink">
                     {selectedVehicle.visitor?.phone ?? "\u2014"}
                   </p>
@@ -215,13 +215,13 @@ export default function AdminVehiclesPage() {
             <div className="border-t border-ink/10 pt-4">
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div>
-                  <span className="text-ink/50">Registered</span>
+                  <span className="text-ink/65">Registered</span>
                   <p className="font-medium text-ink">
                     {formatDate(selectedVehicle.created_at)}
                   </p>
                 </div>
                 <div>
-                  <span className="text-ink/50">Last Updated</span>
+                  <span className="text-ink/65">Last Updated</span>
                   <p className="font-medium text-ink">
                     {formatDate(selectedVehicle.updated_at)}
                   </p>

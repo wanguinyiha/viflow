@@ -17,7 +17,7 @@ export default function Privacy() {
           <div className="mx-auto max-w-3xl px-6 py-20 md:px-10 md:py-28">
             <p className="font-mono text-[13px] text-azure-dark">Legal</p>
             <h1 className="mt-4 font-display text-4xl italic text-ink">Privacy Policy</h1>
-            <p className="mt-4 text-sm text-ink/50">
+            <p className="mt-4 text-sm text-ink/65">
               Last updated: {policyVersionLabel()} (version {POLICY_VERSION})
             </p>
           </div>
@@ -87,7 +87,7 @@ export default function Privacy() {
                 </p>
               </div>
               <div>
-                <p className="text-sm text-ink/40">
+                <p className="text-sm text-ink/65">
                   This is a placeholder privacy policy. It should be reviewed and replaced with legally approved
                   content before production deployment.
                 </p>

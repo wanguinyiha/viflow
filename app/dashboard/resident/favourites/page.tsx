@@ -199,7 +199,7 @@ export default function FavouritesPage() {
         action={
           <button
             onClick={() => setShowSearch(true)}
-            className="focus-ring rounded-card bg-navy px-4 py-2 text-sm font-medium text-on-navy hover:bg-navy-light"
+            className="focus-ring rounded-card bg-azure px-4 py-2 text-sm font-medium text-on-navy hover:bg-azure-strong"
           >
             Add Favourite
           </button>
@@ -218,7 +218,7 @@ export default function FavouritesPage() {
               <div key={fav.id} className="rounded-card border border-ink/15 bg-paper-dim p-5">
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-full bg-ink/10 text-ink/40 flex items-center justify-center text-sm font-medium">
+                    <div className="h-10 w-10 rounded-full bg-ink/10 text-ink/65 flex items-center justify-center text-sm font-medium">
                       {getDisplayPhoto(fav) ? (
                         <Image src={getDisplayPhoto(fav)!} alt="" unoptimized width={40} height={40} className="h-full w-full rounded-full object-cover" />
                       ) : (
@@ -227,15 +227,15 @@ export default function FavouritesPage() {
                     </div>
                     <div>
                       <p className="text-[15px] font-medium text-ink">{getDisplayName(fav)}</p>
-                      <p className="text-xs text-ink/40">{getDisplayEmail(fav)}</p>
+                      <p className="text-xs text-ink/65">{getDisplayEmail(fav)}</p>
                       {getDisplayPhone(fav) && (
-                        <p className="text-xs text-ink/40">{getDisplayPhone(fav)}</p>
+                        <p className="text-xs text-ink/65">{getDisplayPhone(fav)}</p>
                       )}
                     </div>
                   </div>
                 </div>
                 {fav.label && (
-                  <p className="mt-3 text-xs text-ink/50">{fav.label}</p>
+                  <p className="mt-3 text-xs text-ink/65">{fav.label}</p>
                 )}
                 <div className="mt-4 flex gap-2">
                   <a
@@ -278,7 +278,7 @@ export default function FavouritesPage() {
           </FormField>
 
           {searching && (
-            <p className="mt-3 text-sm text-ink/40">Searching…</p>
+            <p className="mt-3 text-sm text-ink/65">Searching…</p>
           )}
 
           {searchResults.length > 0 && (
@@ -288,20 +288,20 @@ export default function FavouritesPage() {
                 return (
                   <div key={visitor.id} className="flex items-center justify-between px-4 py-3">
                     <div className="flex items-center gap-3">
-                      <div className="h-8 w-8 rounded-full bg-ink/10 text-ink/40 flex items-center justify-center text-xs font-medium">
+                      <div className="h-8 w-8 rounded-full bg-ink/10 text-ink/65 flex items-center justify-center text-xs font-medium">
                         {visitor.full_name.charAt(0)}
                       </div>
                       <div>
                         <p className="text-sm font-medium text-ink">{visitor.full_name}</p>
-                        <p className="text-xs text-ink/40">{visitor.email}</p>
+                        <p className="text-xs text-ink/65">{visitor.email}</p>
                       </div>
                     </div>
                     {alreadyFav ? (
-                      <span className="text-xs text-ink/40">Already added</span>
+                      <span className="text-xs text-ink/65">Already added</span>
                     ) : (
                       <button
                         onClick={() => handleAddFavourite(visitor)}
-                        className="focus-ring rounded-card bg-sage px-3 py-1.5 text-xs font-medium text-on-navy hover:bg-sage-dim"
+                        className="focus-ring rounded-card bg-sage px-3 py-1.5 text-xs font-medium text-on-navy hover:opacity-90"
                       >
                         Add
                       </button>
@@ -313,7 +313,7 @@ export default function FavouritesPage() {
           )}
 
           {searchQuery.trim().length >= 2 && !searching && searchResults.length === 0 && (
-            <p className="mt-3 text-sm text-ink/40">No visitors found.</p>
+            <p className="mt-3 text-sm text-ink/65">No visitors found.</p>
           )}
         </div>
       </Modal>
@@ -338,7 +338,7 @@ export default function FavouritesPage() {
               <button
                 onClick={handleSaveEdit}
                 disabled={saving}
-                className="focus-ring rounded-card bg-navy px-5 py-2.5 text-sm font-medium text-on-navy hover:bg-navy-light disabled:opacity-60"
+                className="focus-ring rounded-card bg-azure px-5 py-2.5 text-sm font-medium text-on-navy hover:bg-azure-strong disabled:opacity-60"
               >
                 {saving ? "Saving…" : "Save Changes"}
               </button>

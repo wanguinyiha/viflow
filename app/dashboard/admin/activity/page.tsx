@@ -81,7 +81,7 @@ export default function ActivityReviewPage() {
       key: "notes",
       label: "Notes",
       render: (row) => (
-        <span className="text-ink/50 truncate max-w-[200px] inline-block">
+        <span className="text-ink/65 truncate max-w-[200px] inline-block">
           {row.notes || "\u2014"}
         </span>
       ),
@@ -106,7 +106,7 @@ export default function ActivityReviewPage() {
           onSearchChange={setSearch}
           searchPlaceholder="Search by notes..."
           filters={
-            <Select
+            <Select aria-label="Filter by action"
               value={actionFilter}
               onChange={(e) => setActionFilter(e.target.value)}
               className="w-auto"
@@ -137,26 +137,26 @@ export default function ActivityReviewPage() {
         {selectedLog && (
           <div className="space-y-6">
             <div className="rounded-card border border-ink/10 bg-paper-dim p-4">
-              <h3 className="font-display text-sm text-ink/50 uppercase tracking-wide">Action</h3>
+              <h3 className="font-display text-sm text-ink/65 uppercase tracking-wide">Action</h3>
               <p className="mt-1 font-mono text-lg text-ink">{formatAction(selectedLog.action)}</p>
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <h3 className="text-sm text-ink/50">Time</h3>
+                <h3 className="text-sm text-ink/65">Time</h3>
                 <p className="mt-1 font-medium text-ink">
                   {formatDateTime(selectedLog.created_at)}
                 </p>
               </div>
               <div>
-                <h3 className="text-sm text-ink/50">Performed By</h3>
+                <h3 className="text-sm text-ink/65">Performed By</h3>
                 <p className="mt-1 font-medium text-ink">
                   {selectedLog.performed_by ?? "\u2014"}
                 </p>
               </div>
               <div>
-                <h3 className="text-sm text-ink/50">Visit ID</h3>
-                <p className="mt-1 font-mono text-xs text-ink/40">
+                <h3 className="text-sm text-ink/65">Visit ID</h3>
+                <p className="mt-1 font-mono text-xs text-ink/65">
                   {selectedLog.visit_id.slice(0, 8)}...
                 </p>
               </div>
@@ -164,24 +164,24 @@ export default function ActivityReviewPage() {
 
             {selectedLog.notes && (
               <div className="border-t border-ink/10 pt-4">
-                <h3 className="text-sm text-ink/50">Notes</h3>
+                <h3 className="text-sm text-ink/65">Notes</h3>
                 <p className="mt-2 text-ink/70">{selectedLog.notes}</p>
               </div>
             )}
 
             {selectedLog.visit && (
               <div className="border-t border-ink/10 pt-4">
-                <h3 className="text-sm text-ink/50">Visit Details</h3>
+                <h3 className="text-sm text-ink/65">Visit Details</h3>
                 <div className="mt-2 rounded-card border border-ink/10 p-3 text-sm">
                   <div className="flex justify-between">
-                    <span className="text-ink/50">Status</span>
+                    <span className="text-ink/65">Status</span>
                     <span className="font-medium text-ink">
                       {selectedLog.visit.status?.replace(/_/g, " ")}
                     </span>
                   </div>
                   {selectedLog.visit.checked_in_at && (
                     <div className="mt-1 flex justify-between">
-                      <span className="text-ink/50">Checked In</span>
+                      <span className="text-ink/65">Checked In</span>
                       <span className="text-ink">
                         {formatDateTime(selectedLog.visit.checked_in_at)}
                       </span>
@@ -189,7 +189,7 @@ export default function ActivityReviewPage() {
                   )}
                   {selectedLog.visit.checked_out_at && (
                     <div className="mt-1 flex justify-between">
-                      <span className="text-ink/50">Checked Out</span>
+                      <span className="text-ink/65">Checked Out</span>
                       <span className="text-ink">
                         {formatDateTime(selectedLog.visit.checked_out_at)}
                       </span>

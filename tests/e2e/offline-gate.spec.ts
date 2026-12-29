@@ -66,7 +66,7 @@ test("a guard checks a visitor in and out without a connection", async ({ page, 
   await context.setOffline(false);
   await expect(saved).toHaveCount(0, { timeout: 15_000 });
   await verify();
-  await expect(page.getByText("checked out", { exact: true })).toBeVisible();
+  await expect(page.getByText("Completed", { exact: true })).toBeVisible();
 });
 
 test("an edited offline list is not trusted", async ({ page, context }) => {

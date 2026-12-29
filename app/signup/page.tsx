@@ -42,8 +42,8 @@ export default function Signup() {
     }
 
     // Auto sign-in so new users land straight on their dashboard
-    const result = await signIn(email, password);
-    if (result?.error) {
+    const problem = await signIn(email, password);
+    if (problem) {
       router.push("/login");
       return;
     }
@@ -98,7 +98,7 @@ export default function Signup() {
             name="name"
             type="text"
             required
-            className="focus-ring w-full rounded-sm border border-ink/20 bg-paper px-3.5 py-2.5 text-[15px] text-ink outline-none placeholder:text-ink/40"
+            className="focus-ring w-full rounded-sm border border-ink/20 bg-paper px-3.5 py-2.5 text-[15px] text-ink outline-none transition-colors placeholder:text-ink/65 hover:border-ink/35 focus:border-azure"
           />
         </div>
         <div>
@@ -110,7 +110,7 @@ export default function Signup() {
             name="email"
             type="email"
             required
-            className="focus-ring w-full rounded-sm border border-ink/20 bg-paper px-3.5 py-2.5 text-[15px] text-ink outline-none placeholder:text-ink/40"
+            className="focus-ring w-full rounded-sm border border-ink/20 bg-paper px-3.5 py-2.5 text-[15px] text-ink outline-none transition-colors placeholder:text-ink/65 hover:border-ink/35 focus:border-azure"
           />
         </div>
         <div>
@@ -123,7 +123,7 @@ export default function Signup() {
             type="password"
             required
             minLength={6}
-            className="focus-ring w-full rounded-sm border border-ink/20 bg-paper px-3.5 py-2.5 text-[15px] text-ink outline-none placeholder:text-ink/40"
+            className="focus-ring w-full rounded-sm border border-ink/20 bg-paper px-3.5 py-2.5 text-[15px] text-ink outline-none transition-colors placeholder:text-ink/65 hover:border-ink/35 focus:border-azure"
             placeholder="••••••••"
           />
         </div>
@@ -152,7 +152,7 @@ export default function Signup() {
         <button
           type="submit"
           disabled={loading}
-          className="focus-ring w-full rounded-card bg-navy px-6 py-3.5 font-body text-[15px] font-medium text-on-navy transition-colors hover:bg-navy-light disabled:opacity-60"
+          className="focus-ring w-full rounded-card bg-azure px-6 py-3.5 font-body text-[15px] font-medium text-on-navy transition-colors hover:bg-azure-strong disabled:opacity-60"
         >
           {loading ? "Creating account…" : "Create account"}
         </button>

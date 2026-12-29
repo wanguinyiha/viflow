@@ -62,7 +62,7 @@ export default function InvitationsPage() {
         title="Invitations"
         description="All invitations you have created."
         action={
-          <Link href="/dashboard/resident/invitations/new" className="focus-ring rounded-card bg-navy px-4 py-2 text-sm font-medium text-on-navy hover:bg-navy-light">
+          <Link href="/dashboard/resident/invitations/new" className="focus-ring rounded-card bg-azure px-4 py-2 text-sm font-medium text-on-navy hover:bg-azure-strong">
             New Invitation
           </Link>
         }
@@ -74,7 +74,7 @@ export default function InvitationsPage() {
           onSearchChange={setSearch}
           searchPlaceholder="Search by visitor name or email…"
           filters={
-            <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="w-auto">
+            <Select aria-label="Filter by status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="w-auto">
               <option value="">All statuses</option>
               <option value="pending">Pending</option>
               <option value="accepted">Accepted</option>
@@ -92,7 +92,7 @@ export default function InvitationsPage() {
             title="No invitations yet"
             description="Create your first invitation to get started."
             action={
-              <Link href="/dashboard/resident/invitations/new" className="focus-ring rounded-card bg-navy px-4 py-2 text-sm font-medium text-on-navy hover:bg-navy-light">
+              <Link href="/dashboard/resident/invitations/new" className="focus-ring rounded-card bg-azure px-4 py-2 text-sm font-medium text-on-navy hover:bg-azure-strong">
                 Create Invitation
               </Link>
             }

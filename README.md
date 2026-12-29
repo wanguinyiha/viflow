@@ -204,10 +204,11 @@ Notes:
   available for local runs. The suite shares one database, so it runs with
   `workers: 1`. **It replaces everything in the database of the server on port
   3000 with demo data**, so never point it at data you want to keep.
+- **Accessibility** — axe checks every page of every role against WCAG A and AA, in
+  light and dark mode, as part of the e2e suite.
 - **CI** — every push/PR runs lint, typecheck, the full Vitest suite, a
   production build, and the chromium e2e suite against a fresh Postgres
   service container (`.github/workflows/ci.yml`).
-
 - **Load** — a k6 test of a busy gate, run by hand:
   [how, and the measured results](tests/load/README.md).
 

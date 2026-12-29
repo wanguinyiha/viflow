@@ -123,11 +123,11 @@ export default function GuardsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="font-display text-3xl italic text-ink">Guards</h1>
-          <p className="mt-1 text-sm text-ink/50">Manage guard accounts.</p>
+          <p className="mt-1 text-sm text-ink/65">Manage guard accounts.</p>
         </div>
         <button
           onClick={() => setShowCreate(true)}
-          className="focus-ring rounded-card bg-navy px-4 py-2 text-sm font-medium text-on-navy hover:bg-navy-light transition-colors"
+          className="focus-ring rounded-card bg-azure px-4 py-2 text-sm font-medium text-on-navy hover:bg-azure-strong transition-colors"
         >
           + Create Guard
         </button>
@@ -139,7 +139,7 @@ export default function GuardsPage() {
           placeholder="Search by name or email..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="focus-ring rounded-card border border-ink/15 bg-paper px-4 py-2 text-sm text-ink placeholder:text-ink/40 w-64"
+          className="focus-ring rounded-card border border-ink/15 bg-paper px-4 py-2 text-sm text-ink placeholder:text-ink/65 w-64"
         />
       </div>
 
@@ -167,19 +167,19 @@ export default function GuardsPage() {
                     </div>
                   </div>
                 </td>
-                <td className="px-4 py-3 text-ink/60">{g.email}</td>
-                <td className="px-4 py-3 text-ink/60">{g.phone || "—"}</td>
-                <td className="px-4 py-3 text-ink/50">{formatDate(g.created_at)}</td>
+                <td className="px-4 py-3 text-ink/65">{g.email}</td>
+                <td className="px-4 py-3 text-ink/65">{g.phone || "—"}</td>
+                <td className="px-4 py-3 text-ink/65">{formatDate(g.created_at)}</td>
                 <td className="px-4 py-3 text-right">
                   <button
                     onClick={() => setSelectedGuard(g)}
-                    className="text-xs text-ink/50 hover:text-ink mr-3"
+                    className="text-xs text-ink/65 hover:text-ink mr-3"
                   >
                     View
                   </button>
                   <button
                     onClick={() => setDeleteTarget(g)}
-                    className="text-xs text-red-500 hover:text-red-700"
+                    className="text-xs text-danger hover:underline"
                   >
                     Deactivate
                   </button>
@@ -188,7 +188,7 @@ export default function GuardsPage() {
             ))}
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-ink/40">
+                <td colSpan={5} className="px-4 py-8 text-center text-ink/65">
                   No guards found.
                 </td>
               </tr>
@@ -250,7 +250,7 @@ export default function GuardsPage() {
             <button
               type="submit"
               disabled={creating}
-              className="focus-ring rounded-card bg-navy px-4 py-2 text-sm font-medium text-on-navy hover:bg-navy-light disabled:opacity-50"
+              className="focus-ring rounded-card bg-azure px-4 py-2 text-sm font-medium text-on-navy hover:bg-azure-strong disabled:opacity-50"
             >
               {creating ? "Creating..." : "Create Guard"}
             </button>
@@ -268,25 +268,25 @@ export default function GuardsPage() {
               </div>
               <div>
                 <p className="font-display text-lg text-ink">{selectedGuard.full_name}</p>
-                <p className="text-sm text-ink/50">{selectedGuard.email}</p>
+                <p className="text-sm text-ink/65">{selectedGuard.email}</p>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div>
-                <span className="text-ink/50">Role</span>
+                <span className="text-ink/65">Role</span>
                 <p className="font-medium text-ink capitalize">{selectedGuard.role}</p>
               </div>
               <div>
-                <span className="text-ink/50">Phone</span>
+                <span className="text-ink/65">Phone</span>
                 <p className="font-medium text-ink">{selectedGuard.phone || "—"}</p>
               </div>
               <div>
-                <span className="text-ink/50">Created</span>
+                <span className="text-ink/65">Created</span>
                 <p className="font-medium text-ink">{formatDate(selectedGuard.created_at)}</p>
               </div>
               <div>
-                <span className="text-ink/50">User ID</span>
-                <p className="font-mono text-xs text-ink/40">{selectedGuard.id.slice(0, 8)}...</p>
+                <span className="text-ink/65">User ID</span>
+                <p className="font-mono text-xs text-ink/65">{selectedGuard.id.slice(0, 8)}...</p>
               </div>
             </div>
           </div>

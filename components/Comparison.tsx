@@ -21,8 +21,8 @@ export default function Comparison() {
           <table className="w-full min-w-[560px] border-collapse text-left">
             <thead>
               <tr className="border-b border-ink/15 bg-paper-dim">
-                <th className="px-6 py-4 font-body text-sm font-medium text-ink/60">Gate operations</th>
-                <th className="px-6 py-4 font-body text-sm font-medium text-ink/60">Sign-in book</th>
+                <th className="px-6 py-4 font-body text-sm font-medium text-ink/65">Gate operations</th>
+                <th className="px-6 py-4 font-body text-sm font-medium text-ink/65">Sign-in book</th>
                 <th className="px-6 py-4 font-body text-sm font-medium text-ink">ViFlow</th>
               </tr>
             </thead>
@@ -30,7 +30,7 @@ export default function Comparison() {
               {rows.map(([label, before, after], i) => (
                 <tr key={label} className={i !== rows.length - 1 ? "border-b border-ink/10" : ""}>
                   <td className="px-6 py-4 font-display text-[15px] text-ink">{label}</td>
-                  <td className="px-6 py-4 text-[15px] text-ink/60">{before}</td>
+                  <td className="px-6 py-4 text-[15px] text-ink/65">{before}</td>
                   <td className="px-6 py-4 text-[15px] text-sage-dim">{after}</td>
                 </tr>
               ))}

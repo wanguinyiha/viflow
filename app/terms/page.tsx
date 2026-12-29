@@ -10,7 +10,7 @@ export default function Terms() {
           <div className="mx-auto max-w-3xl px-6 py-20 md:px-10 md:py-28">
             <p className="font-mono text-[13px] text-azure-dark">Legal</p>
             <h1 className="mt-4 font-display text-4xl italic text-ink">Terms of Service</h1>
-            <p className="mt-4 text-sm text-ink/50">Last updated: September 2026</p>
+            <p className="mt-4 text-sm text-ink/65">Last updated: September 2026</p>
           </div>
         </section>
 
@@ -55,7 +55,7 @@ export default function Terms() {
                 </p>
               </div>
               <div>
-                <p className="text-sm text-ink/40">
+                <p className="text-sm text-ink/65">
                   This is a placeholder terms of service. It should be reviewed and replaced with legally
                   approved content before production deployment.
                 </p>

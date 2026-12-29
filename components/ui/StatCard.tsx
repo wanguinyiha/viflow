@@ -60,15 +60,19 @@ export default function StatCard({
 
   return (
     <div className={`glass hover-lift rounded-card px-5 py-4 ${className}`}>
-      <div className="flex items-start justify-between">
-        <div>
-          <p className="font-mono text-2xl text-ink">{display}</p>
-          <p className="mt-1 text-sm text-ink/60">{label}</p>
-        </div>
-        {icon && <div className="text-ink/30">{icon}</div>}
+      <div className="flex items-start justify-between gap-3">
+        <p className="font-mono text-[11px] uppercase tracking-widest text-ink/65">
+          {label}
+        </p>
+        {icon && (
+          <span className="-mt-1 -mr-1 rounded-sm bg-ink/5 p-1.5 text-ink/65">{icon}</span>
+        )}
       </div>
-      {description && <p className="mt-2 text-xs text-ink/40">{description}</p>}
-      {footer && <div className="mt-3">{footer}</div>}
+      <p className="mt-2.5 font-mono text-[28px] leading-none tracking-tight text-ink">
+        {display}
+      </p>
+      {description && <p className="mt-2 text-xs text-ink/65">{description}</p>}
+      {footer && <div className="mt-3 border-t border-ink/10 pt-3">{footer}</div>}
     </div>
   );
 }
