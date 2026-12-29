@@ -9,7 +9,8 @@ export default defineConfig(({ mode }) => ({
   test: {
     include: ["tests/**/*.test.ts"],
     exclude: ["tests/e2e/**", "node_modules/**"],
-    environment: "jsdom",
+    // A file that needs a browser page says so with "@vitest-environment jsdom".
+    environment: "node",
     env: loadEnv(mode, process.cwd(), ""),
     setupFiles: ["tests/setup-env.ts"],
     // One shared test database — files must not truncate concurrently.

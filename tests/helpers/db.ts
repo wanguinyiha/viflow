@@ -15,21 +15,18 @@ import {
 /** Hostel that test rows belong to unless a test overrides hostelId. */
 export const TEST_HOSTEL_ID = "11111111-1111-4111-8111-111111111111";
 
-/** Wipe every public table (FK-safe), leaving only the default test hostel. */
+/**
+ * Wipe every public table, leaving only the default test hostel. One statement
+ * deletes from all of them, because references are checked at its end. It is
+ * much faster than TRUNCATE, which makes new files for every table.
+ */
 export async function resetDb(): Promise<void> {
-  const client = await pool.connect();
-  try {
-    const { rows } = await client.query(
-      "SELECT tablename FROM pg_tables WHERE schemaname = 'public'"
-    );
-    if (rows.length > 0) {
-      const list = rows
-        .map((r: { tablename: string }) => `"${r.tablename}"`)
-        .join(", ");
-      await client.query(`TRUNCATE ${list} RESTART IDENTITY CASCADE`);
-    }
-  } finally {
-    client.release();
+  const { rows } = await pool.query<{ name: string }>(
+    "SELECT quote_ident(tablename) AS name FROM pg_tables WHERE schemaname = 'public'"
+  );
+  if (rows.length > 0) {
+    const deletes = rows.map((table, i) => `t${i} AS (DELETE FROM ${table.name})`);
+    await pool.query(`WITH ${deletes.join(", ")} SELECT 1`);
   }
   await db
     .insert(hostels)
