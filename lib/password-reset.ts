@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { appUrl } from "@/lib/app-url";
 import { db } from "@/lib/db";
 import { passwordResetTokens } from "@/lib/db/schema";
 import { sendPasswordResetEmail } from "@/lib/email";
@@ -18,8 +19,7 @@ export async function sendPasswordReset(user: { id: string; email: string }): Pr
     expiresAt: new Date(Date.now() + LINK_LIFETIME_MS),
   });
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
-  const resetUrl = `${appUrl}/reset-password?token=${token}`;
+  const resetUrl = `${appUrl()}/reset-password?token=${token}`;
   const { error } = await sendPasswordResetEmail(user.email, resetUrl);
 
   if (error && process.env.NODE_ENV === "development") {

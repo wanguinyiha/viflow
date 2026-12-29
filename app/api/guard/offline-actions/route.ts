@@ -20,6 +20,7 @@ import {
 } from "@/lib/visit-rules";
 import { checkVisitWindow } from "@/lib/visit-window";
 import { alertAdmins, matchInvitation, recordDifferentPerson } from "@/lib/watchlist";
+import { reportError } from "@/lib/report-error";
 
 const actionSchema = z.object({
   action: z.enum(["check_in", "check_out"]),
@@ -108,7 +109,7 @@ export async function POST(request: Request) {
       await reportRefusal(error.message);
       return json({ result: "refused", reason: error.message });
     }
-    console.error("Offline action error:", error);
+    reportError("Offline action error", error);
     return json({ error: "Internal server error" }, { status: 500 });
   }
 

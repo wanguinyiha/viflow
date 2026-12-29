@@ -23,6 +23,7 @@ import { deleteUpload, saveUpload, UploadError } from "@/lib/storage";
 import { assertAllowed, lockInvitation, VisitRuleError } from "@/lib/visit-rules";
 import { visitWindow } from "@/lib/visit-window";
 import type { PhotoKind } from "@/lib/visitor-photos";
+import { reportError } from "@/lib/report-error";
 
 export const dynamic = "force-dynamic";
 
@@ -211,7 +212,7 @@ export async function POST(request: Request) {
           declaredIdNumber: idNumber,
         });
       } catch (err) {
-        console.error("ID OCR failed:", err);
+        reportError("ID OCR failed", err);
         // Registration still succeeds — flag the row for manual review.
         ocr = { extractedIdNumber: null, aiConfidenceScore: null, aiFlags: ["ocr_failed"] };
       }
@@ -346,7 +347,7 @@ export async function POST(request: Request) {
     if (pgErrorCode(error) === "23505") {
       return NextResponse.json({ error: ACCOUNT_EXISTS }, { status: 409 });
     }
-    console.error("Visitor registration error:", error);
+    reportError("Visitor registration error", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

@@ -47,6 +47,7 @@ import {
   moveVisit,
   VisitRuleError,
 } from "@/lib/visit-rules";
+import { reportError } from "@/lib/report-error";
 
 export const dynamic = "force-dynamic";
 
@@ -748,7 +749,7 @@ export async function POST(request: Request) {
     if (error instanceof VisitRuleError || error instanceof ResidencyError) {
       return json({ error: error.message }, { status: error.status });
     }
-    console.error("Admin CRUD error:", error);
+    reportError("Admin CRUD error", error);
     return json({ error: pgMessage(error) }, { status: 500 });
   }
 }

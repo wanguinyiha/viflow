@@ -6,6 +6,7 @@ import { deleteOldRateLimits } from "@/lib/rate-limit";
 import { INVITATION_ENTRY_STATES } from "@/lib/state-machine";
 import { removeUpload } from "@/lib/storage";
 import { invitationClosesAt } from "@/lib/visit-rules";
+import { reportError } from "@/lib/report-error";
 
 /**
  * Housekeeping that the server runs by itself (schedule-cleanup.ts). Every step
@@ -139,7 +140,7 @@ async function deleteOldPhotosOf(photo: (typeof PHOTOS)[number]): Promise<number
         .where(and(eq(visitorProfiles.id, id), eq(photo.url, url!)));
       deleted++;
     } catch (error) {
-      console.error(`Photo in ${photo.kind} of visitor profile ${id} could not be deleted:`, error);
+      reportError(`Deleting old photos (${photo.kind})`, error);
     }
   }
   return deleted;

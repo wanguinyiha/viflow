@@ -33,3 +33,6 @@ CLAUDE.md
 docs
 eslint.config.mjs
 tsconfig.tsbuildinfo
+
+# copies of the database and ID photos
+backups/

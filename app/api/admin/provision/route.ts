@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/api-auth";
 import { pgErrorCode } from "@/lib/api-response";
 import { db } from "@/lib/db";
 import { profiles } from "@/lib/db/schema";
+import { reportError } from "@/lib/report-error";
 
 const provisionSchema = z.object({
   email: z.email().max(254),
@@ -72,7 +73,7 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
-    console.error("Provision error:", error);
+    reportError("Provision error", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

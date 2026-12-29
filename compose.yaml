@@ -16,19 +16,32 @@ services:
       retries: 10
     restart: unless-stopped
 
-  viflow:
+  # Brings the database up to date, then stops.
+  migrate:
+    image: viflow
     build:
       context: .
       dockerfile: Dockerfile
-      args:
-        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+    command: ["node", "scripts/migrate.ts"]
+    environment:
+      - DATABASE_URL=postgres://postgres:${POSTGRES_PASSWORD:-viflow_dev}@postgres:5432/viflow
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  viflow:
+    image: viflow
+    build:
+      context: .
+      dockerfile: Dockerfile
     ports:
       - "3000:3000"
     environment:
       - DATABASE_URL=postgres://postgres:${POSTGRES_PASSWORD:-viflow_dev}@postgres:5432/viflow
       - AUTH_SECRET=${AUTH_SECRET}
       - AUTH_URL=${AUTH_URL:-http://localhost:3000}
-      - NEXT_PUBLIC_APP_URL=${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+      # Only when links in emails should not start with AUTH_URL
+      - NEXT_PUBLIC_APP_URL=${NEXT_PUBLIC_APP_URL:-}
       # Offline access-code snapshot signing (see .env.example / npm run key:generate)
       - ACCESS_CODE_PRIVATE_KEY=${ACCESS_CODE_PRIVATE_KEY:-}
       - ACCESS_CODE_PUBLIC_KEY=${ACCESS_CODE_PUBLIC_KEY:-}
@@ -40,9 +53,11 @@ services:
       - TRUSTED_PROXY_COUNT=${TRUSTED_PROXY_COUNT:-1}
       # /api/seed stays disabled unless this is "true" AND the caller is admin
       - ALLOW_SEED=${ALLOW_SEED:-false}
+      # Optional Slack or Discord webhook that hears about server errors
+      - ERROR_WEBHOOK_URL=${ERROR_WEBHOOK_URL:-}
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     volumes:
       # ID-document uploads survive container recreation
       - ./uploads:/app/uploads

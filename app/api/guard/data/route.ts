@@ -24,6 +24,7 @@ import {
   visits,
   visitorProfiles,
 } from "@/lib/db/schema";
+import { reportError } from "@/lib/report-error";
 
 export const dynamic = "force-dynamic";
 
@@ -223,7 +224,7 @@ export async function GET(request: NextRequest) {
         return json({ error: "Unknown type" }, { status: 400 });
     }
   } catch (error) {
-    console.error("Guard data error:", error);
+    reportError("Guard data error", error);
     return json({ error: "Internal server error" }, { status: 500 });
   }
 }

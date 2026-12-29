@@ -146,28 +146,28 @@ npm run start
 docker compose up --build -d
 ```
 
-This starts Postgres + the app (health-checked against `GET /api/health`).
-Then apply the schema and demo data **once** from the host (uses the mapped
-Postgres port):
+This starts Postgres, brings the database up to date and starts the app
+(health-checked against `GET /api/health`). For demo data, run this **once** from
+the host:
 
 ```bash
-DATABASE_URL=postgres://postgres:viflow_dev@127.0.0.1:5432/viflow npm run db:migrate
 DATABASE_URL=postgres://postgres:viflow_dev@127.0.0.1:5432/viflow npm run seed:demo
 ```
 
-(PowerShell: `$env:DATABASE_URL="…" ; npm run db:migrate`)
+(PowerShell: `$env:DATABASE_URL="…" ; npm run seed:demo`)
 
 Notes:
 
-- Set `AUTH_SECRET`, `ACCESS_CODE_*`, and `NEXT_PUBLIC_APP_URL` in `.env`
-  before building — `NEXT_PUBLIC_APP_URL` is baked into the bundle at build
-  time (email links), so rebuild after changing it.
+- `AUTH_SECRET` must be set in `.env`, and `ACCESS_CODE_*` for offline use.
+- Set `AUTH_URL` to the address people use. Links in emails start with it.
 - `POST /api/seed` needs an admin login and is blocked in production unless
   `ALLOW_SEED=true`.
-- Uploaded ID documents persist in `./uploads` (bind-mounted into the
-  container).
+- Uploaded photos persist in `./uploads` (bind-mounted into the container).
 
 ## Running it for real
+
+The [runbook](docs/runbook.md) covers the first deployment, updates, going back a
+version, backups and what to do when something breaks. In short:
 
 - **Use a host that keeps the server running** (a container or VM, not
   serverless functions). Expired ID photos are deleted and late visitors
@@ -177,7 +177,8 @@ Notes:
   limits per address. Set `TRUSTED_PROXY_COUNT=2` when a CDN stands in front of
   the host's own proxy.
 - **Set up SMTP.** New accounts confirm their email address with a code.
-- **Keep `./uploads` on permanent storage.** It holds the ID photos.
+- **Keep `./uploads` on permanent storage.** It holds the visitors' photos.
+- **Back up daily** with `npm run db:backup`, and keep the copy on another machine.
 - **Have the privacy policy checked.** The text in the app is a placeholder, not
   legal advice.
 
@@ -191,6 +192,7 @@ Notes:
 | `npm run test:e2e` | Playwright e2e (chromium, firefox, webkit, mobile) |
 | `npm run db:migrate` / `db:generate` / `db:studio` | Apply / generate / browse migrations |
 | `npm run db:start` / `db:stop` / `db:status` | Control the local `.pgdata` dev cluster (port 5434) |
+| `npm run db:backup` | Save the database and the photos in one folder ([restoring](docs/runbook.md)) |
 | `npm run seed:demo` | Seed demo data **only if** the DB has no profiles |
 | `npm run key:generate` | Ed25519 keypair for offline access codes |
 | `node scripts/pwa-smoke.mjs` | PWA smoke (manifest, service worker, offline) |
@@ -232,6 +234,7 @@ viflow/
 ## Docs
 
 - [Architecture](docs/architecture.md) — auth, tenancy, state machine, offline codes
+- [Runbook](docs/runbook.md) — deploying, backups, incidents
 - [Tools & trade-offs](docs/tools.md) — why each dependency was chosen
 - [Interview Q&A](docs/interview-qa.md) — design decisions explained
 - [Testing strategy](docs/testing-strategy.md) and [summary](docs/test-summary.md) — approach, coverage, known gaps

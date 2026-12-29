@@ -1,3 +1,4 @@
+import { reportError } from "@/lib/report-error";
 const MINUTE_MS = 60 * 1000;
 
 /** Runs a job a minute after the server starts, then again and again. */
@@ -7,7 +8,7 @@ function repeat(name: string, everyMs: number, job: () => Promise<unknown>) {
       await job();
     } catch (error) {
       // The next run tries again; the site itself keeps working.
-      console.error(`[${name}] failed:`, error);
+      reportError(`${name} job`, error);
     }
     setTimeout(run, everyMs).unref();
   }
