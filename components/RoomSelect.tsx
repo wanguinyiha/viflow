@@ -1,7 +1,7 @@
 import { roomLabel } from "@/lib/room-label";
 import type { Room } from "@/lib/types";
 
-/** Room picker that shows how many places are taken and disables full rooms. */
+/** Room picker in which rooms where someone lives cannot be chosen. */
 export default function RoomSelect({
   id,
   rooms,
@@ -29,15 +29,11 @@ export default function RoomSelect({
         <optgroup key={block} label={`Block ${block}`}>
           {rooms
             .filter((room) => room.block === block)
-            .map((room) => {
-              const taken = room.resident_profiles.length;
-              const full = taken >= room.capacity;
-              return (
-                <option key={room.id} value={room.id} disabled={full}>
-                  {roomLabel(room)} ({full ? "full" : `${taken} of ${room.capacity} taken`})
-                </option>
-              );
-            })}
+            .map((room) => (
+              <option key={room.id} value={room.id} disabled={room.is_occupied}>
+                {roomLabel(room)} ({room.is_occupied ? "taken" : "free"})
+              </option>
+            ))}
         </optgroup>
       ))}
     </select>

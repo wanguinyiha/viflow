@@ -8,9 +8,9 @@ export async function register() {
       (await import("@/lib/check-config")).checkConfig();
       await (await import("@/lib/storage")).checkUploadFolder();
     }
-    const { scheduleCleanup, scheduleLateAlerts } = await import("@/lib/schedule-cleanup");
+    const { scheduleCleanup, scheduleDeliveryAlerts } = await import("@/lib/schedule-cleanup");
     scheduleCleanup();
-    scheduleLateAlerts();
+    scheduleDeliveryAlerts();
   }
 }
 

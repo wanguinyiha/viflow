@@ -19,11 +19,8 @@ export function scheduleCleanup() {
   repeat("cleanup", 60 * MINUTE_MS, async () => (await import("@/lib/cleanup")).runCleanup());
 }
 
-export function scheduleLateAlerts() {
-  repeat("late visitors", 5 * MINUTE_MS, async () =>
-    (await import("@/lib/curfew-alerts")).alertLateVisitors()
-  );
+export function scheduleDeliveryAlerts() {
   repeat("late deliveries", 5 * MINUTE_MS, async () =>
-    (await import("@/lib/curfew-alerts")).alertLateDeliveries()
+    (await import("@/lib/delivery-alerts")).alertLateDeliveries()
   );
 }

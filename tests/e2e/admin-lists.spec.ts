@@ -9,42 +9,36 @@ async function login(page: Page) {
   await page.waitForURL("**/dashboard/**");
 }
 
-test("the dashboard shows who is inside and who is late", async ({ page }) => {
+test("the dashboard shows who is inside", async ({ page }) => {
   await login(page);
-  const person = (id: string, name: string, leave: number) => ({
-    id, name, phone: null, host_name: "Joy Resident", host_phone: null, block: "A", room_number: "A-101",
-    since: new Date(Date.now() - 3_600_000).toISOString(), leave_by: new Date(Date.now() + leave).toISOString(),
-  });
-  await page.route("**/api/admin/roll-call", (route) =>
-    route.fulfill({
-      json: {
-        visitors: [person("1", "On Time", 3_600_000), person("2", "Too Late", -3_600_000)],
-        deliveries: [],
-        resident_count: 1,
-      },
-    })
-  );
+  const people = Array.from({ length: 10 }, (_, i) => ({
+    id: String(i), name: `Visitor ${i}`, host_name: "Joy Resident", block: "A", room_number: "A-101",
+    since: new Date(Date.now() - 3_600_000).toISOString(),
+  }));
+  await page.route("**/api/admin/inside", (route) => route.fulfill({ json: { people } }));
   await page.goto("/dashboard/admin");
   const board = page.getByRole("region", { name: /Inside now/ });
-  await expect(board.getByRole("heading")).toContainText("2");
-  await expect(board.getByRole("alert")).toContainText("1 person should have left already.");
-  await expect(board.getByRole("listitem").first()).toContainText("Too Late");
+  await expect(board.getByRole("heading")).toContainText("10");
+  await expect(board.getByRole("listitem")).toHaveCount(8);
+  await board.getByRole("button", { name: "Show all 10" }).click();
+  await expect(board.getByRole("listitem")).toHaveCount(10);
 
   // The board keeps the last known list when the connection is gone.
-  await page.unroute("**/api/admin/roll-call");
-  await page.route("**/api/admin/roll-call", (route) => route.abort());
+  await page.unroute("**/api/admin/inside");
+  await page.route("**/api/admin/inside", (route) => route.abort());
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await expect(board.getByRole("status")).toContainText("Could not be updated");
-  await expect(board.getByText("On Time")).toBeVisible();
+  await expect(board.getByText("Visitor 0")).toBeVisible();
 });
 
 test("an admin searches the audit log and opens a line with the keyboard", async ({ page }) => {
   await login(page);
-  await page.request.get("/api/admin/roll-call?format=csv");
+  // Saving a setting leaves one line in the log that is about privacy.
+  await page.request.patch("/api/admin/settings", { data: { idPhotoDays: 90 } });
   await page.goto("/dashboard/admin/audit");
-  await fillStable(page, page.getByRole("searchbox"), "roll call");
+  await fillStable(page, page.getByRole("searchbox"), "id photo days");
   await expect(page.getByText(/^[1-9]\d* entr(y|ies)$/)).toBeVisible();
-  await expect(page.getByRole("row")).toHaveCount(2);
+  await expect(page.getByRole("row")).not.toHaveCount(0);
   await page.getByRole("row").nth(1).press("Enter");
   await expect(page.getByText("Audit Log Details")).toBeVisible();
 

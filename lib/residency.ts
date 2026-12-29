@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, inArray, isNull, notExists, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, notExists, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   hostels,
@@ -81,7 +81,6 @@ export async function lockRoom(tx: Tx, hostelId: string | null, roomId: string) 
       id: rooms.id,
       roomNumber: rooms.roomNumber,
       block: rooms.block,
-      capacity: rooms.capacity,
     })
     .from(rooms)
     .where(and(eq(rooms.id, roomId), hostelScope(hostelId, rooms.hostelId)))
@@ -90,26 +89,27 @@ export async function lockRoom(tx: Tx, hostelId: string | null, roomId: string) 
   return room;
 }
 
-export async function countResidents(tx: Tx, roomId: string): Promise<number> {
+async function isTaken(tx: Tx, roomId: string): Promise<boolean> {
   const [row] = await tx
-    .select({ value: count() })
+    .select({ id: residentProfiles.id })
     .from(residentProfiles)
-    .where(eq(residentProfiles.roomId, roomId));
-  return row.value;
+    .where(eq(residentProfiles.roomId, roomId))
+    .limit(1);
+  return !!row;
 }
 
 /** Keeps is_occupied true exactly while someone lives in the room. */
 async function syncOccupied(tx: Tx, roomId: string) {
-  const isOccupied = (await countResidents(tx, roomId)) > 0;
+  const isOccupied = await isTaken(tx, roomId);
   await tx.update(rooms).set({ isOccupied }).where(eq(rooms.id, roomId));
 }
 
-/** Locks a room and makes sure one more person fits, so two cannot take the last place. */
-async function lockRoomWithSpace(tx: Tx, hostelId: string, roomId: string) {
+/** Locks a room and makes sure nobody lives there: each room is let to one student. */
+async function lockFreeRoom(tx: Tx, hostelId: string, roomId: string) {
   const room = await lockRoom(tx, hostelId, roomId);
   if (!room) throw new ResidencyError("Room not found", 404);
-  if ((await countResidents(tx, roomId)) >= room.capacity) {
-    throw new ResidencyError("This room is full.");
+  if (await isTaken(tx, roomId)) {
+    throw new ResidencyError("Someone already lives in this room.");
   }
   return room;
 }
@@ -120,7 +120,7 @@ export async function placeInRoom(
   resident: { userId: string; hostelId: string; roomId: string; studentNumber?: string | null }
 ) {
   const { userId, hostelId, roomId, studentNumber } = resident;
-  await lockRoomWithSpace(tx, hostelId, roomId);
+  await lockFreeRoom(tx, hostelId, roomId);
   const [added] = await tx
     .insert(residentProfiles)
     .values({ userId, roomId, studentNumber: studentNumber || null, status: "active" })
@@ -137,7 +137,7 @@ export async function removeFromRoom(tx: Tx, userId: string): Promise<boolean> {
     .where(eq(residentProfiles.userId, userId))
     .returning({ roomId: residentProfiles.roomId });
   if (!home) return false;
-  // Lock first: a roommate leaving at the same moment must be counted.
+  // Lock first: someone may be moving in at the same moment.
   await tx.select({ id: rooms.id }).from(rooms).where(eq(rooms.id, home.roomId)).for("update");
   await syncOccupied(tx, home.roomId);
   return true;
@@ -180,7 +180,7 @@ export async function changeRoom(
     .where(inArray(rooms.id, [home.roomId, roomId]))
     .orderBy(rooms.id)
     .for("update");
-  const newRoom = await lockRoomWithSpace(tx, hostelId, roomId);
+  const newRoom = await lockFreeRoom(tx, hostelId, roomId);
   const oldRoom = (await lockRoom(tx, hostelId, home.roomId))!;
 
   await tx.update(residentProfiles).set({ roomId }).where(eq(residentProfiles.id, residentProfileId));

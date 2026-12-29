@@ -92,6 +92,13 @@
       "when": 1798517158459,
       "tag": "0012_visitor_photo_date",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798521194185,
+      "tag": "0013_rental_rooms",
+      "breakpoints": true
     }
   ]
 }

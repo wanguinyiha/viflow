@@ -20,7 +20,7 @@ const ACCESS: Record<string, Access> = {
   "POST admin/provision": ["admin"],
   "GET admin/residency-requests": ["admin"],
   "POST admin/residency-requests": ["admin"],
-  "GET admin/roll-call": ["admin"],
+  "GET admin/inside": ["admin"],
   "POST admin/rooms/import": ["admin"],
   "GET admin/settings": ["admin"],
   "PATCH admin/settings": ["admin"],

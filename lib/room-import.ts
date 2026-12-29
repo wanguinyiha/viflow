@@ -4,21 +4,18 @@ import { bareRoomNumber } from "@/lib/room-label";
 /** Reads the room list an admin exports from a spreadsheet. */
 
 export const MAX_IMPORT_ROOMS = 1000;
-export const ROOM_CSV_EXAMPLE = "block,room_number,floor,capacity\nA,01,1,4\nA,02,1,2\n";
+export const ROOM_CSV_EXAMPLE = "block,room_number,floor\nA,01,1\nA,02,1\n";
 
 export interface ImportedRoom {
   line: number;
   block: string;
   roomNumber: string;
   floor: number;
-  capacity: number;
 }
 export interface ImportError {
   line: number;
   message: string;
 }
-
-const DEFAULT_CAPACITY = "4";
 
 const wholeNumber = (name: string, min: number, max: number) =>
   z
@@ -37,7 +34,6 @@ const rowSchema = z.object({
   block: text("Block", 20).transform((block) => block.toUpperCase()),
   roomNumber: text("Room number", 20),
   floor: wholeNumber("Floor", 1, 100),
-  capacity: wholeNumber("Capacity", 1, 50),
 });
 
 const COLUMNS: Record<string, keyof typeof rowSchema.shape> = {
@@ -45,7 +41,6 @@ const COLUMNS: Record<string, keyof typeof rowSchema.shape> = {
   room: "roomNumber",
   roomnumber: "roomNumber",
   floor: "floor",
-  capacity: "capacity",
 };
 
 /**
@@ -129,7 +124,6 @@ export function parseRoomsCsv(input: string): { rooms: ImportedRoom[]; errors: I
       block: cellOf("block"),
       roomNumber: cellOf("roomNumber"),
       floor: cellOf("floor"),
-      capacity: cellOf("capacity") || DEFAULT_CAPACITY,
     });
     if (!parsed.success) {
       const message = parsed.error.issues.map((issue) => issue.message).join(". ");

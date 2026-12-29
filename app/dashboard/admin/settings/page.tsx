@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import DashboardShell from "@/components/DashboardShell";
 import ChangePasswordButton from "@/components/ChangePasswordButton";
-import CurfewSetting from "@/components/CurfewSetting";
 import IdPhotoSetting from "@/components/IdPhotoSetting";
 import PageHeader from "@/components/ui/PageHeader";
 import { useAuth } from "@/lib/context/AuthContext";
@@ -15,7 +14,6 @@ import { MAX_ACTIVE_VISITS } from "@/lib/visit-window";
 
 interface Settings {
   id_photo_days: number;
-  curfew: string | null;
 }
 
 export default function AdminSettingsPage() {
@@ -78,13 +76,6 @@ export default function AdminSettingsPage() {
               <p className="font-mono text-2xl text-ink">{totalRooms}</p>
               <p className="mt-1 text-sm text-ink/65">Room Count</p>
             </div>
-          </div>
-        </section>
-
-        <section>
-          <h2 className="font-display text-xl text-ink">Curfew</h2>
-          <div className="mt-4">
-            {settings && <CurfewSetting initialCurfew={settings.curfew} />}
           </div>
         </section>
 

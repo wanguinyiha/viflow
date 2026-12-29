@@ -99,9 +99,6 @@ export default function AdminDashboard() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-3xl italic text-ink">Admin Dashboard</h1>
         <div className="flex gap-2">
-          <a href="/dashboard/admin/roll-call" className="focus-ring rounded-card border border-ink/15 bg-paper-dim px-4 py-2 text-sm font-medium text-ink hover:border-ink/25 transition-colors">
-            Roll call
-          </a>
           <a href="/dashboard/admin/users" className="focus-ring rounded-card border border-ink/15 bg-paper-dim px-4 py-2 text-sm font-medium text-ink hover:border-ink/25 transition-colors">
             + Create User
           </a>

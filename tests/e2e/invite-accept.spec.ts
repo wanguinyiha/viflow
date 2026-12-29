@@ -74,6 +74,5 @@ test.describe("visitor invitation acceptance", () => {
     await expect(pass).toContainText(/VF-[A-Z0-9]+/);
     await expect(pass).toContainText("25 Dec 2030, 10:00");
     await expect(pass).toContainText("26 Dec 2030, 10:00");
-    await expect(pass).toContainText("8:00 AM - 9:00 PM");
   });
 });

@@ -9,7 +9,6 @@ import {
   pgEnum,
   pgTable,
   text,
-  time,
   timestamp,
   uniqueIndex,
   uuid,
@@ -74,9 +73,6 @@ export const hostels = pgTable(
     slug: text("slug").notNull().unique(),
     logoUrl: text("logo_url"),
     coverPhotoUrl: text("cover_photo_url"),
-    visitingHours: text("visiting_hours").notNull().default("8:00 AM - 9:00 PM"),
-    // When visitors must have left (lib/curfew.ts); empty = the end of each visit
-    curfewEnd: time("curfew_end"),
     // Days an ID photo is kept after the visitor's last visit (lib/cleanup.ts)
     idPhotoDays: integer("id_photo_days").notNull().default(DEFAULT_ID_PHOTO_DAYS),
     status: text("status", { enum: ["pending", "active", "suspended"] })
@@ -150,7 +146,8 @@ export const residentProfiles = pgTable(
   },
   (t) => [
     index("idx_resident_profiles_user_id").on(t.userId),
-    index("idx_resident_profiles_room_id").on(t.roomId),
+    // One student per room
+    uniqueIndex("uq_resident_profiles_room").on(t.roomId),
     index("idx_resident_profiles_status").on(t.status),
     check(
       "resident_profiles_status_check",
@@ -251,9 +248,7 @@ export const rooms = pgTable(
     roomNumber: text("room_number").notNull(),
     block: text("block").notNull(),
     floor: integer("floor").notNull(),
-    // How many residents may live here; enforced in lib/residency.ts
-    capacity: integer("capacity").notNull().default(4),
-    // Someone lives here (not "full"); kept in step by lib/residency.ts
+    // A student lives here; kept in step by lib/residency.ts
     isOccupied: boolean("is_occupied").notNull().default(false),
     createdAt: timestamptz("created_at"),
     updatedAt: updatedAt(),
@@ -268,7 +263,6 @@ export const rooms = pgTable(
     index("idx_rooms_is_occupied").on(t.isOccupied),
     index("idx_rooms_hostel").on(t.hostelId),
     check("rooms_floor_check", sql`floor >= 1`),
-    check("rooms_capacity_check", sql`capacity >= 1`),
   ]
 );
 
@@ -381,8 +375,6 @@ export const visits = pgTable(
     status: visitStatus("status").notNull().default("pending"),
     checkedInAt: timestamp("checked_in_at", { withTimezone: true }),
     checkedOutAt: timestamp("checked_out_at", { withTimezone: true }),
-    // When people were told that this visitor stayed too long
-    lateAlertAt: timestamp("late_alert_at", { withTimezone: true }),
     createdAt: timestamptz("created_at"),
     updatedAt: updatedAt(),
   },

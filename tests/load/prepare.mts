@@ -42,14 +42,14 @@ try {
   );
   await client.query(
     `insert into rooms (hostel_id, block, room_number, floor, is_occupied)
-     select $1::uuid, 'L', 'L-' || n, 1, true from generate_series(0, $2::int / 4 - 1) n`,
+     select $1::uuid, 'L', 'L-' || n, 1, true from generate_series(0, $2::int - 1) n`,
     [hostel.id, RESIDENTS]
   );
   await client.query(
     `insert into resident_profiles (user_id, room_id)
      select p.id, r.id from generate_series(0, $1::int - 1) n
      join profiles p on p.email = 'resident' || n || '@load.test'
-     join rooms r on r.room_number = 'L-' || n / 4`,
+     join rooms r on r.room_number = 'L-' || n`,
     [RESIDENTS]
   );
   // One visitor per person expected today; earlier visits reuse them.

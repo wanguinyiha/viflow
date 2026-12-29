@@ -13,17 +13,17 @@ test("an admin imports rooms from a file, after seeing what it would do", async 
     page.getByLabel("CSV file").setInputFiles({
       name: "rooms.csv",
       mimeType: "text/csv",
-      buffer: Buffer.from(`block,room_number,floor,capacity\n${csv}`),
+      buffer: Buffer.from(`block,room_number,floor\n${csv}`),
     });
   const add = page.getByRole("button", { name: "Add rooms" });
   const number = String(Date.now()).slice(-6);
 
   await page.getByRole("button", { name: "Import rooms" }).click();
-  await choose(`Z,${number},first,2\n`);
+  await choose(`Z,${number},first\n`);
   await expect(page.getByText("Line 2: Floor must be a whole number")).toBeVisible();
   await expect(add).toBeDisabled();
 
-  await choose(`A,A-01,1,4\nZ,${number},3,2\n`);
+  await choose(`A,A-01,1\nZ,${number},3\n`);
   await expect(page.getByText("1 room will be added. 1 room is already here")).toBeVisible();
   await add.click();
   await expect(page.getByText("1 room added")).toBeVisible();

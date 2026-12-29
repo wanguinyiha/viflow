@@ -46,14 +46,11 @@ test("a new resident asks to join, is approved, and is locked out once deactivat
   await resident.getByRole("button", { name: "Check again" }).click();
   await expect(resident.getByText("Your Room")).toBeVisible();
 
-  // The Rooms page names who lives in each room and lets the admin set its size.
+  // The Rooms page names who lives in each room.
   await admin.goto("/dashboard/admin/rooms");
   await fillStable(admin, admin.getByPlaceholder("Search rooms or residents…"), fullName);
   const room = admin.getByRole("button").filter({ hasText: fullName });
-  await room.click();
-  await fillStable(admin, admin.getByLabel("Places in this room"), "1");
-  await admin.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(room).toContainText("Full");
+  await expect(room).toContainText("Taken");
 
   await admin.goto("/dashboard/admin/users");
   const row = admin.getByRole("row").filter({ hasText: email });

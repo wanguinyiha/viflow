@@ -1,13 +1,12 @@
 // @vitest-environment node
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { scheduleCleanup, scheduleLateAlerts } from "@/lib/schedule-cleanup";
+import { scheduleCleanup, scheduleDeliveryAlerts } from "@/lib/schedule-cleanup";
 
-const { runCleanup, alertLateVisitors, alertLateDeliveries } = vi.hoisted(() => ({
+const { runCleanup, alertLateDeliveries } = vi.hoisted(() => ({
   runCleanup: vi.fn(),
-  alertLateVisitors: vi.fn(),
   alertLateDeliveries: vi.fn(),
 }));
-vi.mock("@/lib/curfew-alerts", () => ({ alertLateVisitors, alertLateDeliveries }));
+vi.mock("@/lib/delivery-alerts", () => ({ alertLateDeliveries }));
 vi.mock("@/lib/cleanup", () => ({ runCleanup }));
 
 const MINUTE = 60 * 1000;
@@ -30,13 +29,11 @@ it("cleans a minute after the start and then hourly, also after a failure", asyn
   await vi.waitFor(() => expect(runCleanup).toHaveBeenCalledTimes(2));
 });
 
-it("looks for late visitors and couriers every five minutes", async () => {
-  scheduleLateAlerts();
+it("looks for late couriers every five minutes", async () => {
+  scheduleDeliveryAlerts();
   await vi.advanceTimersByTimeAsync(MINUTE);
   await vi.dynamicImportSettled();
-  await vi.waitFor(() => expect(alertLateVisitors).toHaveBeenCalledTimes(1));
   await vi.waitFor(() => expect(alertLateDeliveries).toHaveBeenCalledTimes(1));
   await vi.advanceTimersByTimeAsync(5 * MINUTE);
-  await vi.waitFor(() => expect(alertLateVisitors).toHaveBeenCalledTimes(2));
   await vi.waitFor(() => expect(alertLateDeliveries).toHaveBeenCalledTimes(2));
 });

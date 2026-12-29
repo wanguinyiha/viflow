@@ -4,10 +4,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { eq } from "drizzle-orm";
 import { GET as adminList } from "@/app/api/admin/deliveries/route";
-import { GET as rollCall } from "@/app/api/admin/roll-call/route";
 import { GET, POST } from "@/app/api/guard/deliveries/route";
 import { deleteOldDeliveries } from "@/lib/cleanup";
-import { alertLateDeliveries } from "@/lib/curfew-alerts";
+import { alertLateDeliveries } from "@/lib/delivery-alerts";
 import { db } from "@/lib/db";
 import {
   auditLogs,
@@ -164,15 +163,6 @@ it("stops a courier who may be on the watchlist until the guard has checked", as
 });
 
 describe("for admins", () => {
-  it("couriers inside are on the roll call and its file", async () => {
-    await letIn();
-    as(admin, "admin");
-    const body = await (await rollCall(new NextRequest(URL_))).json();
-    expect(body.deliveries).toMatchObject([{ name: "Brian Rider", host_phone: "0799999999" }]);
-    const csv = await (await rollCall(new NextRequest(`${URL_}?format=csv`))).text();
-    expect(csv).toContain(",Delivery,Brian Rider,0712 345 678,Block A,");
-  });
-
   it("the history is theirs only", async () => {
     await letIn();
     expect((await adminList()).status).toBe(403);
@@ -183,7 +173,7 @@ describe("for admins", () => {
   });
 });
 
-it("a late courier is reported once, to the admins, guards and resident", async () => {
+it("a late courier is reported once, to the guards", async () => {
   await letIn();
   const [{ leaveBy }] = await saved();
   await db.delete(notifications);
@@ -192,8 +182,8 @@ it("a late courier is reported once, to the admins, guards and resident", async 
   expect(counts.sort()).toEqual([0, 0, 1]);
 
   const messages = await db.select().from(notifications);
-  expect(messages.map((m) => m.userId).sort()).toEqual([admin.id, guard.id, resident.id].sort());
-  expect(messages.find((m) => m.userId === guard.id)).toMatchObject({
+  expect(messages.map((m) => m.userId)).toEqual([guard.id]);
+  expect(messages[0]).toMatchObject({
     title: "1 delivery should have left", message: "Still inside: Brian Rider.",
     link: "/dashboard/guard/deliveries",
   });

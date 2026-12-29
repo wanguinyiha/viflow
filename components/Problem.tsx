@@ -15,7 +15,7 @@ const problems = [
   },
   {
     title: "No record when it matters",
-    body: "When a warden needs to know who visited Room 214 last Tuesday, the answer lives in a handwritten book that may not even be filled in correctly.",
+    body: "When the manager needs to know who visited Room 214 last Tuesday, the answer lives in a handwritten book that may not even be filled in correctly.",
   },
 ];
 

@@ -49,12 +49,11 @@ export async function POST(request: Request) {
 
     if (save && added.length > 0) {
       await tx.insert(rooms).values(
-        added.map(({ block, roomNumber, floor, capacity }) => ({
+        added.map(({ block, roomNumber, floor }) => ({
           hostelId,
           block,
           roomNumber: bareRoomNumber(block, roomNumber),
           floor,
-          capacity,
         }))
       );
       await tx.insert(auditLogs).values({

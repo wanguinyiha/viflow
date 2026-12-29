@@ -1,6 +1,5 @@
 import bcrypt from "bcryptjs";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { z } from "zod";
 import {
   assignableRole,
   deactivateUserSchema,
@@ -31,8 +30,6 @@ import {
 import { sendPasswordReset } from "@/lib/password-reset";
 import {
   changeRoom,
-  countResidents,
-  lockRoom,
   placeInRoom,
   removeFromRoom,
   ResidencyError,
@@ -58,11 +55,6 @@ const GUARD_ACTIONS = new Set([
 ]);
 
 type Row = Record<string, unknown>;
-
-const roomCapacitySchema = z.object({
-  roomId: z.uuid(),
-  capacity: z.number().int().min(1).max(50),
-});
 
 async function logAudit(
   action: string,
@@ -529,33 +521,6 @@ export async function POST(request: Request) {
         } catch (error) {
           return json({ error: pgMessage(error) }, { status: 400 });
         }
-      }
-
-      case "set_room_capacity": {
-        const parsed = roomCapacitySchema.safeParse(data);
-        if (!parsed.success) {
-          return json({ error: "Enter a number of places from 1 to 50" }, { status: 400 });
-        }
-        const { roomId, capacity } = parsed.data;
-
-        await db.transaction(async (tx) => {
-          const room = await lockRoom(tx, hostelId, roomId);
-          if (!room) throw new ResidencyError("Room not found", 404);
-          const living = await countResidents(tx, roomId);
-          if (capacity < living) {
-            throw new ResidencyError(`${living} residents live here. Move someone out first.`);
-          }
-          await tx.update(rooms).set({ capacity }).where(eq(rooms.id, roomId));
-          await tx.insert(auditLogs).values({
-            action: "room_capacity_changed",
-            entityType: "room",
-            entityId: roomId,
-            details: { old_capacity: room.capacity, new_capacity: capacity },
-            userId: auth.userId,
-            hostelId,
-          });
-        });
-        return json({ success: true });
       }
 
       case "delete_room": {
