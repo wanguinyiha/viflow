@@ -10,6 +10,7 @@ import { profiles, visitorProfiles } from "@/lib/db/schema";
 import { emailConfigured } from "@/lib/email-config";
 import { sendConfirmationCode } from "@/lib/email-confirmation";
 import { POLICY_VERSION } from "@/lib/policy";
+import { reportError } from "@/lib/report-error";
 
 const registerSchema = z.object({
   fullName: z.string().trim().min(2).max(120),
@@ -89,7 +90,7 @@ export async function POST(request: Request) {
   // The account exists either way; a code that failed can be sent again later.
   if (emailConfigured()) {
     await sendConfirmationCode({ id: userId, email }).catch((error) =>
-      console.error("Confirmation code failed:", error)
+      reportError("Confirmation code failed", error)
     );
   }
 

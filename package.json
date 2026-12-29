@@ -15,6 +15,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file-if-exists=.env scripts/migrate.ts",
     "db:push": "drizzle-kit push",
+    "db:backup": "node --env-file-if-exists=.env scripts/backup.mjs",
     "db:studio": "drizzle-kit studio",
     "db:start": "node scripts/db-ctl.mjs start",
     "db:stop": "node scripts/db-ctl.mjs stop",

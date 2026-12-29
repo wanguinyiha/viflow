@@ -1,0 +1,52 @@
+# Everything Render needs to run ViFlow: the app, its database and a private disk
+# for photos. How to use it, and what to do after: docs/runbook.md
+databases:
+  - name: viflow-db
+    plan: 0.5c-1g
+    region: frankfurt
+    postgresMajorVersion: "16"
+    databaseName: viflow
+    # Nobody can connect from the internet, only the app.
+    ipAllowList: []
+
+services:
+  - type: web
+    name: viflow
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    # Reading an ID photo needs more memory than the smallest plan has.
+    plan: 1c-2g
+    region: frankfurt
+    branch: main
+    # The photos are on one disk, so there is one server.
+    numInstances: 1
+    healthCheckPath: /api/health
+    preDeployCommand: node scripts/migrate.ts
+    disk:
+      name: uploads
+      mountPath: /app/uploads
+      sizeGB: 5
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: viflow-db
+          property: connectionString
+      - key: AUTH_SECRET
+        generateValue: true
+      # Render asks for these when the blueprint is used for the first time.
+      - key: AUTH_URL
+        sync: false
+      - key: ACCESS_CODE_PRIVATE_KEY
+        sync: false
+      - key: ACCESS_CODE_PUBLIC_KEY
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: ERROR_WEBHOOK_URL
+        sync: false

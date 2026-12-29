@@ -93,3 +93,18 @@ jobs:
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test --project=chromium
+
+  image:
+    name: Container starts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Builds the image, runs the migrations with it, and waits until the
+      # health check answers.
+      - run: docker compose up --build --detach --wait --wait-timeout 180
+        env:
+          AUTH_SECRET: ci-only-session-secret-of-32-characters
+      - run: curl --fail --silent http://localhost:3000/api/health
+      - run: curl --fail --silent --output /dev/null http://localhost:3000/login
+      - if: failure()
+        run: docker compose logs

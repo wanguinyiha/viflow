@@ -1,5 +1,7 @@
 import nodemailer from "nodemailer";
 import type { Transporter } from "nodemailer";
+import { appUrl } from "@/lib/app-url";
+import { reportError } from "@/lib/report-error";
 import { formatDate } from "@/lib/hostel-time";
 
 let transporter: Transporter | null = null;
@@ -67,8 +69,7 @@ export async function sendInvitationEmail({
     return { error: new Error("SMTP not configured") };
   }
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-  const inviteUrl = `${appUrl}/invite/${encodeURIComponent(invitationId)}`;
+  const inviteUrl = `${appUrl()}/invite/${encodeURIComponent(invitationId)}`;
 
   const html = `
     <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff;">
@@ -107,7 +108,7 @@ export async function sendInvitationEmail({
     });
     return { error: null };
   } catch (err) {
-    console.error("Failed to send invitation email:", err);
+    reportError("Sending the invitation email", err);
     return { error: err };
   }
 }
@@ -145,7 +146,7 @@ export async function sendPasswordResetEmail(to: string, resetUrl: string) {
     });
     return { error: null };
   } catch (err) {
-    console.error("Failed to send password reset email:", err);
+    reportError("Sending the password reset email", err);
     return { error: err };
   }
 }
@@ -179,7 +180,7 @@ export async function sendConfirmationEmail(to: string, code: string) {
     });
     return { error: null };
   } catch (err) {
-    console.error("Failed to send confirmation email:", err);
+    reportError("Sending the confirmation email", err);
     return { error: err };
   }
 }

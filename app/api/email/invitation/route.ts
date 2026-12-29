@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/api-auth";
 import { sameHostel } from "@/lib/tenancy";
 import { db } from "@/lib/db";
 import { invitations, profiles, rooms } from "@/lib/db/schema";
+import { reportError } from "@/lib/report-error";
 
 export async function POST(request: Request) {
   const auth = await requireUser(["resident", "admin"]);
@@ -67,13 +68,13 @@ export async function POST(request: Request) {
     });
 
     if (error) {
-      console.error("Email send failed:", error);
+      reportError("Email send failed", error);
       // Don't fail the request - email failure shouldn't block the invitation
     }
 
     return NextResponse.json({ success: true, emailSent: !error });
   } catch (error) {
-    console.error("Email API error:", error);
+    reportError("Email API error", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

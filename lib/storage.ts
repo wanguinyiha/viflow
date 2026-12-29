@@ -1,4 +1,4 @@
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { access, constants, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
 
@@ -86,5 +86,17 @@ export async function deleteUpload(kind: string, fileName: string): Promise<void
     await removeUpload(kind, fileName);
   } catch (error) {
     console.error("An uploaded file could not be deleted:", error);
+  }
+}
+
+/** Says at start-up when photos cannot be saved, such as on a disk of another user. */
+export async function checkUploadFolder(): Promise<boolean> {
+  try {
+    await mkdir(UPLOADS_ROOT, { recursive: true });
+    await access(UPLOADS_ROOT, constants.W_OK);
+    return true;
+  } catch {
+    console.error(`[config] Photos cannot be saved: ${UPLOADS_ROOT} is not writable.`);
+    return false;
   }
 }

@@ -26,6 +26,7 @@ import {
   type Tx,
 } from "@/lib/visit-rules";
 import { alertAdmins, assertNotListed, matchInvitation } from "@/lib/watchlist";
+import { reportError } from "@/lib/report-error";
 
 export const dynamic = "force-dynamic";
 
@@ -315,7 +316,7 @@ export async function POST(request: NextRequest) {
     if (error instanceof VisitRuleError) {
       return json({ error: error.message }, { status: error.status });
     }
-    console.error("Guard CRUD error:", error);
+    reportError("Guard CRUD error", error);
     return json({ error: pgMessage(error) }, { status: 500 });
   }
 }

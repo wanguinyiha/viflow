@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { eq, lte, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { rateLimits } from "@/lib/db/schema";
+import { reportError } from "@/lib/report-error";
 
 /**
  * Counts attempts per key in fixed periods. The counts are in the database, so
@@ -44,7 +45,7 @@ export async function rateLimit(
   } catch (error) {
     // Everything behind a limit needs the database too, so nothing gets past
     // this; it only keeps the real error visible.
-    console.error("[rate-limit] could not count:", error);
+    reportError("Login limits", error);
     return allowed;
   }
 

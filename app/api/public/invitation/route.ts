@@ -5,6 +5,7 @@ import { json } from "@/lib/api-response";
 import { db } from "@/lib/db";
 import { hostels, invitations, profiles, rooms, visitorProfiles } from "@/lib/db/schema";
 import { visitWindow } from "@/lib/visit-window";
+import { reportError } from "@/lib/report-error";
 
 export const dynamic = "force-dynamic";
 
@@ -62,7 +63,7 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error("Public invitation error:", error);
+    reportError("Public invitation error", error);
     return json({ error: "Internal server error" }, { status: 500 });
   }
 }

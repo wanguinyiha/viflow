@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/api-auth";
 import { json } from "@/lib/api-response";
 import { db } from "@/lib/db";
 import { invitations, profiles, rooms, vehicles, visits, visitorProfiles } from "@/lib/db/schema";
+import { reportError } from "@/lib/report-error";
 
 export const dynamic = "force-dynamic";
 
@@ -78,7 +79,7 @@ export async function GET(request: NextRequest) {
         return json({ error: "Unknown type" }, { status: 400 });
     }
   } catch (error) {
-    console.error("Visitor data error:", error);
+    reportError("Visitor data error", error);
     return json({ error: "Internal server error" }, { status: 500 });
   }
 }

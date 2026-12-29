@@ -58,3 +58,6 @@ next-env.d.ts
 
 # tesseract.js OCR language-data cache (written to cwd on first use)
 /eng.traineddata
+
+# copies made by scripts/backup.mjs; they hold ID photos
+/backups/
