@@ -7,13 +7,13 @@ import SlideOver from "@/components/ui/SlideOver";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { showToast } from "@/components/ui/Toast";
 import { useAuth } from "@/lib/context/AuthContext";
-import { fetchJson } from "@/lib/fetch-json";
+import { fetchAdminRows } from "@/lib/admin-rows";
 import { useLoadError } from "@/lib/use-load-error";
 import type { Profile } from "@/lib/types";
 import { formatDate } from "@/lib/hostel-time";
 
 async function fetchGuardRows(): Promise<Profile[]> {
-  return (await fetchJson<{ guards: Profile[] }>("/api/admin/data?type=guards")).guards;
+  return await fetchAdminRows<Profile>("guards", "guards");
 }
 
 export default function GuardsPage() {

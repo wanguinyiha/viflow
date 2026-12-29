@@ -8,6 +8,7 @@ import Modal from "@/components/ui/Modal";
 import SlideOver from "@/components/ui/SlideOver";
 import { showToast } from "@/components/ui/Toast";
 import { useAuth } from "@/lib/context/AuthContext";
+import { fetchAdminRows } from "@/lib/admin-rows";
 import { fetchJson } from "@/lib/fetch-json";
 import { useLoadError } from "@/lib/use-load-error";
 import type { Room } from "@/lib/types";
@@ -24,7 +25,7 @@ interface ResidentRow {
 }
 
 async function fetchResidentRows(): Promise<ResidentRow[]> {
-  return (await fetchJson<{ residents: ResidentRow[] }>("/api/admin/data?type=residents")).residents;
+  return await fetchAdminRows<ResidentRow>("residents", "residents");
 }
 
 export default function ResidentsPage() {

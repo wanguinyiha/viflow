@@ -6,14 +6,14 @@ import DashboardShell from "@/components/DashboardShell";
 import PageHeader from "@/components/ui/PageHeader";
 import SlideOver from "@/components/ui/SlideOver";
 import { useAuth } from "@/lib/context/AuthContext";
-import { fetchJson } from "@/lib/fetch-json";
+import { fetchAdminRows } from "@/lib/admin-rows";
 import { useLoadError } from "@/lib/use-load-error";
 import type { VisitorProfile } from "@/lib/types";
 import Image from "next/image";
 import { formatDate } from "@/lib/hostel-time";
 
 async function fetchVisitorRows(): Promise<VisitorProfile[]> {
-  return (await fetchJson<{ visitors: VisitorProfile[] }>("/api/admin/data?type=visitors")).visitors;
+  return await fetchAdminRows<VisitorProfile>("visitors", "visitors");
 }
 
 
