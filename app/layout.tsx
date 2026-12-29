@@ -24,7 +24,7 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "ViFlow — Visitor access for student hostels",
+  title: "ViFlow — Visitor access for university rentals",
   description:
     "ViFlow gives every hostel visitor a reusable digital profile, while every visit still needs a resident's sign-off. One QR pass replaces the sign-in book at the gate.",
   appleWebApp: {

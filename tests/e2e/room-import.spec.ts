@@ -27,5 +27,5 @@ test("an admin imports rooms from a file, after seeing what it would do", async 
   await expect(page.getByText("1 room will be added. 1 room is already here")).toBeVisible();
   await add.click();
   await expect(page.getByText("1 room added")).toBeVisible();
-  await expect(page.getByText(`Block Z — Room ${number}`)).toBeVisible();
+  await expect(page.getByRole("region", { name: "Block Z" }).getByText(`Room ${number}`)).toBeVisible();
 });

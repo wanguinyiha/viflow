@@ -27,7 +27,7 @@ export default function Terms() {
               <div>
                 <h2 className="font-display text-xl text-ink">System usage</h2>
                 <p className="mt-3">
-                  ViFlow is designed for authorized use within student hostels. Residents, visitors, guards,
+                  ViFlow is designed for authorized use within university rentals. Residents, visitors, guards,
                   and administrators must use the system in accordance with their assigned roles and their
                   hostel&apos;s policies.
                 </p>

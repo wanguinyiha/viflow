@@ -17,11 +17,11 @@ test.describe("when the server fails", () => {
     );
     await page.goto("/dashboard/admin");
     await expect(page.getByText("Could not load the dashboard")).toBeVisible();
-    await expect(page.getByText("Total Visitors")).toHaveCount(0);
+    await expect(page.getByText("Today's Visits")).toHaveCount(0);
 
     await page.unroute("**/api/admin/data**");
     await page.getByRole("button", { name: "Try again" }).click();
-    await expect(page.getByText("Total Visitors")).toBeVisible();
+    await expect(page.getByText("Today's Visits")).toBeVisible();
   });
 
   const LISTS = {
