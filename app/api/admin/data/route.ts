@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { and, desc, eq, gte, ilike, inArray, isNull, lt, or, sql, type SQL } from "drizzle-orm";
 import type { AnyPgColumn, AnyPgTable } from "drizzle-orm/pg-core";
 import { requireUser } from "@/lib/api-auth";
-import { json } from "@/lib/api-response";
+import { json, snakeize } from "@/lib/api-response";
 import { db } from "@/lib/db";
 import { HOSTEL_TIME_ZONE, hostelDay, parseHostelTime, startOfHostelDay } from "@/lib/hostel-time";
 import { compareRooms } from "@/lib/room-label";
@@ -291,7 +291,13 @@ export async function GET(request: Request) {
           fetchRecentActivity(auth),
           fetchRecentVisits(auth),
         ]);
-        return json({ stats, analytics, activities, visits: recentVisits });
+        // As in "stats" and "analytics", the numbers keep their own names.
+        return NextResponse.json({
+          stats,
+          analytics,
+          activities: snakeize(activities),
+          visits: snakeize(recentVisits),
+        });
       }
 
       case "stats": {

@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/context/AuthContext";
 import { fetchJson } from "@/lib/fetch-json";
 import { useLoadError } from "@/lib/use-load-error";
 import { formatTime } from "@/lib/hostel-time";
+import { roomLabel } from "@/lib/room-label";
 
 interface ActiveVisit {
   id: string;
@@ -84,7 +85,7 @@ export default function ActiveVisitsPage() {
                     <div>
                       <p className="text-[15px] font-medium text-ink">{visit.visitor?.full_name ?? "Unknown"}</p>
                       <p className="text-sm text-ink/65">
-                        {visit.room?.block} — Room {visit.room?.room_number.replace(/^[AB]-/, "")}
+                        {visit.room && roomLabel(visit.room)}
                       </p>
                       {visit.invitation?.reason && (
                         <p className="mt-1 text-xs text-ink/65">Reason: {visit.invitation.reason}</p>

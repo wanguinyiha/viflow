@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import Logo from "@/components/ui/Logo";
 import { formatDate, formatTime } from "@/lib/hostel-time";
+import { roomLabel } from "@/lib/room-label";
 
 interface InvitationData {
   id: string;
@@ -180,7 +181,7 @@ export default function InvitePage() {
             <div className="flex justify-between border-b border-ink/10 pb-3">
               <span className="text-sm text-ink/65">Room</span>
               <span className="text-sm font-medium text-ink">
-                Block {invitation.room?.block} — Room {invitation.room?.room_number.replace(/^[AB]-/, "")}
+                {invitation.room && roomLabel(invitation.room)}
               </span>
             </div>
             <div className="flex justify-between border-b border-ink/10 pb-3">

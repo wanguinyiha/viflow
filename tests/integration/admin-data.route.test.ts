@@ -64,6 +64,15 @@ describe("GET /api/admin/data", () => {
     });
   });
 
+  it("sends the dashboard the same numbers as the separate requests", async () => {
+    await createUser({ role: "guard" });
+    allow("admin");
+    const overview = await (await GET(get("?type=overview&days=7"))).json();
+    expect(overview.stats.totalGuards).toBe(1);
+    expect(overview.stats).toEqual(await (await GET(get("?type=stats"))).json());
+    expect(overview.analytics).toEqual(await (await GET(get("?type=analytics&days=7"))).json());
+  });
+
   it("clamps limit above 200 down to 200", async () => {
     await db.insert(profiles).values(
       Array.from({ length: 201 }, (_, i) => ({

@@ -109,7 +109,7 @@ export default function ActivityReviewPage() {
             <Select aria-label="Filter by action"
               value={actionFilter}
               onChange={(e) => setActionFilter(e.target.value)}
-              className="w-auto"
+              className="w-auto!"
             >
               <option value="">All actions</option>
               <option value="check_in">Check In</option>

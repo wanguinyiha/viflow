@@ -11,6 +11,7 @@ import { showToast } from "@/components/ui/Toast";
 import { useAuth } from "@/lib/context/AuthContext";
 import type { Invitation } from "@/lib/types";
 import { formatDate, formatDateTime } from "@/lib/hostel-time";
+import { roomLabel } from "@/lib/room-label";
 
 export default function InvitationDetailPage() {
   const params = useParams();
@@ -83,7 +84,7 @@ export default function InvitationDetailPage() {
           </div>
           <div className="flex justify-between border-b border-ink/10 pb-3">
             <span className="text-sm text-ink/65">Room</span>
-            <span className="text-sm font-medium text-ink">{invitation.room?.room_number}, {invitation.room?.block}</span>
+            <span className="text-sm font-medium text-ink">{invitation.room && roomLabel(invitation.room)}</span>
           </div>
           <div className="flex justify-between border-b border-ink/10 pb-3">
             <span className="text-sm text-ink/65">Status</span>

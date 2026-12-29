@@ -14,6 +14,7 @@ import { useAuth } from "@/lib/context/AuthContext";
 import { fetchAdminRows } from "@/lib/admin-rows";
 import { useLoadError } from "@/lib/use-load-error";
 import { formatDate } from "@/lib/hostel-time";
+import { roomLabel } from "@/lib/room-label";
 
 interface InvitationRow {
   id: string;
@@ -119,7 +120,7 @@ export default function AdminInvitationsPage() {
       key: "room_id",
       label: "Room",
       render: (row) => row.room ? (
-        <span className="text-sm text-ink">Block {row.room.block} — Room {row.room.room_number.replace(/^[AB]-/, "")}</span>
+        <span className="text-sm text-ink">{roomLabel(row.room)}</span>
       ) : "\u2014",
     },
     {
@@ -180,7 +181,7 @@ export default function AdminInvitationsPage() {
               <Select aria-label="Filter by block"
                 value={blockFilter}
                 onChange={(e) => setBlockFilter(e.target.value)}
-                className="w-auto"
+                className="w-auto!"
               >
                 <option value="">All blocks</option>
                 <option value="A">Block A</option>
@@ -189,7 +190,7 @@ export default function AdminInvitationsPage() {
               <Select aria-label="Filter by status"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="w-auto"
+                className="w-auto!"
               >
                 <option value="">All statuses</option>
                 <option value="pending">Pending</option>
@@ -275,7 +276,7 @@ export default function AdminInvitationsPage() {
                   <div>
                     <span className="text-ink/65">Room</span>
                     <p className="font-medium text-ink">
-                      Block {selectedInvitation.room.block} — Room {selectedInvitation.room.room_number.replace(/^[AB]-/, "")}
+                      {roomLabel(selectedInvitation.room)}
                     </p>
                   </div>
                 )}

@@ -23,6 +23,7 @@ import { lookupVisit } from "@/lib/guard-lookup";
 import type { IdCheck } from "@/lib/visitor-photos";
 import type { WatchlistMatch } from "@/lib/watchlist-match";
 import { formatDate, formatDateTime, formatTime } from "@/lib/hostel-time";
+import { roomLabel } from "@/lib/room-label";
 
 interface VisitResult {
   id: string;
@@ -408,7 +409,7 @@ export default function VerifyVisitor({ publicKey }: { publicKey: string }) {
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-ink/65">Room</span>
-                  <span className="font-medium text-ink">Block {result.room?.block} — Room {result.room?.room_number.replace(/^[AB]-/, "")}</span>
+                  <span className="font-medium text-ink">{result.room && roomLabel(result.room)}</span>
                 </div>
                 {result.invitation && (
                   <>
@@ -521,7 +522,7 @@ export default function VerifyVisitor({ publicKey }: { publicKey: string }) {
                   <span className="text-ink/65">Room</span>
                   <span className="font-medium text-ink">
                     {offline.entry.room
-                      ? `Block ${offline.entry.block} — Room ${offline.entry.room.replace(/^[AB]-/, "")}`
+                      ? roomLabel({ block: offline.entry.block ?? "", room_number: offline.entry.room })
                       : "—"}
                   </span>
                 </div>

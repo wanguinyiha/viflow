@@ -131,7 +131,7 @@ export default function VerificationsPage() {
             <Select aria-label="Filter by status"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-auto"
+              className="w-auto!"
             >
               <option value="">All statuses</option>
               <option value="pending">Pending</option>
