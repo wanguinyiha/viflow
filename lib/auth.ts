@@ -4,12 +4,17 @@ import type { UserRole } from "./types";
 
 export type { UserRole };
 
-/**
- * Credentials sign-in against Auth.js. Returns the Auth.js result shape
- * (`{ error }` on failure).
- */
-export async function signIn(email: string, password: string) {
-  return nextAuthSignIn("credentials", { email, password, redirect: false });
+/** Logs in; returns what to tell the person when that fails, else null. */
+export async function signIn(email: string, password: string): Promise<string | null> {
+  try {
+    const result = await nextAuthSignIn("credentials", { email, password, redirect: false });
+    if (!result.error) return null;
+    if (result.code !== "too_many") return "Invalid email or password.";
+    return "Too many wrong passwords for this account. Try again in 15 minutes, or reset the password.";
+  } catch {
+    // Auth.js cannot read a refusal by our own limit per address (proxy.ts).
+    return "Logging in did not work. Wait a few minutes and try again.";
+  }
 }
 
 /** Removes personal data this browser kept for offline use. */

@@ -70,19 +70,19 @@ export default function MyVisitorsPage() {
       label: "Visitor",
       render: (row) => (
         <div className="flex items-center gap-3">
-          <div className="h-8 w-8 rounded-full bg-ink/10 text-ink/40 flex items-center justify-center text-xs font-medium">
+          <div className="h-8 w-8 rounded-full bg-ink/10 text-ink/65 flex items-center justify-center text-xs font-medium">
             {row.full_name.charAt(0)}
           </div>
           <div>
             <p className="text-sm font-medium text-ink">{row.full_name}</p>
-            <p className="text-xs text-ink/40">{row.email}</p>
+            <p className="text-xs text-ink/65">{row.email}</p>
           </div>
         </div>
       ),
     },
     { key: "visit_count", label: "Visits", render: (row) => <span className="font-mono text-sm">{row.visit_count}</span> },
     { key: "last_visit", label: "Last Visit", render: (row) => row.last_visit ? formatDate(row.last_visit) : "—" },
-    { key: "id_verified", label: "ID Verified", render: (row) => row.id_verified ? <span className="text-sage-dim text-sm">Yes</span> : <span className="text-ink/40 text-sm">No</span> },
+    { key: "id_verified", label: "ID Verified", render: (row) => row.id_verified ? <span className="text-sage-dim text-sm">Yes</span> : <span className="text-ink/65 text-sm">No</span> },
   ];
 
   if (authLoading || loading || !profile) {

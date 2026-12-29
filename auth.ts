@@ -1,4 +1,4 @@
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { z } from "zod";
 import { checkLogin } from "@/lib/login";
@@ -9,6 +9,11 @@ const credentialsSchema = z.object({
   email: z.string().trim().min(3).max(254),
   password: z.string().min(1).max(200),
 });
+
+/** Lets the login page say why, instead of "wrong password". */
+class TooManyLogins extends CredentialsSignin {
+  code = "too_many";
+}
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   trustHost: true,
@@ -26,6 +31,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
         const profile = await checkLogin(parsed.data.email, parsed.data.password);
         if (!profile) return null;
+        if (profile === "limited") throw new TooManyLogins();
 
         return {
           id: profile.id,

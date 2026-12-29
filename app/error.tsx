@@ -17,7 +17,7 @@ export default function Error({
     <div className="flex min-h-screen flex-col items-center justify-center bg-paper px-6 text-center">
       <div className="max-w-md">
         <h1 className="font-display text-4xl italic text-ink">Something went wrong</h1>
-        <p className="mt-4 text-sm text-ink/50">
+        <p className="mt-4 text-sm text-ink/65">
           {error.message || "An unexpected error occurred."}
         </p>
         <button

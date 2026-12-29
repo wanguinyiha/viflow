@@ -60,7 +60,7 @@ export default function Donut({
       {centerLabel && (
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center pb-8">
           <p className="font-mono text-2xl text-ink">{centerValue ?? total}</p>
-          <p className="text-xs text-ink/50">{centerLabel}</p>
+          <p className="text-xs text-ink/65">{centerLabel}</p>
         </div>
       )}
     </div>

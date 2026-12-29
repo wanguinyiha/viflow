@@ -173,7 +173,7 @@ function CreateInvitationContent() {
         {/* Favourite visitors quick-select */}
         {favourites.length > 0 && (
           <div className="mb-6">
-            <p className="mb-2 text-sm font-medium text-ink/60">Quick select from favourites</p>
+            <p className="mb-2 text-sm font-medium text-ink/65">Quick select from favourites</p>
             <div className="flex flex-wrap gap-2">
               {favourites.map((fav) => {
                 const isSelected = selectedFavId === fav.id;
@@ -210,7 +210,7 @@ function CreateInvitationContent() {
           )}
 
           <div className="rounded-card border border-ink/15 bg-paper-dim p-4">
-            <p className="text-sm text-ink/60">
+            <p className="text-sm text-ink/65">
               Active visitors: <span className="font-medium text-ink">{activeVisits}/4</span>
             </p>
           </div>
@@ -232,7 +232,7 @@ function CreateInvitationContent() {
           </FormField>
 
           <div className="flex gap-3 pt-2">
-            <button type="submit" disabled={sending || !residentRoomId} className="focus-ring rounded-card bg-navy px-5 py-2.5 text-sm font-medium text-on-navy hover:bg-navy-light disabled:opacity-60">
+            <button type="submit" disabled={sending || !residentRoomId} className="focus-ring rounded-card bg-azure px-5 py-2.5 text-sm font-medium text-on-navy hover:bg-azure-strong disabled:opacity-60">
               {sending ? "Sending…" : "Send Invitation"}
             </button>
             <a href="/dashboard/resident" className="focus-ring rounded-card border border-ink/20 px-5 py-2.5 text-sm text-ink hover:border-ink/40">

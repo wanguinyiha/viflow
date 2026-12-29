@@ -38,17 +38,17 @@ export default function EmptyState({
         compact ? "gap-1 px-4 py-6" : "px-6 py-16"
       }`}
     >
-      <div className={compact ? "text-ink/20" : "mb-4 text-ink/20"}>{icon ?? <InboxIcon />}</div>
+      <div className={compact ? "text-ink/65" : "mb-4 text-ink/65"}>{icon ?? <InboxIcon />}</div>
       <h3
         className={
-          compact ? "font-body text-sm font-medium text-ink/60" : "font-display text-xl text-ink"
+          compact ? "font-body text-sm font-medium text-ink/65" : "font-display text-xl text-ink"
         }
       >
         {title}
       </h3>
       <p
         className={
-          compact ? "text-xs text-ink/50" : "mt-2 max-w-sm text-sm text-ink/50"
+          compact ? "text-xs text-ink/65" : "mt-2 max-w-sm text-sm text-ink/65"
         }
       >
         {description}

@@ -104,7 +104,7 @@ export default function ActiveVisitorsPage() {
           <div className="overflow-x-auto rounded-card border border-ink/15">
             <table className="w-full min-w-[600px] border-collapse text-left">
               <thead>
-                <tr className="border-b border-ink/15 bg-paper-dim text-sm text-ink/60">
+                <tr className="border-b border-ink/15 bg-paper-dim text-sm text-ink/65">
                   <th className="px-4 py-3 font-medium">Visitor</th>
                   <th className="px-4 py-3 font-medium">Resident</th>
                   <th className="px-4 py-3 font-medium">Room</th>
@@ -123,7 +123,7 @@ export default function ActiveVisitorsPage() {
                         </div>
                         <div>
                           <p className="font-medium text-ink">{v.visitor?.full_name ?? "—"}</p>
-                          <p className="text-xs text-ink/50">{v.visitor?.email}</p>
+                          <p className="text-xs text-ink/65">{v.visitor?.email}</p>
                           <LateBadge leaveBy={v.leave_by} now={now} />
                         </div>
                       </div>
@@ -135,7 +135,7 @@ export default function ActiveVisitorsPage() {
                     <td className="px-4 py-3 font-mono text-sm text-ink/70">
                       {v.checked_in_at ? since(v.checked_in_at, now) : "—"}
                     </td>
-                    <td className="px-4 py-3 text-sm text-ink/50">
+                    <td className="px-4 py-3 text-sm text-ink/65">
                       {v.checked_in_at ? duration(v.checked_in_at, now) : "—"}
                     </td>
                     <td className="px-4 py-3">

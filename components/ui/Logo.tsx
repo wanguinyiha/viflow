@@ -9,7 +9,7 @@ export default function Logo({
   textClassName?: string;
   className?: string;
 }) {
-  const rect = variant === "on-dark" ? "#F6F9FE" : "currentColor";
+  const rect = variant === "on-dark" ? "#F8FAFC" : "currentColor";
   const check = variant === "on-dark" ? "#60A5FA" : "var(--c-accent)";
   return (
     <>

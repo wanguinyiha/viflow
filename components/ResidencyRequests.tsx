@@ -104,8 +104,8 @@ export default function ResidencyRequests({ onApproved }: { onApproved: () => vo
           <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
             <div>
               <p className="text-sm font-medium text-ink">{r.full_name}</p>
-              <p className="text-xs text-ink/60">{r.email}</p>
-              <p className="mt-1 text-xs text-ink/60">
+              <p className="text-xs text-ink/65">{r.email}</p>
+              <p className="mt-1 text-xs text-ink/65">
                 Says they live in: <span className="font-medium text-ink">{r.room_note}</span>
                 {r.student_number && <> · Student {r.student_number}</>}
               </p>
@@ -134,7 +134,7 @@ export default function ResidencyRequests({ onApproved }: { onApproved: () => vo
                 <label htmlFor="approve-room" className="mb-1 block text-sm font-medium text-ink">
                   Room for {decision.request.full_name}
                 </label>
-                <p className="mb-2 text-xs text-ink/60">They wrote: {decision.request.room_note}</p>
+                <p className="mb-2 text-xs text-ink/65">They wrote: {decision.request.room_note}</p>
                 <RoomSelect id="approve-room" rooms={rooms} value={roomId} onChange={setRoomId} />
               </div>
             ) : (
@@ -149,7 +149,7 @@ export default function ResidencyRequests({ onApproved }: { onApproved: () => vo
               <button type="button" onClick={() => setDecision(null)} className="focus-ring rounded-card border border-ink/15 px-4 py-2 text-sm font-medium text-ink hover:bg-ink/5">
                 Cancel
               </button>
-              <button type="button" onClick={save} disabled={saving || (decision.kind === "approve" && !roomId)} className="focus-ring rounded-card bg-navy px-4 py-2 text-sm font-medium text-on-navy hover:bg-navy-light disabled:opacity-50">
+              <button type="button" onClick={save} disabled={saving || (decision.kind === "approve" && !roomId)} className="focus-ring rounded-card bg-azure px-4 py-2 text-sm font-medium text-on-navy hover:bg-azure-strong disabled:opacity-50">
                 {saving ? "Saving…" : decision.kind === "approve" ? "Approve and assign room" : "Reject request"}
               </button>
             </div>

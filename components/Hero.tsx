@@ -26,7 +26,7 @@ export default function Hero() {
           <div className="mt-9 flex flex-wrap items-center gap-4">
             <a
               href="#how-it-works"
-              className="focus-ring rounded-card bg-navy px-6 py-3.5 font-body text-[15px] font-medium text-on-navy transition-colors hover:bg-navy-light"
+              className="focus-ring rounded-card bg-azure px-6 py-3.5 font-body text-[15px] font-medium text-on-navy transition-colors hover:bg-azure-strong"
             >
               See how a visit works
             </a>
@@ -77,7 +77,7 @@ export default function Hero() {
                 </span>
               </div>
             </div>
-            <div className="flex items-center justify-between bg-navy-light px-6 py-3 text-[11px] font-mono text-on-navy/60">
+            <div className="flex items-center justify-between bg-navy-light px-6 py-3 text-[11px] font-mono text-on-navy/75">
               <span>Visit VF-2941</span>
               <span>Valid today only</span>
             </div>

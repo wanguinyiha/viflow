@@ -64,9 +64,9 @@ export default function VisitHistoryPage() {
           onSearchChange={setSearch}
           searchPlaceholder="Search by visitor…"
           filters={
-            <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="w-auto">
+            <Select aria-label="Filter by status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="w-auto">
               <option value="">All statuses</option>
-              <option value="authorized">Pending Approval</option>
+              <option value="authorized">Expected</option>
               <option value="checked_in">Active</option>
               <option value="checked_out">Completed</option>
               <option value="denied">Denied</option>

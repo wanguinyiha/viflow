@@ -63,7 +63,7 @@ export default function AdminVisitorsPage() {
         action={
           <Link
             href="/dashboard/admin/watchlist"
-            className="focus-ring rounded-card bg-navy px-4 py-2 text-sm font-medium text-on-navy hover:bg-navy-light"
+            className="focus-ring rounded-card bg-azure px-4 py-2 text-sm font-medium text-on-navy hover:bg-azure-strong"
           >
             Watchlist
           </Link>
@@ -76,7 +76,7 @@ export default function AdminVisitorsPage() {
           placeholder="Search by name or email..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="focus-ring rounded-card border border-ink/15 bg-paper px-4 py-2 text-sm text-ink placeholder:text-ink/40 w-64"
+          className="focus-ring rounded-card border border-ink/15 bg-paper px-4 py-2 text-sm text-ink placeholder:text-ink/65 w-64"
         />
       </div>
 
@@ -102,21 +102,21 @@ export default function AdminVisitorsPage() {
                     </div>
                     <div>
                       <p className="font-medium text-ink">{v.full_name}</p>
-                      <p className="text-xs text-ink/50">{v.email}</p>
+                      <p className="text-xs text-ink/65">{v.email}</p>
                     </div>
                   </div>
                 </td>
-                <td className="px-4 py-3 text-ink/60">{v.phone || "\u2014"}</td>
+                <td className="px-4 py-3 text-ink/65">{v.phone || "\u2014"}</td>
                 <td className="px-4 py-3">
                   {v.id_verified ? (
-                    <span className="inline-flex items-center gap-1 text-xs font-medium text-green-600">
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-sage-dim">
                       <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
                         <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                       </svg>
                       Verified
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 text-xs font-medium text-ink/40">
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-ink/65">
                       <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
                         <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
                       </svg>
@@ -126,14 +126,14 @@ export default function AdminVisitorsPage() {
                 </td>
                 <td className="px-4 py-3">
                   {v.photo_verified ? (
-                    <span className="inline-flex items-center gap-1 text-xs font-medium text-green-600">
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-sage-dim">
                       <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
                         <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                       </svg>
                       Verified
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 text-xs font-medium text-ink/40">
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-ink/65">
                       <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
                         <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
                       </svg>
@@ -141,11 +141,11 @@ export default function AdminVisitorsPage() {
                     </span>
                   )}
                 </td>
-                <td className="px-4 py-3 text-ink/50">{formatDate(v.created_at)}</td>
+                <td className="px-4 py-3 text-ink/65">{formatDate(v.created_at)}</td>
                 <td className="px-4 py-3 text-right">
                   <button
                     onClick={() => setSelectedVisitor(v)}
-                    className="text-xs text-ink/50 hover:text-ink"
+                    className="text-xs text-ink/65 hover:text-ink"
                   >
                     View
                   </button>
@@ -154,7 +154,7 @@ export default function AdminVisitorsPage() {
             ))}
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-ink/40">
+                <td colSpan={6} className="px-4 py-8 text-center text-ink/65">
                   No visitors found.
                 </td>
               </tr>
@@ -184,22 +184,22 @@ export default function AdminVisitorsPage() {
               )}
               <div>
                 <p className="font-display text-lg text-ink">{selectedVisitor.full_name}</p>
-                <p className="text-sm text-ink/50">{selectedVisitor.email}</p>
+                <p className="text-sm text-ink/65">{selectedVisitor.email}</p>
               </div>
             </div>
 
             {/* Profile Details */}
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div>
-                <span className="text-ink/50">Phone</span>
+                <span className="text-ink/65">Phone</span>
                 <p className="font-medium text-ink">{selectedVisitor.phone || "\u2014"}</p>
               </div>
               <div>
-                <span className="text-ink/50">ID Number</span>
+                <span className="text-ink/65">ID Number</span>
                 <p className="font-medium text-ink">{selectedVisitor.id_number || "\u2014"}</p>
               </div>
               <div>
-                <span className="text-ink/50">Registered</span>
+                <span className="text-ink/65">Registered</span>
                 <p className="font-medium text-ink">{formatDate(selectedVisitor.created_at)}</p>
               </div>
             </div>
@@ -210,7 +210,7 @@ export default function AdminVisitorsPage() {
               <div className="space-y-3">
                 <div className="flex items-center justify-between rounded-card border border-ink/10 bg-paper-dim/50 p-3">
                   <div className="flex items-center gap-2">
-                    <svg className="h-5 w-5 text-ink/50" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
+                    <svg className="h-5 w-5 text-ink/65" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
                       <path d="M4 4h12a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2V6a2 2 0 012-2z" />
                       <circle cx="10" cy="10" r="3" />
                     </svg>
@@ -224,7 +224,7 @@ export default function AdminVisitorsPage() {
                       Verified
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-ink/10 px-2 py-0.5 text-xs font-medium text-ink/50">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-ink/10 px-2 py-0.5 text-xs font-medium text-ink/65">
                       Pending
                     </span>
                   )}
@@ -232,7 +232,7 @@ export default function AdminVisitorsPage() {
 
                 <div className="flex items-center justify-between rounded-card border border-ink/10 bg-paper-dim/50 p-3">
                   <div className="flex items-center gap-2">
-                    <svg className="h-5 w-5 text-ink/50" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
+                    <svg className="h-5 w-5 text-ink/65" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
                       <path d="M10 3a4 4 0 100 8 4 4 0 000-8zM2 17.5C2 14.5 5.5 13 10 13s8 1.5 8 4.5" />
                     </svg>
                     <span className="text-sm font-medium text-ink">Photo</span>
@@ -245,7 +245,7 @@ export default function AdminVisitorsPage() {
                       Verified
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-ink/10 px-2 py-0.5 text-xs font-medium text-ink/50">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-ink/10 px-2 py-0.5 text-xs font-medium text-ink/65">
                       Pending
                     </span>
                   )}
@@ -272,11 +272,11 @@ export default function AdminVisitorsPage() {
                   <dl className="mt-4 space-y-2 text-sm">
                     {selectedVisitor.extracted_id_number && (
                       <div className="flex justify-between border-b border-ink/10 pb-2">
-                        <dt className="text-ink/60">OCR read</dt>
+                        <dt className="text-ink/65">OCR read</dt>
                         <dd className="font-mono text-ink">
                           {selectedVisitor.extracted_id_number}
                           {selectedVisitor.ai_confidence_score != null && (
-                            <span className="ml-2 text-ink/40">
+                            <span className="ml-2 text-ink/65">
                               {Number(selectedVisitor.ai_confidence_score).toFixed(0)}%
                             </span>
                           )}
@@ -285,7 +285,7 @@ export default function AdminVisitorsPage() {
                     )}
                     {selectedVisitor.ai_flags?.length > 0 && (
                       <div className="flex justify-between">
-                        <dt className="text-ink/60">Flags</dt>
+                        <dt className="text-ink/65">Flags</dt>
                         <dd className="flex flex-wrap justify-end gap-1">
                           {selectedVisitor.ai_flags.map((flag) => (
                             <span

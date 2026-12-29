@@ -145,7 +145,7 @@ export default function WatchlistPage() {
           <button
             type="submit"
             disabled={saving}
-            className="focus-ring rounded-card bg-navy px-4 py-2.5 text-sm font-medium text-on-navy hover:bg-navy-light disabled:opacity-60"
+            className="focus-ring rounded-card bg-azure px-4 py-2.5 text-sm font-medium text-on-navy hover:bg-azure-strong disabled:opacity-60"
           >
             {saving ? "Adding…" : "Add to watchlist"}
           </button>
@@ -154,7 +154,7 @@ export default function WatchlistPage() {
         {entries === null ? (
           <div className="h-32 animate-pulse rounded-card border border-ink/10 bg-paper-dim" />
         ) : entries.length === 0 ? (
-          <p className="rounded-card border border-ink/10 bg-paper-dim p-6 text-sm text-ink/60">
+          <p className="rounded-card border border-ink/10 bg-paper-dim p-6 text-sm text-ink/65">
             Nobody is on the watchlist.
           </p>
         ) : (
@@ -183,14 +183,14 @@ export default function WatchlistPage() {
                     ([label, value]) =>
                       value && (
                         <div key={label} className="flex gap-2">
-                          <dt className="text-ink/60">{label}</dt>
+                          <dt className="text-ink/65">{label}</dt>
                           <dd className="break-all text-ink">{value}</dd>
                         </div>
                       )
                   )}
                 </dl>
                 <p className="mt-2 whitespace-pre-wrap text-sm text-ink/80">{entry.reason}</p>
-                <p className="mt-2 text-xs text-ink/50">Added {formatDate(entry.created_at)}</p>
+                <p className="mt-2 text-xs text-ink/65">Added {formatDate(entry.created_at)}</p>
               </li>
             ))}
           </ul>

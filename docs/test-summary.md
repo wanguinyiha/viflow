@@ -32,7 +32,9 @@ This describes the automated tests in the repository. For current results, see t
 - **Firefox, Safari and phones.** The Playwright profiles exist but do not run in CI.
 - **Real email.** Tests replace the mail server.
 - **ID photo reading on real documents.** Its accuracy has not been measured.
-- **Accessibility.** There are no automated checks.
+- **Accessibility with real assistive technology.** Automated checks (axe, WCAG A and AA)
+  open every page of every role in light and dark mode, but nobody has tried the
+  application with a screen reader yet.
 - **Independent security testing.** None has been done.
 - **Manual test cycle.** The cases in [test-cases.md](test-cases.md) have not been
   carried out, see [test-execution.md](test-execution.md).

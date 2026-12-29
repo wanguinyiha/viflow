@@ -64,7 +64,7 @@ export default function ToastContainer() {
             type="button"
             aria-label="Dismiss notification"
             onClick={() => dismissToast(t.id)}
-            className="focus-ring -m-1 rounded-sm p-1 text-ink/40 hover:text-ink"
+            className="focus-ring -m-1 rounded-sm p-1 text-ink/65 hover:text-ink"
           >
             <svg width="14" height="14" viewBox="0 0 20 20" fill="none" aria-hidden="true">
               <path d="M15 5L5 15M5 5l10 10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />

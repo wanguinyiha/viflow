@@ -127,7 +127,7 @@ export default function VerificationsPage() {
           onSearchChange={() => {}}
           searchPlaceholder="Search by visitor or visit code\u2026"
           filters={
-            <Select
+            <Select aria-label="Filter by status"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
               className="w-auto"
@@ -184,7 +184,7 @@ export default function VerificationsPage() {
                     <p className="font-display text-lg text-ink">
                       {selectedVerification.visitor?.full_name ?? "\u2014"}
                     </p>
-                    <p className="text-sm text-ink/50">
+                    <p className="text-sm text-ink/65">
                       {selectedVerification.visitor?.email ?? "\u2014"}
                     </p>
                   </div>
@@ -196,7 +196,7 @@ export default function VerificationsPage() {
               <h3 className="font-display text-lg text-ink">Visit</h3>
               <div className="mt-3 grid grid-cols-2 gap-4 text-sm">
                 <div>
-                  <span className="text-ink/50">Visit Status</span>
+                  <span className="text-ink/65">Visit Status</span>
                   <p className="font-medium text-ink capitalize">
                     {selectedVerification.visit?.status?.replace(/_/g, " ") ?? "\u2014"}
                   </p>
@@ -208,19 +208,19 @@ export default function VerificationsPage() {
               <h3 className="font-display text-lg text-ink">Verification</h3>
               <div className="mt-3 grid grid-cols-2 gap-4 text-sm">
                 <div>
-                  <span className="text-ink/50">Method</span>
+                  <span className="text-ink/65">Method</span>
                   <p className="font-medium text-ink capitalize">
                     {selectedVerification.method ?? "\u2014"}
                   </p>
                 </div>
                 <div>
-                  <span className="text-ink/50">Verified By</span>
+                  <span className="text-ink/65">Verified By</span>
                   <p className="font-medium text-ink">
                     {selectedVerification.verifier?.full_name ?? "\u2014"}
                   </p>
                 </div>
                 <div className="col-span-2">
-                  <span className="text-ink/50">Notes</span>
+                  <span className="text-ink/65">Notes</span>
                   <p className="font-medium text-ink">
                     {selectedVerification.notes ?? "\u2014"}
                   </p>
@@ -230,7 +230,7 @@ export default function VerificationsPage() {
 
             <div className="border-t border-ink/10 pt-4">
               <div className="text-sm">
-                <span className="text-ink/50">Date</span>
+                <span className="text-ink/65">Date</span>
                 <p className="font-medium text-ink">
                   {formatDateTime(selectedVerification.created_at)}
                 </p>

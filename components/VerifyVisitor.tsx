@@ -6,6 +6,7 @@ import DashboardShell from "@/components/DashboardShell";
 import WatchlistWarning from "@/components/WatchlistWarning";
 import PageHeader from "@/components/ui/PageHeader";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { showToast } from "@/components/ui/Toast";
 import { useAuth } from "@/lib/context/AuthContext";
 import {
@@ -85,7 +86,7 @@ function OfflineListAge({ issuedAt }: { issuedAt: number | null }) {
   const age =
     minutes < 1 ? "just now" : minutes < 60 ? `${minutes} min ago` : `${Math.floor(minutes / 60)} h ago`;
   return minutes * 60 < SNAPSHOT_STALE_S ? (
-    <p className="mt-4 text-sm text-on-navy/60">Offline list updated {age}.</p>
+    <p className="mt-4 text-sm text-on-navy/75">Offline list updated {age}.</p>
   ) : (
     <p role="alert" className="mt-4 rounded-card border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
       Offline list updated {age}. Visits cancelled since then still look valid, so call the resident
@@ -331,19 +332,19 @@ export default function VerifyVisitor({ publicKey }: { publicKey: string }) {
         {/* Search */}
         <div className="rounded-card border border-ink/15 bg-navy p-6 text-on-navy">
           <h2 className="font-display text-xl italic">Enter visit code</h2>
-          <p className="mt-2 text-sm text-on-navy/60">Ask the visitor for their visit code (e.g., VF-A2B3C). Without a connection, the list saved on this device is used.</p>
+          <p className="mt-2 text-sm text-on-navy/75">Ask the visitor for their visit code (e.g., VF-A2B3C). Without a connection, the list saved on this device is used.</p>
           <form onSubmit={handleSearch} className="mt-5">
             <input
               type="text"
               value={code}
               onChange={(e) => setCode(e.target.value)}
               placeholder="VF-A2B3C"
-              className="focus-ring w-full rounded-card border-2 border-on-navy/30 bg-navy-light px-4 py-3 font-mono text-xl tracking-widest text-on-navy placeholder:text-on-navy/30"
+              className="focus-ring w-full rounded-card border-2 border-on-navy/30 bg-navy-light px-4 py-3 font-mono text-xl tracking-widest text-on-navy placeholder:text-on-navy/75"
             />
             <button
               type="submit"
               disabled={loading || !code.trim()}
-              className="focus-ring mt-3 w-full rounded-card bg-azure px-4 py-2.5 text-sm font-medium text-on-navy hover:bg-azure-dark disabled:opacity-60"
+              className="focus-ring mt-3 w-full rounded-card bg-azure px-4 py-2.5 text-sm font-medium text-on-navy hover:bg-azure-strong disabled:opacity-60"
             >
               {loading ? "Searching…" : "Verify"}
             </button>
@@ -376,7 +377,7 @@ export default function VerifyVisitor({ publicKey }: { publicKey: string }) {
               )}
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-4">
-                  <div className="h-14 w-14 rounded-full bg-ink/10 text-ink/40 flex items-center justify-center text-xl font-medium">
+                  <div className="h-14 w-14 rounded-full bg-ink/10 text-ink/65 flex items-center justify-center text-xl font-medium">
                     {result.visitor?.photo_url ? (
                       <Image src={result.visitor.photo_url} alt="" unoptimized width={56} height={56} className="h-full w-full rounded-full object-cover" />
                     ) : (
@@ -385,51 +386,43 @@ export default function VerifyVisitor({ publicKey }: { publicKey: string }) {
                   </div>
                   <div>
                     <p className="font-display text-lg text-ink">{result.visitor?.full_name ?? result.invitation?.visitor_email ?? "Unknown Visitor"}</p>
-                    <p className="text-sm text-ink/60">Visit Code: {result.visit_code}</p>
+                    <p className="text-sm text-ink/65">Visit Code: {result.visit_code}</p>
                     {result.visitor?.email && (
-                      <p className="text-xs text-ink/50">{result.visitor.email}</p>
+                      <p className="text-xs text-ink/65">{result.visitor.email}</p>
                     )}
                   </div>
                 </div>
-                <span className={`rounded-sm border px-2.5 py-1 font-mono text-xs uppercase ${
-                  result.status === "checked_in" ? "border-blue-200 bg-blue-50 text-blue-700" :
-                  result.status === "authorized" ? "border-azure/20 bg-azure/10 text-azure-dark" :
-                  result.status === "denied" ? "border-red-300 bg-red-50 text-red-700" :
-                  result.status === "checked_out" ? "border-ink/20 bg-ink/5 text-ink/50" :
-                  "border-ink/20 bg-ink/5 text-ink/50"
-                }`}>
-                  {result.status === "checked_in" ? "Active" : result.status.replace(/_/g, " ")}
-                </span>
+                <StatusBadge status={result.status} />
               </div>
 
               <div className="mt-5 space-y-3 border-t border-ink/10 pt-4">
                 <div className="flex justify-between text-sm">
-                  <span className="text-ink/60">Resident</span>
+                  <span className="text-ink/65">Resident</span>
                   <span className="font-medium text-ink">{result.resident?.full_name}</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-ink/60">Room</span>
+                  <span className="text-ink/65">Room</span>
                   <span className="font-medium text-ink">Block {result.room?.block} — Room {result.room?.room_number.replace(/^[AB]-/, "")}</span>
                 </div>
                 {result.invitation && (
                   <>
                     <div className="flex justify-between text-sm">
-                      <span className="text-ink/60">Arrival Date</span>
+                      <span className="text-ink/65">Arrival Date</span>
                       <span className="text-ink">{formatDate(result.invitation.visit_start)}</span>
                     </div>
                     {result.invitation.reason && (
                       <div className="flex justify-between text-sm">
-                        <span className="text-ink/60">Reason</span>
+                        <span className="text-ink/65">Reason</span>
                         <span className="text-ink">{result.invitation.reason}</span>
                       </div>
                     )}
                     {result.invitation.vehicle_registration && (
                       <div className="flex justify-between text-sm">
-                        <span className="text-ink/60">Vehicle</span>
+                        <span className="text-ink/65">Vehicle</span>
                         <span className="font-mono text-ink">
                           {result.invitation.vehicle_registration}
                           {result.vehicle && (
-                            <span className="text-xs text-ink/50 ml-1">
+                            <span className="text-xs text-ink/65 ml-1">
                               ({result.vehicle.make} {result.vehicle.model} {result.vehicle.color})
                             </span>
                           )}
@@ -440,7 +433,7 @@ export default function VerifyVisitor({ publicKey }: { publicKey: string }) {
                 )}
                 {result.checked_in_at && (
                   <div className="flex justify-between text-sm">
-                    <span className="text-ink/60">Checked in at</span>
+                    <span className="text-ink/65">Checked in at</span>
                     <span className="text-ink">{formatTime(result.checked_in_at)}</span>
                   </div>
                 )}
@@ -459,7 +452,7 @@ export default function VerifyVisitor({ publicKey }: { publicKey: string }) {
                     type="checkbox"
                     checked={idVerified}
                     onChange={(e) => setIdVerified(e.target.checked)}
-                    className="h-4 w-4 rounded border-ink/30 text-sage focus:ring-sage"
+                    className="h-4 w-4 rounded border-ink/30 text-sage-dim focus:ring-sage"
                   />
                   <span className="text-sm text-ink/70">I have verified this visitor&apos;s ID</span>
                 </label>
@@ -467,17 +460,17 @@ export default function VerifyVisitor({ publicKey }: { publicKey: string }) {
 
               <div className="mt-6 flex gap-3">
                 {canApprove && (
-                  <button onClick={() => handleAction("approve")} disabled={loading} className="disabled:opacity-60 focus-ring rounded-card bg-sage px-4 py-2.5 text-sm font-medium text-on-navy hover:bg-sage-dim">
+                  <button onClick={() => handleAction("approve")} disabled={loading} className="disabled:opacity-60 focus-ring rounded-card bg-sage px-4 py-2.5 text-sm font-medium text-on-navy hover:opacity-90">
                     Check In
                   </button>
                 )}
                 {canCheckOut && (
-                  <button onClick={() => handleAction("check_out")} disabled={loading} className="disabled:opacity-60 focus-ring rounded-card bg-navy px-4 py-2.5 text-sm font-medium text-on-navy hover:bg-navy-light">
+                  <button onClick={() => handleAction("check_out")} disabled={loading} className="disabled:opacity-60 focus-ring rounded-card bg-azure px-4 py-2.5 text-sm font-medium text-on-navy hover:bg-azure-strong">
                     Check Out
                   </button>
                 )}
                 {(result.status === "authorized" || result.status === "checked_in") && (
-                  <button onClick={() => setDenyDialogOpen(true)} className="focus-ring rounded-card border border-red-300 px-4 py-2.5 text-sm text-red-700 hover:bg-red-50">
+                  <button onClick={() => setDenyDialogOpen(true)} className="focus-ring rounded-card border border-red-300 px-4 py-2.5 text-sm text-danger hover:bg-danger/10">
                     Deny
                   </button>
                 )}
@@ -496,7 +489,7 @@ export default function VerifyVisitor({ publicKey }: { publicKey: string }) {
               <div className="flex items-start justify-between">
                 <div>
                   <p className="font-display text-lg text-ink">{offline.entry.name}</p>
-                  <p className="text-sm text-ink/60">Visit Code: {offline.entry.code}</p>
+                  <p className="text-sm text-ink/65">Visit Code: {offline.entry.code}</p>
                 </div>
                 <span className="rounded-sm border border-azure/20 bg-azure/10 px-2.5 py-1 font-mono text-xs uppercase text-azure-dark">
                   Offline
@@ -505,21 +498,21 @@ export default function VerifyVisitor({ publicKey }: { publicKey: string }) {
 
               <div className="mt-5 space-y-3 border-t border-ink/10 pt-4">
                 <div className="flex justify-between text-sm">
-                  <span className="text-ink/60">Type</span>
+                  <span className="text-ink/65">Type</span>
                   <span className="font-medium text-ink">
                     {offline.entry.kind === "visit" ? "Registered visit" : "Invitation (pre-registered)"}
                   </span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-ink/60">Status</span>
+                  <span className="text-ink/65">Status</span>
                   <span className="font-medium text-ink">{offline.entry.status.replace(/_/g, " ")}</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-ink/60">Resident</span>
+                  <span className="text-ink/65">Resident</span>
                   <span className="font-medium text-ink">{offline.entry.resident ?? "—"}</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-ink/60">Room</span>
+                  <span className="text-ink/65">Room</span>
                   <span className="font-medium text-ink">
                     {offline.entry.room
                       ? `Block ${offline.entry.block} — Room ${offline.entry.room.replace(/^[AB]-/, "")}`
@@ -527,7 +520,7 @@ export default function VerifyVisitor({ publicKey }: { publicKey: string }) {
                   </span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-ink/60">Valid until</span>
+                  <span className="text-ink/65">Valid until</span>
                   <span className="text-ink">{formatDateTime(offline.entry.exp * 1000)}</span>
                 </div>
               </div>
@@ -543,7 +536,7 @@ export default function VerifyVisitor({ publicKey }: { publicKey: string }) {
                 <button
                   onClick={() => recordVisit("check_in", offline.entry.id, offline.entry.code)}
                   disabled={loading}
-                  className="focus-ring mr-3 mt-4 rounded-card bg-sage px-4 py-2.5 text-sm font-medium text-on-navy hover:bg-sage-dim disabled:opacity-60"
+                  className="focus-ring mr-3 mt-4 rounded-card bg-sage px-4 py-2.5 text-sm font-medium text-on-navy hover:opacity-90 disabled:opacity-60"
                 >
                   Check In
                 </button>
@@ -552,7 +545,7 @@ export default function VerifyVisitor({ publicKey }: { publicKey: string }) {
                 <button
                   onClick={() => recordVisit("check_out", offline.entry.id, offline.entry.code)}
                   disabled={loading}
-                  className="focus-ring mr-3 mt-4 rounded-card bg-navy px-4 py-2.5 text-sm font-medium text-on-navy hover:bg-navy-light disabled:opacity-60"
+                  className="focus-ring mr-3 mt-4 rounded-card bg-azure px-4 py-2.5 text-sm font-medium text-on-navy hover:bg-azure-strong disabled:opacity-60"
                 >
                   Check Out
                 </button>
@@ -568,7 +561,7 @@ export default function VerifyVisitor({ publicKey }: { publicKey: string }) {
             </div>
           ) : (
             <div className="rounded-card border border-ink/15 bg-paper-dim p-6">
-              <p className="text-sm text-ink/50">Enter a visit code to verify a visitor. The system will show the official invitation details including the Resident, Block, Room, and visit validity.</p>
+              <p className="text-sm text-ink/65">Enter a visit code to verify a visitor. The system will show the official invitation details including the Resident, Block, Room, and visit validity.</p>
             </div>
           )}
         </div>

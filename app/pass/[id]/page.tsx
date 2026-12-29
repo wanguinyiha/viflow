@@ -41,10 +41,10 @@ function StatusShell({
           </svg>
         </div>
         <h1 className="font-display text-3xl italic text-ink">{title}</h1>
-        <p className="mt-4 text-ink/60">{message}</p>
+        <p className="mt-4 text-ink/65">{message}</p>
         <Link
           href="/"
-          className="focus-ring mt-6 inline-block rounded-card bg-navy px-5 py-2.5 text-sm text-on-navy hover:bg-navy-light"
+          className="focus-ring mt-6 inline-block rounded-card bg-azure px-5 py-2.5 text-sm text-on-navy hover:bg-azure-strong"
         >
           Go Home
         </Link>
@@ -80,7 +80,7 @@ export default function PassPage() {
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-paper">
-        <p className="font-mono text-sm text-ink/50">Loading pass…</p>
+        <p className="font-mono text-sm text-ink/65">Loading pass…</p>
       </div>
     );
   }
@@ -90,7 +90,7 @@ export default function PassPage() {
       <div className="flex min-h-screen items-center justify-center bg-paper px-6">
         <div className="text-center">
           <h1 className="font-display text-3xl italic text-ink">Pass Not Found</h1>
-          <p className="mt-4 text-ink/60">This invitation could not be found.</p>
+          <p className="mt-4 text-ink/65">This invitation could not be found.</p>
         </div>
       </div>
     );
@@ -178,7 +178,7 @@ export default function PassPage() {
           </p>
         )}
 
-        <p className="mt-8 max-w-sm mx-auto text-sm text-ink/50">
+        <p className="mt-8 max-w-sm mx-auto text-sm text-ink/65">
           Present this invitation pass to the hostel guard when you arrive.
         </p>
       </div>

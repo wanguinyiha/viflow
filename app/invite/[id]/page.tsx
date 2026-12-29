@@ -55,7 +55,7 @@ export default function InvitePage() {
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-paper">
-        <p className="font-mono text-sm text-ink/50">Loading invitation…</p>
+        <p className="font-mono text-sm text-ink/65">Loading invitation…</p>
       </div>
     );
   }
@@ -65,8 +65,8 @@ export default function InvitePage() {
       <div className="flex min-h-screen items-center justify-center bg-paper px-6">
         <div className="text-center">
           <h1 className="font-display text-3xl italic text-ink">Invalid Invitation</h1>
-          <p className="mt-4 text-ink/60">{error}</p>
-          <Link href="/" className="focus-ring mt-6 inline-block rounded-card bg-navy px-5 py-2.5 text-sm text-on-navy hover:bg-navy-light">
+          <p className="mt-4 text-ink/65">{error}</p>
+          <Link href="/" className="focus-ring mt-6 inline-block rounded-card bg-azure px-5 py-2.5 text-sm text-on-navy hover:bg-azure-strong">
             Go Home
           </Link>
         </div>
@@ -86,10 +86,10 @@ export default function InvitePage() {
             </svg>
           </div>
           <h1 className="font-display text-3xl italic text-ink">Invitation Expired</h1>
-          <p className="mt-4 text-ink/60">
+          <p className="mt-4 text-ink/65">
             This invitation is no longer valid. Please ask {invitation.resident?.full_name} to send a new invitation.
           </p>
-          <Link href="/" className="focus-ring mt-6 inline-block rounded-card bg-navy px-5 py-2.5 text-sm text-on-navy hover:bg-navy-light">
+          <Link href="/" className="focus-ring mt-6 inline-block rounded-card bg-azure px-5 py-2.5 text-sm text-on-navy hover:bg-azure-strong">
             Go Home
           </Link>
         </div>
@@ -107,10 +107,10 @@ export default function InvitePage() {
             </svg>
           </div>
           <h1 className="font-display text-3xl italic text-ink">Invitation Cancelled</h1>
-          <p className="mt-4 text-ink/60">
+          <p className="mt-4 text-ink/65">
             This invitation has been cancelled by the resident.
           </p>
-          <Link href="/" className="focus-ring mt-6 inline-block rounded-card bg-navy px-5 py-2.5 text-sm text-on-navy hover:bg-navy-light">
+          <Link href="/" className="focus-ring mt-6 inline-block rounded-card bg-azure px-5 py-2.5 text-sm text-on-navy hover:bg-azure-strong">
             Go Home
           </Link>
         </div>
@@ -123,10 +123,10 @@ export default function InvitePage() {
       <div className="flex min-h-screen items-center justify-center bg-paper px-6">
         <div className="max-w-md text-center">
           <h1 className="font-display text-3xl italic text-ink">Invitation Declined</h1>
-          <p className="mt-4 text-ink/60">
+          <p className="mt-4 text-ink/65">
             This invitation has been declined.
           </p>
-          <Link href="/" className="focus-ring mt-6 inline-block rounded-card bg-navy px-5 py-2.5 text-sm text-on-navy hover:bg-navy-light">
+          <Link href="/" className="focus-ring mt-6 inline-block rounded-card bg-azure px-5 py-2.5 text-sm text-on-navy hover:bg-azure-strong">
             Go Home
           </Link>
         </div>
@@ -138,17 +138,17 @@ export default function InvitePage() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-paper px-6">
         <div className="max-w-md text-center">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-sage/10 text-sage">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-sage/10 text-sage-dim">
             <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
               <circle cx="12" cy="12" r="10" /><path d="M8 12l3 3 5-5" />
             </svg>
           </div>
           <h1 className="font-display text-3xl italic text-ink">You&apos;re all set</h1>
-          <p className="mt-4 text-ink/60">
+          <p className="mt-4 text-ink/65">
             This invitation has been accepted. Present your visit code to the guard when you arrive.
           </p>
           <div className="mt-6 rounded-card border border-ink/15 bg-paper-dim p-6">
-            <p className="text-sm text-ink/60">Your Visit Code</p>
+            <p className="text-sm text-ink/65">Your Visit Code</p>
             <p className="mt-2 font-mono text-2xl font-bold text-ink">{invitation.visit_code}</p>
           </div>
         </div>
@@ -174,30 +174,30 @@ export default function InvitePage() {
 
           <div className="mt-6 space-y-4">
             <div className="flex justify-between border-b border-ink/10 pb-3">
-              <span className="text-sm text-ink/60">Resident</span>
+              <span className="text-sm text-ink/65">Resident</span>
               <span className="text-sm font-medium text-ink">{invitation.resident?.full_name}</span>
             </div>
             <div className="flex justify-between border-b border-ink/10 pb-3">
-              <span className="text-sm text-ink/60">Room</span>
+              <span className="text-sm text-ink/65">Room</span>
               <span className="text-sm font-medium text-ink">
                 Block {invitation.room?.block} — Room {invitation.room?.room_number.replace(/^[AB]-/, "")}
               </span>
             </div>
             <div className="flex justify-between border-b border-ink/10 pb-3">
-              <span className="text-sm text-ink/60">Arrival Date</span>
+              <span className="text-sm text-ink/65">Arrival Date</span>
               <span className="text-sm font-medium text-ink">
                 {formatDate(start)} {formatTime(start)}
               </span>
             </div>
             {invitation.reason && (
               <div className="flex justify-between border-b border-ink/10 pb-3">
-                <span className="text-sm text-ink/60">Reason</span>
+                <span className="text-sm text-ink/65">Reason</span>
                 <span className="text-sm font-medium text-ink">{invitation.reason}</span>
               </div>
             )}
             {invitation.vehicle_registration && (
               <div className="flex justify-between border-b border-ink/10 pb-3">
-                <span className="text-sm text-ink/60">Vehicle</span>
+                <span className="text-sm text-ink/65">Vehicle</span>
                 <span className="text-sm font-mono font-medium text-ink">{invitation.vehicle_registration}</span>
               </div>
             )}
@@ -206,17 +206,17 @@ export default function InvitePage() {
           <div className="mt-8 space-y-3">
             <Link
               href={`/register?invitation=${invitation.id}`}
-              className="focus-ring block w-full rounded-card bg-navy px-5 py-3 text-center text-sm font-medium text-on-navy transition-colors hover:bg-navy-light"
+              className="focus-ring block w-full rounded-card bg-azure px-5 py-3 text-center text-sm font-medium text-on-navy transition-colors hover:bg-azure-strong"
             >
               Accept Invitation
             </Link>
-            <p className="text-center text-xs text-ink/40">
+            <p className="text-center text-xs text-ink/65">
               Complete your details to receive your visit code.
             </p>
           </div>
         </div>
 
-        <p className="mt-6 text-center text-xs text-ink/40">
+        <p className="mt-6 text-center text-xs text-ink/65">
           The guard will check you in and out at the gate.
           A new invitation is required for future visits.
         </p>

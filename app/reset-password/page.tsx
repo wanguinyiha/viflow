@@ -121,7 +121,7 @@ function ResetPasswordForm() {
               minLength={6}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="focus-ring w-full rounded-sm border border-ink/20 bg-paper px-3.5 py-2.5 text-[15px] text-ink outline-none placeholder:text-ink/40"
+              className="focus-ring w-full rounded-sm border border-ink/20 bg-paper px-3.5 py-2.5 text-[15px] text-ink outline-none transition-colors placeholder:text-ink/65 hover:border-ink/35 focus:border-azure"
               placeholder="••••••••"
             />
           </div>
@@ -136,14 +136,14 @@ function ResetPasswordForm() {
               minLength={6}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="focus-ring w-full rounded-sm border border-ink/20 bg-paper px-3.5 py-2.5 text-[15px] text-ink outline-none placeholder:text-ink/40"
+              className="focus-ring w-full rounded-sm border border-ink/20 bg-paper px-3.5 py-2.5 text-[15px] text-ink outline-none transition-colors placeholder:text-ink/65 hover:border-ink/35 focus:border-azure"
               placeholder="••••••••"
             />
           </div>
           <button
             type="submit"
             disabled={loading}
-            className="focus-ring w-full rounded-card bg-navy px-6 py-3.5 font-body text-[15px] font-medium text-on-navy transition-colors hover:bg-navy-light disabled:opacity-60"
+            className="focus-ring w-full rounded-card bg-azure px-6 py-3.5 font-body text-[15px] font-medium text-on-navy transition-colors hover:bg-azure-strong disabled:opacity-60"
           >
             {loading ? "Updating..." : "Update password"}
           </button>
@@ -164,7 +164,7 @@ export default function ResetPassword() {
           footer={<span />}
         >
           <div className="py-8 text-center">
-            <p className="font-mono text-sm text-ink/50">Verifying...</p>
+            <p className="font-mono text-sm text-ink/65">Verifying...</p>
           </div>
         </AuthShell>
       }

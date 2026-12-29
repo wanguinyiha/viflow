@@ -118,14 +118,14 @@ export default function VisitorDashboard() {
           <h2 className="font-display text-xl text-ink">Your profile</h2>
           <dl className="mt-4 space-y-3 text-[15px]">
             <div className="flex justify-between border-b border-ink/10 pb-2">
-              <dt className="text-ink/60">ID document</dt>
+              <dt className="text-ink/65">ID document</dt>
               <dd
                 className={
                   visitorProfile?.id_verified
                     ? "text-sage-dim"
                     : visitorProfile?.id_document_url
                       ? "text-azure-dark"
-                      : "text-ink/40"
+                      : "text-ink/65"
                 }
               >
                 {visitorProfile?.id_verified
@@ -136,13 +136,13 @@ export default function VisitorDashboard() {
               </dd>
             </div>
             <div className="flex justify-between border-b border-ink/10 pb-2">
-              <dt className="text-ink/60">Photo</dt>
-              <dd className={visitorProfile?.photo_verified ? "text-sage-dim" : "text-ink/40"}>
+              <dt className="text-ink/65">Photo</dt>
+              <dd className={visitorProfile?.photo_verified ? "text-sage-dim" : "text-ink/65"}>
                 {visitorProfile?.photo_verified ? "Verified" : "Not uploaded"}
               </dd>
             </div>
             <div className="flex justify-between pb-1">
-              <dt className="text-ink/60">Vehicle</dt>
+              <dt className="text-ink/65">Vehicle</dt>
               <dd className="text-ink/70">None</dd>
             </div>
           </dl>
@@ -156,7 +156,7 @@ export default function VisitorDashboard() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 className="font-display text-xl text-ink">Privacy &amp; consent</h2>
-            <p className="mt-1 max-w-xl text-sm text-ink/50">
+            <p className="mt-1 max-w-xl text-sm text-ink/65">
               {consent?.status === "granted" ? (
                 <>
                   Consent to the Privacy Policy (v{consent.policy_version}) recorded
@@ -188,14 +188,14 @@ export default function VisitorDashboard() {
       <div className="mt-10">
         <h2 className="font-display text-xl text-ink">Invitations</h2>
         {invitations.length === 0 ? (
-          <p className="mt-4 text-sm text-ink/50">No invitations yet.</p>
+          <p className="mt-4 text-sm text-ink/65">No invitations yet.</p>
         ) : (
           <div className="mt-4 divide-y divide-ink/10 rounded-card border border-ink/15 bg-paper-dim">
             {invitations.map((inv) => (
               <div key={inv.id} className="flex flex-wrap items-center justify-between gap-3 px-6 py-4">
                 <div>
                   <p className="text-[15px] text-ink">{inv.resident?.full_name ?? "Resident"}</p>
-                  <p className="text-sm text-ink/60">
+                  <p className="text-sm text-ink/65">
                     {inv.visit_start ? formatDateTime(inv.visit_start) : "TBD"}
                     {inv.reason ? ` · ${inv.reason}` : ""}
                   </p>
@@ -205,7 +205,7 @@ export default function VisitorDashboard() {
                   {inv.status === "pending" && (
                     <Link
                       href={`/register?invitation=${inv.id}`}
-                      className="focus-ring rounded-card bg-navy px-4 py-2 text-sm text-on-navy hover:bg-navy-light"
+                      className="focus-ring rounded-card bg-azure px-4 py-2 text-sm text-on-navy hover:bg-azure-strong"
                     >
                       Respond
                     </Link>
@@ -220,12 +220,12 @@ export default function VisitorDashboard() {
       <div className="mt-10">
         <h2 className="font-display text-xl text-ink">Visit history</h2>
         {visits.length === 0 ? (
-          <p className="mt-4 text-sm text-ink/50">No visits yet.</p>
+          <p className="mt-4 text-sm text-ink/65">No visits yet.</p>
         ) : (
           <div className="mt-4 overflow-x-auto rounded-card border border-ink/15">
             <table className="w-full min-w-[420px] border-collapse text-left">
               <thead>
-                <tr className="border-b border-ink/15 bg-paper-dim text-sm text-ink/60">
+                <tr className="border-b border-ink/15 bg-paper-dim text-sm text-ink/65">
                   <th className="px-6 py-3 font-medium">Date</th>
                   <th className="px-6 py-3 font-medium">Host</th>
                   <th className="px-6 py-3 font-medium">Room</th>

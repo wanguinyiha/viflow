@@ -16,7 +16,7 @@ export default function ErrorState({
       {onRetry && (
         <button
           onClick={onRetry}
-          className="focus-ring mt-6 rounded-card border border-red-300 px-4 py-2 text-sm text-red-700 hover:bg-red-100"
+          className="focus-ring mt-6 rounded-card border border-red-300 px-4 py-2 text-sm text-danger hover:bg-danger/10"
         >
           Try again
         </button>

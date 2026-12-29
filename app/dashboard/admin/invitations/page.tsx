@@ -177,7 +177,7 @@ export default function AdminInvitationsPage() {
           searchPlaceholder="Search by code, visitor, or resident\u2026"
           filters={
             <>
-              <Select
+              <Select aria-label="Filter by block"
                 value={blockFilter}
                 onChange={(e) => setBlockFilter(e.target.value)}
                 className="w-auto"
@@ -186,7 +186,7 @@ export default function AdminInvitationsPage() {
                 <option value="A">Block A</option>
                 <option value="B">Block B</option>
               </Select>
-              <Select
+              <Select aria-label="Filter by status"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
                 className="w-auto"
@@ -244,13 +244,13 @@ export default function AdminInvitationsPage() {
               <h3 className="font-display text-lg text-ink">Visitor</h3>
               <div className="mt-3 grid grid-cols-2 gap-4 text-sm">
                 <div>
-                  <span className="text-ink/50">Name</span>
+                  <span className="text-ink/65">Name</span>
                   <p className="font-medium text-ink">
                     {selectedInvitation.visitor_name ?? "\u2014"}
                   </p>
                 </div>
                 <div>
-                  <span className="text-ink/50">Email</span>
+                  <span className="text-ink/65">Email</span>
                   <p className="font-medium text-ink">
                     {selectedInvitation.visitor_email ?? "\u2014"}
                   </p>
@@ -261,7 +261,7 @@ export default function AdminInvitationsPage() {
             <div className="border-t border-ink/10 pt-4">
               <h3 className="font-display text-lg text-ink">Resident</h3>
               <div className="mt-3 text-sm">
-                <span className="text-ink/50">Name</span>
+                <span className="text-ink/65">Name</span>
                 <p className="font-medium text-ink">
                   {selectedInvitation.resident?.full_name ?? "\u2014"}
                 </p>
@@ -273,14 +273,14 @@ export default function AdminInvitationsPage() {
               <div className="mt-3 grid grid-cols-2 gap-4 text-sm">
                 {selectedInvitation.room && (
                   <div>
-                    <span className="text-ink/50">Room</span>
+                    <span className="text-ink/65">Room</span>
                     <p className="font-medium text-ink">
                       Block {selectedInvitation.room.block} — Room {selectedInvitation.room.room_number.replace(/^[AB]-/, "")}
                     </p>
                   </div>
                 )}
                 <div>
-                  <span className="text-ink/50">Arrival Date</span>
+                  <span className="text-ink/65">Arrival Date</span>
                   <p className="font-medium text-ink">
                     {selectedInvitation.visit_start
                       ? formatDate(selectedInvitation.visit_start)
@@ -288,14 +288,14 @@ export default function AdminInvitationsPage() {
                   </p>
                 </div>
                 <div className="col-span-2">
-                  <span className="text-ink/50">Reason</span>
+                  <span className="text-ink/65">Reason</span>
                   <p className="font-medium text-ink">
                     {selectedInvitation.reason ?? "\u2014"}
                   </p>
                 </div>
                 {selectedInvitation.vehicle_registration && (
                   <div className="col-span-2">
-                    <span className="text-ink/50">Vehicle Registration</span>
+                    <span className="text-ink/65">Vehicle Registration</span>
                     <p className="font-mono font-medium text-ink">
                       {selectedInvitation.vehicle_registration}
                     </p>
@@ -307,13 +307,13 @@ export default function AdminInvitationsPage() {
             <div className="border-t border-ink/10 pt-4">
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div>
-                  <span className="text-ink/50">Created</span>
+                  <span className="text-ink/65">Created</span>
                   <p className="font-medium text-ink">
                     {formatDate(selectedInvitation.created_at)}
                   </p>
                 </div>
                 <div>
-                  <span className="text-ink/50">Updated</span>
+                  <span className="text-ink/65">Updated</span>
                   <p className="font-medium text-ink">
                     {formatDate(selectedInvitation.updated_at)}
                   </p>

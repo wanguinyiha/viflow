@@ -68,7 +68,7 @@ export default function VisitLogPage() {
           onSearchChange={setSearch}
           searchPlaceholder="Search by visitor or resident…"
           filters={
-            <Select value={actionFilter} onChange={(e) => setActionFilter(e.target.value)} className="w-auto">
+            <Select aria-label="Filter by action" value={actionFilter} onChange={(e) => setActionFilter(e.target.value)} className="w-auto">
               <option value="">All actions</option>
               <option value="checked_in">Checked In</option>
               <option value="checked_out">Checked Out</option>

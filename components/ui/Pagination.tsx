@@ -27,14 +27,14 @@ export default function Pagination({
       <button
         onClick={() => onPageChange(page - 1)}
         disabled={page <= 1}
-        className="focus-ring rounded-sm px-2 py-1 text-sm text-ink/60 hover:text-ink disabled:opacity-30"
+        className="focus-ring rounded-sm px-2 py-1 text-sm text-ink/65 hover:text-ink disabled:opacity-30"
         aria-label="Previous page"
       >
         &larr;
       </button>
       {pages.map((p, i) =>
         p === "..." ? (
-          <span key={`dots-${i}`} className="px-2 text-sm text-ink/40">…</span>
+          <span key={`dots-${i}`} className="px-2 text-sm text-ink/65">…</span>
         ) : (
           <button
             key={p}
@@ -42,7 +42,7 @@ export default function Pagination({
             className={`focus-ring rounded-sm px-3 py-1 text-sm ${
               p === page
                 ? "bg-navy font-medium text-on-navy"
-                : "text-ink/60 hover:text-ink"
+                : "text-ink/65 hover:text-ink"
             }`}
             aria-current={p === page ? "page" : undefined}
           >
@@ -53,7 +53,7 @@ export default function Pagination({
       <button
         onClick={() => onPageChange(page + 1)}
         disabled={page >= totalPages}
-        className="focus-ring rounded-sm px-2 py-1 text-sm text-ink/60 hover:text-ink disabled:opacity-30"
+        className="focus-ring rounded-sm px-2 py-1 text-sm text-ink/65 hover:text-ink disabled:opacity-30"
         aria-label="Next page"
       >
         &rarr;

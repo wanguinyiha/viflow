@@ -67,16 +67,16 @@ export default function AdminSettingsPage() {
         {/* System Information */}
         <section>
           <h2 className="font-display text-xl text-ink">System Information</h2>
-          <p className="mt-1 text-sm text-ink/50">Read-only overview of the system configuration.</p>
+          <p className="mt-1 text-sm text-ink/65">Read-only overview of the system configuration.</p>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div className="rounded-card border border-ink/15 bg-paper-dim p-5">
               <p className="font-mono text-2xl text-ink">{MAX_ACTIVE_VISITS}</p>
-              <p className="mt-1 text-sm text-ink/60">Active Visitor Limit</p>
-              <p className="mt-1 text-xs text-ink/40">Per resident, checked when inviting and at the gate</p>
+              <p className="mt-1 text-sm text-ink/65">Active Visitor Limit</p>
+              <p className="mt-1 text-xs text-ink/65">Per resident, checked when inviting and at the gate</p>
             </div>
             <div className="rounded-card border border-ink/15 bg-paper-dim p-5">
               <p className="font-mono text-2xl text-ink">{totalRooms}</p>
-              <p className="mt-1 text-sm text-ink/60">Room Count</p>
+              <p className="mt-1 text-sm text-ink/65">Room Count</p>
             </div>
           </div>
         </section>
@@ -104,12 +104,12 @@ export default function AdminSettingsPage() {
               <ChangePasswordButton />
             </div>
 
-            <div className="rounded-card border border-red-200 bg-red-50/50 p-5">
-              <p className="text-sm text-red-800">Sign out of your admin account.</p>
+            <div className="rounded-card border border-danger/40 bg-danger/5 p-5">
+              <p className="text-sm text-danger">Sign out of your admin account.</p>
               <button
                 onClick={handleSignOut}
                 disabled={signingOut}
-                className="focus-ring mt-4 rounded-card border border-red-300 px-4 py-2 text-sm text-red-700 hover:bg-red-100 disabled:opacity-50"
+                className="focus-ring mt-4 rounded-card border border-red-300 px-4 py-2 text-sm text-danger hover:bg-danger/10 disabled:opacity-50"
               >
                 {signingOut ? "Signing out..." : "Sign Out"}
               </button>

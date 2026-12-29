@@ -185,7 +185,7 @@ export default function AdminVisitsPage() {
           searchPlaceholder="Search by code, visitor, or resident\u2026"
           filters={
             <>
-              <Select
+              <Select aria-label="Filter by block"
                 value={blockFilter}
                 onChange={(e) => setBlockFilter(e.target.value)}
                 className="w-auto"
@@ -194,13 +194,13 @@ export default function AdminVisitsPage() {
                 <option value="A">Block A</option>
                 <option value="B">Block B</option>
               </Select>
-              <Select
+              <Select aria-label="Filter by status"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
                 className="w-auto"
               >
                 <option value="">All statuses</option>
-                <option value="authorized">Pending Approval</option>
+                <option value="authorized">Expected</option>
                 <option value="checked_in">Active</option>
                 <option value="checked_out">Completed</option>
                 <option value="denied">Denied</option>
@@ -252,13 +252,13 @@ export default function AdminVisitsPage() {
               <h3 className="font-display text-lg text-ink">Visitor</h3>
               <div className="mt-3 grid grid-cols-2 gap-4 text-sm">
                 <div>
-                  <span className="text-ink/50">Name</span>
+                  <span className="text-ink/65">Name</span>
                   <p className="font-medium text-ink">
                     {selectedVisit.invitation?.visitor_name ?? "\u2014"}
                   </p>
                 </div>
                 <div>
-                  <span className="text-ink/50">Email</span>
+                  <span className="text-ink/65">Email</span>
                   <p className="font-medium text-ink">
                     {selectedVisit.invitation?.visitor_email ?? "\u2014"}
                   </p>
@@ -269,7 +269,7 @@ export default function AdminVisitsPage() {
             <div className="border-t border-ink/10 pt-4">
               <h3 className="font-display text-lg text-ink">Room</h3>
               <div className="mt-3 text-sm">
-                <span className="text-ink/50">Room</span>
+                <span className="text-ink/65">Room</span>
                 <p className="font-medium text-ink">
                   {getRoomLabel(selectedVisit)}
                 </p>
@@ -280,7 +280,7 @@ export default function AdminVisitsPage() {
               <h3 className="font-display text-lg text-ink">Visit Times</h3>
               <div className="mt-3 grid grid-cols-2 gap-4 text-sm">
                 <div>
-                  <span className="text-ink/50">Check-in</span>
+                  <span className="text-ink/65">Check-in</span>
                   <p className="font-medium text-ink">
                     {selectedVisit.checked_in_at
                       ? formatDateTime(selectedVisit.checked_in_at)
@@ -288,7 +288,7 @@ export default function AdminVisitsPage() {
                   </p>
                 </div>
                 <div>
-                  <span className="text-ink/50">Check-out</span>
+                  <span className="text-ink/65">Check-out</span>
                   <p className="font-medium text-ink">
                     {selectedVisit.checked_out_at
                       ? formatDateTime(selectedVisit.checked_out_at)
@@ -302,7 +302,7 @@ export default function AdminVisitsPage() {
               <h3 className="font-display text-lg text-ink">Invitation</h3>
               <div className="mt-3 grid grid-cols-2 gap-4 text-sm">
                 <div>
-                  <span className="text-ink/50">Purpose</span>
+                  <span className="text-ink/65">Purpose</span>
                   <p className="font-medium text-ink">
                     {selectedVisit.invitation?.reason ?? "\u2014"}
                   </p>
@@ -313,13 +313,13 @@ export default function AdminVisitsPage() {
             <div className="border-t border-ink/10 pt-4">
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div>
-                  <span className="text-ink/50">Created</span>
+                  <span className="text-ink/65">Created</span>
                   <p className="font-medium text-ink">
                     {formatDate(selectedVisit.created_at)}
                   </p>
                 </div>
                 <div>
-                  <span className="text-ink/50">Updated</span>
+                  <span className="text-ink/65">Updated</span>
                   <p className="font-medium text-ink">
                     {formatDate(selectedVisit.updated_at)}
                   </p>

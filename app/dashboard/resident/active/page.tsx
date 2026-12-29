@@ -79,7 +79,7 @@ export default function ActiveVisitsPage() {
               <div key={visit.id} className="rounded-card border border-ink/15 bg-paper-dim p-5">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div className="flex items-center gap-4">
-                    <div className="h-12 w-12 rounded-full bg-ink/10 text-ink/40 flex items-center justify-center text-lg font-medium">
+                    <div className="h-12 w-12 rounded-full bg-ink/10 text-ink/65 flex items-center justify-center text-lg font-medium">
                       {visit.visitor?.photo_url ? (
                         <Image src={visit.visitor.photo_url} alt="" unoptimized width={48} height={48} className="h-full w-full rounded-full object-cover" />
                       ) : (
@@ -88,11 +88,11 @@ export default function ActiveVisitsPage() {
                     </div>
                     <div>
                       <p className="text-[15px] font-medium text-ink">{visit.visitor?.full_name ?? "Unknown"}</p>
-                      <p className="text-sm text-ink/50">
+                      <p className="text-sm text-ink/65">
                         {visit.room?.block} — Room {visit.room?.room_number.replace(/^[AB]-/, "")}
                       </p>
                       {visit.invitation?.reason && (
-                        <p className="mt-1 text-xs text-ink/40">Reason: {visit.invitation.reason}</p>
+                        <p className="mt-1 text-xs text-ink/65">Reason: {visit.invitation.reason}</p>
                       )}
                     </div>
                   </div>
@@ -106,7 +106,7 @@ export default function ActiveVisitsPage() {
                         {visit.status === "checked_in" ? "Checked In" : "Awaiting Check-in"}
                       </span>
                       {visit.checked_in_at && (
-                        <p className="mt-1 text-xs text-ink/40">
+                        <p className="mt-1 text-xs text-ink/65">
                           Since {formatTime(visit.checked_in_at)}
                         </p>
                       )}

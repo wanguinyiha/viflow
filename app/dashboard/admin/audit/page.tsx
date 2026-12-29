@@ -89,7 +89,7 @@ export default function AuditLogsPage() {
         <span className="text-ink/70">
           {row.entity_type}
           {row.entity_id && (
-            <span className="ml-1 font-mono text-xs text-ink/40">
+            <span className="ml-1 font-mono text-xs text-ink/65">
               {row.entity_id.slice(0, 8)}...
             </span>
           )}
@@ -105,7 +105,7 @@ export default function AuditLogsPage() {
       key: "ip_address",
       label: "IP",
       render: (row) => (
-        <span className="font-mono text-xs text-ink/50">{row.ip_address || "\u2014"}</span>
+        <span className="font-mono text-xs text-ink/65">{row.ip_address || "\u2014"}</span>
       ),
     },
   ];
@@ -128,7 +128,7 @@ export default function AuditLogsPage() {
           onSearchChange={setSearch}
           searchPlaceholder="Search by action or entity..."
           filters={
-            <Select
+            <Select aria-label="Filter by action"
               value={actionFilter}
               onChange={(e) => setActionFilter(e.target.value)}
               className="w-auto"
@@ -162,48 +162,48 @@ export default function AuditLogsPage() {
         {selectedLog && (
           <div className="space-y-6">
             <div className="rounded-card border border-ink/10 bg-paper-dim p-4">
-              <h3 className="font-display text-sm text-ink/50 uppercase tracking-wide">Action</h3>
+              <h3 className="font-display text-sm text-ink/65 uppercase tracking-wide">Action</h3>
               <p className="mt-1 font-mono text-lg text-ink">{formatAction(selectedLog.action)}</p>
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <h3 className="text-sm text-ink/50">Time</h3>
+                <h3 className="text-sm text-ink/65">Time</h3>
                 <p className="mt-1 font-medium text-ink">
                   {formatDateTime(selectedLog.created_at)}
                 </p>
               </div>
               <div>
-                <h3 className="text-sm text-ink/50">User</h3>
+                <h3 className="text-sm text-ink/65">User</h3>
                 <p className="mt-1 font-medium text-ink">
                   {selectedLog.user?.full_name ?? "System"}
                 </p>
               </div>
               <div>
-                <h3 className="text-sm text-ink/50">Entity Type</h3>
+                <h3 className="text-sm text-ink/65">Entity Type</h3>
                 <p className="mt-1 font-medium text-ink">{selectedLog.entity_type}</p>
               </div>
               <div>
-                <h3 className="text-sm text-ink/50">Entity ID</h3>
-                <p className="mt-1 font-mono text-xs text-ink/40">
+                <h3 className="text-sm text-ink/65">Entity ID</h3>
+                <p className="mt-1 font-mono text-xs text-ink/65">
                   {selectedLog.entity_id ?? "\u2014"}
                 </p>
               </div>
               <div>
-                <h3 className="text-sm text-ink/50">IP Address</h3>
+                <h3 className="text-sm text-ink/65">IP Address</h3>
                 <p className="mt-1 font-mono text-sm text-ink">
                   {selectedLog.ip_address ?? "\u2014"}
                 </p>
               </div>
               <div>
-                <h3 className="text-sm text-ink/50">Log ID</h3>
-                <p className="mt-1 font-mono text-xs text-ink/40">{selectedLog.id}</p>
+                <h3 className="text-sm text-ink/65">Log ID</h3>
+                <p className="mt-1 font-mono text-xs text-ink/65">{selectedLog.id}</p>
               </div>
             </div>
 
             {selectedLog.details && Object.keys(selectedLog.details).length > 0 && (
               <div className="border-t border-ink/10 pt-4">
-                <h3 className="text-sm text-ink/50">Details</h3>
+                <h3 className="text-sm text-ink/65">Details</h3>
                 <pre className="mt-2 overflow-x-auto rounded-card border border-ink/10 bg-ink/5 p-3 font-mono text-xs text-ink/70 whitespace-pre-wrap">
                   {JSON.stringify(selectedLog.details, null, 2)}
                 </pre>

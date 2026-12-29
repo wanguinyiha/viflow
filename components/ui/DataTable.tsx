@@ -67,7 +67,7 @@ export default function DataTable<T extends { id: string }>({
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left">
           <thead>
-            <tr className="border-b border-ink/15 bg-paper-dim text-sm text-ink/60">
+            <tr className="border-b border-ink/15 bg-paper-dim font-mono text-[11px] uppercase tracking-widest text-ink/65">
               {columns.map((col) => (
                 <th
                   key={col.key}
@@ -79,7 +79,7 @@ export default function DataTable<T extends { id: string }>({
                   <span className="inline-flex items-center gap-1">
                     {col.label}
                     {sortKey === col.key && (
-                      <span className="text-ink/40">{sortDir === "asc" ? "↑" : "↓"}</span>
+                      <span className="text-ink/65">{sortDir === "asc" ? "↑" : "↓"}</span>
                     )}
                   </span>
                 </th>
@@ -89,17 +89,19 @@ export default function DataTable<T extends { id: string }>({
           <tbody>
             {paged.length === 0 ? (
               <tr>
-                <td colSpan={columns.length} className="px-4 py-12 text-center text-sm text-ink/40">
+                <td colSpan={columns.length} className="px-4 py-12 text-center text-sm text-ink/65">
                   {emptyMessage}
                 </td>
               </tr>
             ) : (
-              paged.map((row, i) => (
+              paged.map((row) => (
                 <tr
                   key={row.id}
-                  className={`border-b border-ink/5 last:border-b-0 ${
-                    onRowClick ? "cursor-pointer hover:bg-paper-dim/50" : ""
-                  } ${i !== paged.length - 1 ? "border-b border-ink/10" : ""}`}
+                  className={`border-b border-ink/10 transition-colors last:border-b-0 ${
+                    onRowClick
+                      ? "cursor-pointer hover:bg-paper-dim/60"
+                      : "hover:bg-paper-dim/40"
+                  }`}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
                 >
                   {columns.map((col) => (

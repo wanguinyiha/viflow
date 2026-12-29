@@ -67,7 +67,7 @@ function ChartPanel({
   return (
     <div className="glass rounded-card p-5">
       <h3 className="font-display text-lg text-ink">{title}</h3>
-      {subtitle && <p className="mt-0.5 text-xs text-ink/50">{subtitle}</p>}
+      {subtitle && <p className="mt-0.5 text-xs text-ink/65">{subtitle}</p>}
       <div className="mt-4">{children}</div>
     </div>
   );
@@ -230,7 +230,7 @@ export default function ReportsPage() {
 
       {/* Range toggle */}
       <div className="mt-6 flex items-center gap-2" role="group" aria-label="Date range">
-        <span className="mr-1 text-sm text-ink/50">Range</span>
+        <span className="mr-1 text-sm text-ink/65">Range</span>
         {RANGE_OPTIONS.map((opt) => (
           <button
             key={opt}
@@ -240,7 +240,7 @@ export default function ReportsPage() {
             className={`press rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
               days === opt
                 ? "bg-azure text-white"
-                : "border border-ink/10 text-ink/60 hover:border-ink/25 hover:text-ink"
+                : "border border-ink/10 text-ink/65 hover:border-ink/25 hover:text-ink"
             }`}
           >
             {opt}d
@@ -255,7 +255,7 @@ export default function ReportsPage() {
           value={analytics?.totals.visits ?? 0}
           footer={
             <div className="flex items-center justify-between">
-              <span className="text-xs text-ink/40">last 7 days</span>
+              <span className="text-xs text-ink/65">last 7 days</span>
               <Sparkline data={last7.map((d) => d.visits)} />
             </div>
           }
@@ -265,7 +265,7 @@ export default function ReportsPage() {
           value={analytics?.totals.invitations ?? 0}
           footer={
             <div className="flex items-center justify-between">
-              <span className="text-xs text-ink/40">last 7 days</span>
+              <span className="text-xs text-ink/65">last 7 days</span>
               <Sparkline data={last7.map((d) => d.invitations)} />
             </div>
           }
@@ -275,7 +275,7 @@ export default function ReportsPage() {
           value={analytics?.totals.checkIns ?? 0}
           footer={
             <div className="flex items-center justify-between">
-              <span className="text-xs text-ink/40">last 7 days</span>
+              <span className="text-xs text-ink/65">last 7 days</span>
               <Sparkline data={last7.map((d) => d.checkIns)} />
             </div>
           }
@@ -301,7 +301,7 @@ export default function ReportsPage() {
           <ChartSkeleton height={300} />
         ) : !hasTrendData ? (
           <div className="glass rounded-card p-8 text-center">
-            <p className="text-sm text-ink/50">
+            <p className="text-sm text-ink/65">
               No activity in the last {days} days — invite someone to get started.
             </p>
           </div>
@@ -310,7 +310,7 @@ export default function ReportsPage() {
             title="Activity trend"
             subtitle={`Visits, invitations and check-ins per day · last ${days} days`}
           >
-            <div className="mb-3 flex flex-wrap gap-4 text-xs text-ink/60">
+            <div className="mb-3 flex flex-wrap gap-4 text-xs text-ink/65">
               <span className="flex items-center gap-1.5">
                 <i className="h-2 w-2 rounded-full" style={{ background: "var(--c-accent)" }} />
                 Visits
@@ -359,7 +359,7 @@ export default function ReportsPage() {
                   centerValue={String(analytics?.totals.visits ?? 0)}
                 />
               ) : (
-                <p className="py-16 text-center text-sm text-ink/40">No visit data.</p>
+                <p className="py-16 text-center text-sm text-ink/65">No visit data.</p>
               )
             ) : (
               <ChartSkeleton height={240} />
@@ -377,7 +377,7 @@ export default function ReportsPage() {
                   centerValue={String(analytics?.totals.invitations ?? 0)}
                 />
               ) : (
-                <p className="py-16 text-center text-sm text-ink/40">No invitation data.</p>
+                <p className="py-16 text-center text-sm text-ink/65">No invitation data.</p>
               )
             ) : (
               <ChartSkeleton height={240} />

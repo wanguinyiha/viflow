@@ -31,6 +31,7 @@ const { authMock, sendEmailMock, config } = vi.hoisted(() => ({
 }));
 vi.mock("next-auth", () => ({
   default: () => ({ handlers: {}, auth: authMock, signIn: vi.fn(), signOut: vi.fn() }),
+  CredentialsSignin: class extends Error {},
 }));
 vi.mock("next-auth/providers/credentials", () => ({
   default: (options: { authorize: (c: unknown) => Promise<unknown> }) => {

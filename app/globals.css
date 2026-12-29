@@ -5,17 +5,19 @@
 
 /* ── Semantic tokens: the single source of truth for theming ─────────────── */
 :root {
-  --c-canvas: #f6f9fe;
-  --c-surface: #ebf1fa;
-  --c-line: #d7e2f2;
-  --c-text: #12294a;
-  --c-text-soft: #44597a;
+  --c-canvas: #f8fafc;
+  --c-surface: #ffffff;
+  --c-line: #e2e8f0;
+  --c-text: #0f172a;
+  --c-text-soft: #475569;
   --c-accent: #2563eb;
   --c-accent-strong: #1d4ed8;
+  --c-accent-text: #1d4ed8;
   --c-accent-contrast: #f6f9fe;
-  --c-success: #5c7a5e;
-  --c-success-light: #7a9a7c;
-  --c-shadow-color: 18 41 74;
+  --c-success: #047857;
+  --c-success-text: #047857;
+  --c-danger-text: #b91c1c;
+  --c-shadow-color: 15 23 42;
   --c-glass-tint-a: rgb(255 255 255 / 0.72);
   --c-glass-tint-b: rgb(235 241 250 / 0.5);
   --c-glass-border: rgb(255 255 255 / 0.65);
@@ -33,11 +35,13 @@
   --c-line: #24406b;
   --c-text: #e7eefb;
   --c-text-soft: #9db0ce;
-  --c-accent: #3b82f6;
-  --c-accent-strong: #2563eb;
+  --c-accent: #2563eb;
+  --c-accent-strong: #1d4ed8;
+  --c-accent-text: #93c5fd;
   --c-accent-contrast: #f6f9fe;
-  --c-success: #7a9a7c;
-  --c-success-light: #9bbb9d;
+  --c-success: #047857;
+  --c-success-text: #6ee7b7;
+  --c-danger-text: #fca5a5;
   --c-shadow-color: 0 0 0;
   --c-glass-tint-a: rgb(18 35 63 / 0.72);
   --c-glass-tint-b: rgb(10 20 36 / 0.55);
@@ -59,18 +63,20 @@
   --color-ink: var(--c-text);
   --color-ink-soft: var(--c-text-soft);
   --color-azure: var(--c-accent);
-  --color-azure-dark: var(--c-accent-strong);
+  --color-azure-dark: var(--c-accent-text);
+  --color-azure-strong: var(--c-accent-strong);
   --color-sage: var(--c-success);
-  --color-sage-light: var(--c-success-light);
+  --color-sage-dim: var(--c-success-text);
+  --color-danger: var(--c-danger-text);
 
   /* fixed tokens (always navy / always light — for surfaces that never flip) */
-  --color-navy: #12294a;
-  --color-navy-light: #1e3d66;
+  --color-navy: #0f172a;
+  --color-navy-light: #1e3a8a;
   --color-on-navy: #f6f9fe;
 
   /* fixed accents used on navy panels */
   --color-azure-light: #60a5fa;
-  --color-sage-dim: #43594a;
+  --color-sage-light: #6ee7b7;
   --color-slate: #64748b;
 
   --font-display: var(--font-fraunces), serif;
@@ -99,6 +105,11 @@
   --dur-1: 150ms;
   --dur-2: 250ms;
   --dur-3: 400ms;
+
+  /* Elevation scale — one shadow language for every surface */
+  --shadow-1: 0 1px 2px rgb(var(--c-shadow-color) / 0.06);
+  --shadow-2: 0 4px 14px -6px rgb(var(--c-shadow-color) / 0.16);
+  --shadow-3: 0 18px 44px -20px rgb(var(--c-shadow-color) / 0.32);
 }
 
 @keyframes badge-in {

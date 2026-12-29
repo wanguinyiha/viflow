@@ -37,7 +37,7 @@ export default function IdPhotoSetting({ initialDays }: { initialDays: number })
       <label htmlFor="id-photo-days" className="text-sm font-medium text-ink">
         Days to keep ID photos
       </label>
-      <p id="id-photo-help" className="mt-1 text-sm text-ink/60">
+      <p id="id-photo-help" className="mt-1 text-sm text-ink/65">
         Counted from the end of a visitor&apos;s last visit. After that the photo is deleted for
         good. The visitor&apos;s name, ID number and visit history stay.
       </p>
@@ -56,7 +56,7 @@ export default function IdPhotoSetting({ initialDays }: { initialDays: number })
         <button
           type="submit"
           disabled={saving || Number(days) === savedDays}
-          className="focus-ring rounded-card bg-navy px-4 py-2 text-sm font-medium text-on-navy hover:bg-navy-light disabled:opacity-50"
+          className="focus-ring rounded-card bg-azure px-4 py-2 text-sm font-medium text-on-navy hover:bg-azure-strong disabled:opacity-50"
         >
           {saving ? "Saving…" : "Save"}
         </button>

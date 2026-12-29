@@ -20,7 +20,7 @@ export default function OfflinePage() {
           />
         </svg>
       </div>
-      <p className="mt-6 font-mono text-xs uppercase tracking-widest text-azure">
+      <p className="mt-6 font-mono text-xs uppercase tracking-widest text-azure-dark">
         No connection
       </p>
       <h1 className="mt-3 font-display text-3xl font-semibold italic text-ink">
