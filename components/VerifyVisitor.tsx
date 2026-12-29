@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import DashboardShell from "@/components/DashboardShell";
+import PhotoCheck from "@/components/PhotoCheck";
 import WatchlistWarning from "@/components/WatchlistWarning";
 import PageHeader from "@/components/ui/PageHeader";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
@@ -19,8 +20,8 @@ import {
 } from "@/lib/access-code";
 import { onQueueChange, recordGateAction, waitingStatuses } from "@/lib/gate-queue";
 import { lookupVisit } from "@/lib/guard-lookup";
+import type { IdCheck } from "@/lib/visitor-photos";
 import type { WatchlistMatch } from "@/lib/watchlist-match";
-import Image from "next/image";
 import { formatDate, formatDateTime, formatTime } from "@/lib/hostel-time";
 
 interface VisitResult {
@@ -34,7 +35,8 @@ interface VisitResult {
   watchlist?: WatchlistMatch | null;
   invitation_id?: string;
   room_id?: string;
-  visitor: { full_name: string; photo_url: string | null; id_verified: boolean; email: string; id: string } | null;
+  id_check: IdCheck | null;
+  visitor: { full_name: string; id_verified: boolean; email: string; id: string } | null;
   resident: { full_name: string } | null;
   room: { room_number: string; block: string } | null;
   invitation: { visit_start: string; status: string; visitor_email: string; reason: string | null; vehicle_registration: string | null } | null;
@@ -378,11 +380,7 @@ export default function VerifyVisitor({ publicKey }: { publicKey: string }) {
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-4">
                   <div className="h-14 w-14 rounded-full bg-ink/10 text-ink/65 flex items-center justify-center text-xl font-medium">
-                    {result.visitor?.photo_url ? (
-                      <Image src={result.visitor.photo_url} alt="" unoptimized width={56} height={56} className="h-full w-full rounded-full object-cover" />
-                    ) : (
-                      result.visitor?.full_name?.charAt(0) ?? "?"
-                    )}
+                    {result.visitor?.full_name?.charAt(0) ?? "?"}
                   </div>
                   <div>
                     <p className="font-display text-lg text-ink">{result.visitor?.full_name ?? result.invitation?.visitor_email ?? "Unknown Visitor"}</p>
@@ -394,6 +392,14 @@ export default function VerifyVisitor({ publicKey }: { publicKey: string }) {
                 </div>
                 <StatusBadge status={result.status} />
               </div>
+
+              {result.id_check && (
+                <PhotoCheck
+                  key={result.id}
+                  name={result.visitor?.full_name ?? "the visitor"}
+                  check={result.id_check}
+                />
+              )}
 
               <div className="mt-5 space-y-3 border-t border-ink/10 pt-4">
                 <div className="flex justify-between text-sm">

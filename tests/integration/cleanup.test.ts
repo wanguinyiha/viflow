@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { eq, sql } from "drizzle-orm";
-import { deleteOldIdPhotos, expireInvitations } from "@/lib/cleanup";
+import { deleteOldPhotos, expireInvitations } from "@/lib/cleanup";
 import { db } from "@/lib/db";
 import { hostels, invitations, visitorProfiles, visits } from "@/lib/db/schema";
 import * as storage from "@/lib/storage";
@@ -107,7 +107,7 @@ describe("deleting ID photos", () => {
     const recent = await withPhoto(50);
     await visited(recent.visitor.id, 9);
 
-    expect(await deleteOldIdPhotos()).toBe(1);
+    expect(await deleteOldPhotos()).toBe(1);
     expect([existsSync(old.file), existsSync(recent.file)]).toEqual([false, true]);
     expect(await getVisitor(old.visitor.id)).toMatchObject({
       idDocumentUrl: null, idNumber: "12345678", idVerified: true,
@@ -124,7 +124,7 @@ describe("deleting ID photos", () => {
     await keepFor(10);
     const { visitor, file } = await withPhoto(uploaded);
     await visited(visitor.id, ended, status);
-    expect(await deleteOldIdPhotos()).toBe(0);
+    expect(await deleteOldPhotos()).toBe(0);
     expect(existsSync(file)).toBe(true);
     await storage.deleteUpload("id-documents", path.basename(file));
   });
@@ -138,16 +138,16 @@ describe("deleting ID photos", () => {
     const { visitor } = await withPhoto(60);
     await visited(visitor.id, 20);
     await visited(visitor.id, 20, "checked_out", other.id);
-    expect(await deleteOldIdPhotos()).toBe(0);
+    expect(await deleteOldPhotos()).toBe(0);
     await db.update(hostels).set({ idPhotoDays: 15 }).where(eq(hostels.id, other.id));
-    expect(await deleteOldIdPhotos()).toBe(1);
+    expect(await deleteOldPhotos()).toBe(1);
   });
 
   it("someone never invited is kept for the default 90 days", async () => {
     await keepFor(1);
     const older = await withPhoto(91);
     const newer = await withPhoto(89);
-    expect(await deleteOldIdPhotos()).toBe(1);
+    expect(await deleteOldPhotos()).toBe(1);
     expect([existsSync(older.file), existsSync(newer.file)]).toEqual([false, true]);
     await storage.deleteUpload("id-documents", path.basename(newer.file));
   });
@@ -156,11 +156,11 @@ describe("deleting ID photos", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const { visitor } = await withPhoto(100);
     const broken = vi.spyOn(storage, "removeUpload").mockRejectedValueOnce(new Error("disk"));
-    expect(await deleteOldIdPhotos()).toBe(0);
+    expect(await deleteOldPhotos()).toBe(0);
     expect((await getVisitor(visitor.id)).idDocumentUrl).toBeTruthy();
     expect(error).toHaveBeenCalled();
     broken.mockRestore();
-    expect(await deleteOldIdPhotos()).toBe(1);
+    expect(await deleteOldPhotos()).toBe(1);
   });
 
   it("the database refuses a period outside 1 to 365 days", async () => {

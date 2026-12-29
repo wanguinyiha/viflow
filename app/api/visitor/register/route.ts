@@ -22,6 +22,7 @@ import { checkInvitationTransition } from "@/lib/state-machine";
 import { deleteUpload, saveUpload, UploadError } from "@/lib/storage";
 import { assertAllowed, lockInvitation, VisitRuleError } from "@/lib/visit-rules";
 import { visitWindow } from "@/lib/visit-window";
+import type { PhotoKind } from "@/lib/visitor-photos";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +34,9 @@ const registerSchema = z.object({
   vehiclePlate: z.string().trim().max(20).optional().nullable(),
   invitationId: z.uuid().optional().nullable(),
   consent: z.boolean(),
+  /** Photo of the ID, and one of their face. */
   file: z.instanceof(File).optional(),
+  selfie: z.instanceof(File).optional(),
 });
 
 /** Why this invitation can no longer be accepted, or null if it can. */
@@ -64,8 +67,13 @@ const ACCOUNT_EXISTS =
  * accept it, but the saved details stay as they are (see `mayFillBlanks`).
  */
 export async function POST(request: Request) {
-  // Set while a new ID photo is on disk but not yet saved to a profile.
-  let unsavedFile: string | null = null;
+  // New photos that are on disk but not yet saved to a profile.
+  let unsaved: { kind: PhotoKind; fileName: string }[] = [];
+  const store = async (photo: File, kind: PhotoKind) => {
+    const { url, fileName } = await saveUpload(photo, kind);
+    unsaved.push({ kind, fileName });
+    return url;
+  };
   try {
     let body: unknown;
     const contentType = request.headers.get("content-type") ?? "";
@@ -78,7 +86,10 @@ export async function POST(request: Request) {
           const value = form.get(key);
           return typeof value === "string" ? value : null;
         };
-        const fileValue = form.get("file");
+        const photo = (key: string) => {
+          const value = form.get(key);
+          return value instanceof File && value.size > 0 ? value : undefined;
+        };
         body = {
           email: str("email"),
           fullName: str("fullName"),
@@ -87,7 +98,8 @@ export async function POST(request: Request) {
           vehiclePlate: str("vehiclePlate"),
           invitationId: str("invitationId") || null,
           consent: str("consent") === "true",
-          file: fileValue instanceof File && fileValue.size > 0 ? fileValue : undefined,
+          file: photo("file"),
+          selfie: photo("selfie"),
         };
       } else {
         body = await request.json();
@@ -120,6 +132,7 @@ export async function POST(request: Request) {
       vehiclePlate,
       invitationId: invId,
       file,
+      selfie,
     } = parsed.data;
     const invitationId = invId ?? undefined;
 
@@ -173,23 +186,24 @@ export async function POST(request: Request) {
     // A profile created by plain signup has no ID yet. Its first invitation may
     // add one, but nothing already saved or verified is ever replaced.
     const mayFillBlanks =
-      !!visitor && !visitor.idVerified && !visitor.idNumber && !visitor.idDocumentUrl;
+      !!visitor &&
+      !visitor.idVerified &&
+      !visitor.idNumber &&
+      !visitor.idDocumentUrl &&
+      !visitor.photoUrl;
     const mayEdit = !visitor || isOwner || mayFillBlanks;
 
-    // Optional ID photo: store it and read the ID number locally (tesseract.js).
     const details: Partial<typeof visitorProfiles.$inferInsert> = {};
+    if (selfie && mayEdit) {
+      details.photoUrl = await store(selfie, "visitor-photos");
+      details.photoUploadedAt = new Date();
+      details.photoVerified = false;
+    }
+
+    // Optional ID photo: store it and read the ID number locally (tesseract.js).
     if (file && mayEdit) {
-      try {
-        const saved = await saveUpload(file, "id-documents");
-        unsavedFile = saved.fileName;
-        details.idDocumentUrl = saved.url;
-        details.idDocumentUploadedAt = new Date();
-      } catch (err) {
-        if (err instanceof UploadError) {
-          return NextResponse.json({ error: err.message }, { status: 400 });
-        }
-        throw err;
-      }
+      details.idDocumentUrl = await store(file, "id-documents");
+      details.idDocumentUploadedAt = new Date();
 
       let ocr: OcrResult;
       try {
@@ -292,11 +306,14 @@ export async function POST(request: Request) {
 
       return { userId, visitorProfileId, visitorName };
     });
-    unsavedFile = null;
+    unsaved = [];
 
-    // The replaced ID photo is no longer needed, so do not keep it.
+    // Replaced photos are no longer needed, so do not keep them.
     if (details.idDocumentUrl && visitor?.idDocumentUrl) {
       await deleteUpload("id-documents", visitor.idDocumentUrl.split("/").pop()!);
+    }
+    if (details.photoUrl && visitor?.photoUrl) {
+      await deleteUpload("visitor-photos", visitor.photoUrl.split("/").pop()!);
     }
 
     await recordConsent(saved.userId, POLICY_VERSION, clientIp(request.headers));
@@ -318,7 +335,10 @@ export async function POST(request: Request) {
       detailsKept: !mayEdit,
     });
   } catch (error) {
-    if (unsavedFile) await deleteUpload("id-documents", unsavedFile);
+    for (const { kind, fileName } of unsaved) await deleteUpload(kind, fileName);
+    if (error instanceof UploadError) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
     if (error instanceof VisitRuleError) {
       return NextResponse.json({ error: error.message }, { status: error.status });
     }

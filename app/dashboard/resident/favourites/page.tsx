@@ -12,14 +12,12 @@ import { useAuth } from "@/lib/context/AuthContext";
 import { fetchJson } from "@/lib/fetch-json";
 import { useLoadError } from "@/lib/use-load-error";
 import type { FavouriteVisitor } from "@/lib/types";
-import Image from "next/image";
 
 interface SearchResult {
   id: string;
   full_name: string;
   email: string;
   phone: string | null;
-  photo_url: string | null;
   id_verified: boolean;
 }
 
@@ -179,10 +177,6 @@ export default function FavouritesPage() {
   function getDisplayPhone(fav: FavouriteVisitor) {
     return fav.visitor_phone || fav.visitor?.phone || null;
   }
-  function getDisplayPhoto(fav: FavouriteVisitor) {
-    return fav.visitor?.photo_url ?? null;
-  }
-
   if (loading || !profile) {
     return (
       <DashboardShell role="resident" roleLabel="Resident" personName="Loading…">
@@ -219,11 +213,7 @@ export default function FavouritesPage() {
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3">
                     <div className="h-10 w-10 rounded-full bg-ink/10 text-ink/65 flex items-center justify-center text-sm font-medium">
-                      {getDisplayPhoto(fav) ? (
-                        <Image src={getDisplayPhoto(fav)!} alt="" unoptimized width={40} height={40} className="h-full w-full rounded-full object-cover" />
-                      ) : (
-                        getDisplayName(fav).charAt(0)
-                      )}
+                      {getDisplayName(fav).charAt(0)}
                     </div>
                     <div>
                       <p className="text-[15px] font-medium text-ink">{getDisplayName(fav)}</p>

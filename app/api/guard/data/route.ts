@@ -11,6 +11,7 @@ import { visitScope } from "@/lib/tenant-scopes";
 import { INVITATION_ENTRY_STATES } from "@/lib/state-machine";
 import { entryError, invitationClosesAt } from "@/lib/visit-rules";
 import { visitWindow } from "@/lib/visit-window";
+import { idCheck } from "@/lib/visitor-photos";
 import { matchInvitation, matchInvitations } from "@/lib/watchlist";
 import {
   activityReviews,
@@ -134,7 +135,6 @@ export async function GET(request: NextRequest) {
           visitor: r.visitor_profiles
             ? {
                 full_name: r.visitor_profiles.fullName,
-                photo_url: r.visitor_profiles.photoUrl,
                 email: r.visitor_profiles.email,
               }
             : null,
@@ -246,19 +246,22 @@ async function lookupByCode(code: string, actorHostelId: string | null) {
 
   const v = visitRows[0];
   if (v) {
+    const refused =
+      v.invitations && ["pending", "authorized"].includes(v.visits.status)
+        ? entryError(v.invitations)
+        : null;
+    const atGate =
+      v.visits.status === "checked_in" || (v.visits.status === "authorized" && !refused);
     const result = {
       ...v.visits,
       is_invitation_fallback: false,
       watchlist: await matchInvitation(db, actorHostelId, v.visits.invitationId),
-      entry_error:
-        v.invitations && ["pending", "authorized"].includes(v.visits.status)
-          ? entryError(v.invitations)
-          : null,
+      entry_error: refused,
+      id_check: atGate && v.visitor_profiles ? idCheck(v.visitor_profiles) : null,
       visitor: v.visitor_profiles
         ? {
             id: v.visitor_profiles.id,
             full_name: v.visitor_profiles.fullName,
-            photo_url: v.visitor_profiles.photoUrl,
             id_verified: v.visitor_profiles.idVerified,
             email: v.visitor_profiles.email,
           }
@@ -325,13 +328,14 @@ async function lookupByCode(code: string, actorHostelId: string | null) {
     is_invitation_fallback: true,
     watchlist: await matchInvitation(db, actorHostelId, inv.invitations.id),
     entry_error: entryError(inv.invitations),
+    // They have not accepted this hostel's invitation, so their photos stay private.
+    id_check: null,
     invitation_id: inv.invitations.id,
     room_id: inv.invitations.roomId,
     visitor: visitor
       ? {
           id: visitor.id,
           full_name: visitor.fullName,
-          photo_url: visitor.photoUrl,
           id_verified: visitor.idVerified,
           email: visitor.email,
         }

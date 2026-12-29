@@ -17,7 +17,6 @@ interface VisitorRecord {
   full_name: string;
   email: string;
   phone: string | null;
-  photo_url: string | null;
   id_verified: boolean;
   visit_count: number;
   last_visit: string | null;
@@ -47,7 +46,6 @@ export default function MyVisitorsPage() {
             full_name: v.visitor.full_name,
             email: v.visitor.email,
             phone: v.visitor.phone,
-            photo_url: v.visitor.photo_url,
             id_verified: v.visitor.id_verified,
             visit_count: 1,
             last_visit: v.created_at,

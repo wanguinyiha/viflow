@@ -35,7 +35,7 @@ export default function IdPhotoSetting({ initialDays }: { initialDays: number })
   return (
     <form onSubmit={save} className="rounded-card border border-ink/15 bg-paper-dim p-5">
       <label htmlFor="id-photo-days" className="text-sm font-medium text-ink">
-        Days to keep ID photos
+        Days to keep photos of visitors and their IDs
       </label>
       <p id="id-photo-help" className="mt-1 text-sm text-ink/65">
         Counted from the end of a visitor&apos;s last visit. After that the photo is deleted for

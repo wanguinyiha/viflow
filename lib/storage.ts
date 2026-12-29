@@ -8,7 +8,7 @@ import crypto from "node:crypto";
  */
 const UPLOADS_ROOT = path.join(process.cwd(), "uploads");
 
-const KINDS = new Set(["id-documents"]);
+const KINDS = new Set(["id-documents", "visitor-photos"]);
 
 /** Reads the real type from the first bytes; the browser's label can be faked. */
 function detectImageExtension(bytes: Buffer): string | null {

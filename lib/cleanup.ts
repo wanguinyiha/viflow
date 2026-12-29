@@ -65,15 +65,36 @@ export async function expireInvitations(): Promise<number> {
   }
 }
 
-/** When the photo arrived; older rows only know when they last changed. */
-const uploadedAt = sql`coalesce(${visitorProfiles.idDocumentUploadedAt}, ${visitorProfiles.updatedAt})`;
+const PHOTOS = [
+  {
+    kind: "id-documents",
+    url: visitorProfiles.idDocumentUrl,
+    uploadedAt: visitorProfiles.idDocumentUploadedAt,
+    empty: { idDocumentUrl: null, idDocumentUploadedAt: null },
+  },
+  {
+    kind: "visitor-photos",
+    url: visitorProfiles.photoUrl,
+    uploadedAt: visitorProfiles.photoUploadedAt,
+    empty: { photoUrl: null, photoUploadedAt: null },
+  },
+] as const;
 
 /**
- * Deletes ID photos that no hostel needs any more. A hostel needs one until
- * its own number of days after the visitor's last visit there (or after the
- * upload, when that is later). Nobody's photo goes while they are inside.
+ * Deletes photos of visitors and their IDs that no hostel needs any more. A
+ * hostel needs one until its own number of days after the visitor's last visit
+ * there (or after the upload, when that is later). Nobody's photo goes while
+ * they are inside.
  */
-export async function deleteOldIdPhotos(): Promise<number> {
+export async function deleteOldPhotos(): Promise<number> {
+  let deleted = 0;
+  for (const photo of PHOTOS) deleted += await deleteOldPhotosOf(photo);
+  return deleted;
+}
+
+async function deleteOldPhotosOf(photo: (typeof PHOTOS)[number]): Promise<number> {
+  // Older rows only know when they last changed.
+  const uploadedAt = sql`coalesce(${photo.uploadedAt}, ${visitorProfiles.updatedAt})`;
   const invitedBy = db
     .select({ id: invitations.id })
     .from(invitations)
@@ -87,11 +108,11 @@ export async function deleteOldIdPhotos(): Promise<number> {
   );
 
   const old = await db
-    .select({ id: visitorProfiles.id, url: visitorProfiles.idDocumentUrl })
+    .select({ id: visitorProfiles.id, url: photo.url })
     .from(visitorProfiles)
     .where(
       and(
-        isNotNull(visitorProfiles.idDocumentUrl),
+        isNotNull(photo.url),
         not(exists(invitedBy.where(and(eq(invitations.visitorId, visitorProfiles.id), stillNeeded)))),
         // Never invited anywhere: no hostel's rule applies, so the default does.
         or(
@@ -110,15 +131,15 @@ export async function deleteOldIdPhotos(): Promise<number> {
   for (const { id, url } of old) {
     try {
       // The file goes first: if we stop here, the next run finds the row again.
-      await removeUpload("id-documents", url!.split("/").pop()!);
+      await removeUpload(photo.kind, url!.split("/").pop()!);
       await db
         .update(visitorProfiles)
-        .set({ idDocumentUrl: null, idDocumentUploadedAt: null })
+        .set(photo.empty)
         // The visitor may have sent a new photo in the meantime.
-        .where(and(eq(visitorProfiles.id, id), eq(visitorProfiles.idDocumentUrl, url!)));
+        .where(and(eq(visitorProfiles.id, id), eq(photo.url, url!)));
       deleted++;
     } catch (error) {
-      console.error(`ID photo of visitor profile ${id} could not be deleted:`, error);
+      console.error(`Photo in ${photo.kind} of visitor profile ${id} could not be deleted:`, error);
     }
   }
   return deleted;
@@ -135,12 +156,12 @@ export async function deleteOldDeliveries(): Promise<number> {
 
 export async function runCleanup() {
   const expired = await expireInvitations();
-  const photos = await deleteOldIdPhotos();
+  const photos = await deleteOldPhotos();
   const couriers = await deleteOldDeliveries();
   await deleteOldRateLimits();
   if (expired + photos + couriers > 0) {
     console.info(
-      `[cleanup] ${expired} invitations expired, ${photos} ID photos and ${couriers} deliveries deleted`
+      `[cleanup] ${expired} invitations expired, ${photos} photos and ${couriers} deliveries deleted`
     );
   }
 }

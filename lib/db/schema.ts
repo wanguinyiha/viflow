@@ -215,6 +215,7 @@ export const visitorProfiles = pgTable(
     idDocumentUploadedAt: timestamp("id_document_uploaded_at", { withTimezone: true }),
     idVerified: boolean("id_verified").notNull().default(false),
     photoUrl: text("photo_url"),
+    photoUploadedAt: timestamp("photo_uploaded_at", { withTimezone: true }),
     photoVerified: boolean("photo_verified").notNull().default(false),
     // AI metadata — populated by OCR/vision later, null until then (Stage 6)
     extractedIdNumber: text("extracted_id_number"),

@@ -120,7 +120,6 @@ export async function GET(request: NextRequest) {
           visitor: r.visitor_profiles
             ? {
                 full_name: r.visitor_profiles.fullName,
-                photo_url: r.visitor_profiles.photoUrl,
               }
             : null,
           room: r.rooms
@@ -167,7 +166,6 @@ export async function GET(request: NextRequest) {
               full_name: visitorProfiles.fullName,
               email: visitorProfiles.email,
               phone: visitorProfiles.phone,
-              photo_url: visitorProfiles.photoUrl,
               id_verified: visitorProfiles.idVerified,
             },
           })
@@ -252,7 +250,6 @@ export async function GET(request: NextRequest) {
                 full_name: r.visitor_profiles.fullName,
                 email: r.visitor_profiles.email,
                 phone: r.visitor_profiles.phone,
-                photo_url: r.visitor_profiles.photoUrl,
               }
             : null,
         }));
@@ -270,7 +267,6 @@ export async function GET(request: NextRequest) {
             full_name: visitorProfiles.fullName,
             email: visitorProfiles.email,
             phone: visitorProfiles.phone,
-            photo_url: visitorProfiles.photoUrl,
             id_verified: visitorProfiles.idVerified,
           })
           .from(visitorProfiles)
