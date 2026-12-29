@@ -5,16 +5,16 @@ import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import VisitorPass from "@/components/ui/VisitorPass";
 import Logo from "@/components/ui/Logo";
-import { formatDate, formatTime } from "@/lib/hostel-time";
 
 interface InvitationData {
   id: string;
   visit_code: string | null;
   status: string;
   visit_start: string;
+  valid_until: string;
   resident: { full_name: string } | null;
   room: { room_number: string; block: string } | null;
-  hostel: { name: string } | null;
+  hostel: { name: string; visiting_hours: string } | null;
   visitor: { full_name: string } | null;
 }
 
@@ -133,8 +133,6 @@ export default function PassPage() {
     );
   }
 
-  const start = new Date(invitation.visit_start);
-
   async function copyCode() {
     try {
       await navigator.clipboard.writeText(invitation!.visit_code ?? "");
@@ -158,9 +156,14 @@ export default function PassPage() {
           visitorName={invitation.visitor?.full_name ?? "Visitor"}
           residentName={invitation.resident?.full_name ?? "Resident"}
           hostel={invitation.hostel?.name ?? "Hostel"}
-          room={`${invitation.room?.room_number ?? "?"}, ${invitation.room?.block ?? "?"}`}
-          visitDate={formatDate(start)}
-          validFrom={formatTime(start)}
+          room={
+            invitation.room
+              ? `Block ${invitation.room.block}, room ${invitation.room.room_number.replace(/^[AB]-/, "")}`
+              : "—"
+          }
+          visitStart={invitation.visit_start}
+          validUntil={invitation.valid_until}
+          visitingHours={invitation.hostel?.visiting_hours ?? null}
           visitCode={invitation.visit_code ?? ""}
         />
 
@@ -179,7 +182,8 @@ export default function PassPage() {
         )}
 
         <p className="mt-8 max-w-sm mx-auto text-sm text-ink/65">
-          Present this invitation pass to the hostel guard when you arrive.
+          Bring your ID card: the guard compares it with this pass. Take a screenshot in case you
+          have no internet at the gate.
         </p>
       </div>
     </div>

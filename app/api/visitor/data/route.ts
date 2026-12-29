@@ -3,7 +3,7 @@ import { desc, eq } from "drizzle-orm";
 import { requireUser } from "@/lib/api-auth";
 import { json } from "@/lib/api-response";
 import { db } from "@/lib/db";
-import { invitations, profiles, rooms, visits, visitorProfiles } from "@/lib/db/schema";
+import { invitations, profiles, rooms, vehicles, visits, visitorProfiles } from "@/lib/db/schema";
 
 export const dynamic = "force-dynamic";
 
@@ -25,8 +25,14 @@ export async function GET(request: NextRequest) {
       .limit(1);
 
     switch (type) {
-      case "profile":
-        return json({ data: visitor ?? null });
+      case "profile": {
+        if (!visitor) return json({ data: null });
+        const plates = await db
+          .select({ plate: vehicles.registrationNumber })
+          .from(vehicles)
+          .where(eq(vehicles.visitorId, visitor.id));
+        return json({ data: { ...visitor, vehicles: plates.map((v) => v.plate) } });
+      }
 
       case "invitations": {
         if (!visitor) return json({ data: [] });

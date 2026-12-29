@@ -4,6 +4,8 @@ import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import FormField, { Input, Select } from "@/components/ui/FormField";
+import PhotoGuide from "@/components/PhotoGuide";
+import PhotoPicker from "@/components/PhotoPicker";
 import Logo from "@/components/ui/Logo";
 
 interface FormData {
@@ -35,9 +37,28 @@ function RegisterContent() {
   const [idFile, setIdFile] = useState<File | null>(null);
   const [selfie, setSelfie] = useState<File | null>(null);
 
-  // Pre-fill from invitation + favourite + visitor profile data
+  // Set for a visitor who is logged in and changes their own details.
+  const [ownEmail, setOwnEmail] = useState<string | null>(null);
+
+  // Pre-fill from the invitation and the visitor's saved details
   useEffect(() => {
-    if (!invitationId) return;
+    if (!invitationId) {
+      fetch("/api/visitor/data?type=profile")
+        .then(async (res) => (res.ok ? (await res.json()).data : null))
+        .then((own) => {
+          if (!own) return;
+          setOwnEmail(own.email);
+          setData((prev) => ({
+            ...prev,
+            fullName: own.full_name,
+            email: own.email,
+            phone: own.phone ?? "",
+            idNumber: own.id_number ?? "",
+          }));
+        })
+        .catch(() => {});
+      return;
+    }
 
     async function load() {
       // Saved phone and ID come from the visitor's own login, never the link.
@@ -140,7 +161,7 @@ function RegisterContent() {
       if (invitationId) {
         router.push(`/pass/${invitationId}${result.detailsKept ? "?details=kept" : ""}`);
       } else {
-        router.push("/login");
+        router.push(ownEmail ? "/dashboard/visitor" : "/login");
       }
     } catch (err) {
       console.error("Registration error:", err);
@@ -156,7 +177,7 @@ function RegisterContent() {
           <Link href="/" className="inline-flex items-center gap-2">
             <Logo size={24} textClassName="text-xl italic text-ink" />
           </Link>
-          <p className="mt-4 font-mono text-[13px] text-azure-dark">Visitor Registration</p>
+          <p className="mt-4 font-mono text-[13px] text-azure-dark">{ownEmail ? "Update your details" : "Visitor Registration"}</p>
           {inviteInfo && (
             <p className="mt-2 text-sm text-ink/65">
               You&apos;ve been invited by <span className="font-medium text-ink">{inviteInfo.residentName}</span>
@@ -201,6 +222,7 @@ function RegisterContent() {
                     id="email"
                     type="email"
                     required
+                    readOnly={!!ownEmail}
                     value={data.email}
                     onChange={(e) => updateField("email", e.target.value)}
                     placeholder="you@example.com"
@@ -245,49 +267,45 @@ function RegisterContent() {
                     placeholder="National ID or Passport number"
                   />
                 </FormField>
-                <FormField
-                  label="ID Photo"
-                  htmlFor="idPhoto"
-                  helpText="Optional — read locally from your photo (JPEG, PNG or WebP, max 5 MB)"
-                >
-                  <input
-                    id="idPhoto"
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={(e) => setIdFile(e.target.files?.[0] ?? null)}
-                    className="focus-ring w-full rounded-sm border border-ink/20 bg-paper px-3.5 py-2 text-sm text-ink file:mr-3 file:rounded file:border file:border-ink/20 file:bg-paper-dim file:px-3 file:py-1 file:text-xs file:font-medium file:text-ink"
-                  />
-                </FormField>
-                <FormField
-                  label="Photo of your face"
-                  htmlFor="selfie"
-                  helpText="Optional. The guard compares it with your ID, which makes entry faster (max 5 MB)"
-                >
-                  <input
+                <div>
+                  <h3 className="text-sm font-medium text-ink/80">Photos (optional)</h3>
+                  <p className="mb-3 mt-1 text-sm text-ink/65">
+                    The guard compares your face with your ID, so you wait less at the gate. Only you, the
+                    guard and the hostel&apos;s administrators can see them.
+                  </p>
+                  <PhotoGuide />
+                </div>
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <PhotoPicker
                     id="selfie"
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    capture="user"
-                    onChange={(e) => setSelfie(e.target.files?.[0] ?? null)}
-                    className="focus-ring w-full rounded-sm border border-ink/20 bg-paper px-3.5 py-2 text-sm text-ink file:mr-3 file:rounded file:border file:border-ink/20 file:bg-paper-dim file:px-3 file:py-1 file:text-xs file:font-medium file:text-ink"
+                    label="Photo of your face"
+                    hint="No hat or sunglasses."
+                    camera="user"
+                    onChange={setSelfie}
                   />
-                </FormField>
+                  <PhotoPicker
+                    id="idPhoto"
+                    label="Photo of your ID"
+                    hint="The side with your photo and number."
+                    camera="environment"
+                    onChange={setIdFile}
+                  />
+                </div>
               </div>
             </div>
 
             {/* Vehicle */}
             <div className="rounded-card border border-ink/15 bg-paper-dim p-6">
               <h2 className="font-display text-xl text-ink">Vehicle</h2>
-              <p className="mt-1 text-sm text-ink/65">If you will be arriving by vehicle. Write N/A if you have no vehicle.</p>
+              <p className="mt-1 text-sm text-ink/65">Only if you will be arriving by vehicle.</p>
               <div className="mt-5">
-                <FormField label="Registration Number" htmlFor="plate" required helpText="Write N/A if you have no vehicle">
+                <FormField label="Registration Number (optional)" htmlFor="plate">
                   <Input
                     id="plate"
                     type="text"
-                    required
                     value={data.vehiclePlate}
                     onChange={(e) => updateField("vehiclePlate", e.target.value)}
-                    placeholder="KDA 214B or N/A"
+                    placeholder="KDA 214B"
                   />
                 </FormField>
               </div>
@@ -322,7 +340,7 @@ function RegisterContent() {
                 </div>
                 <div className="flex justify-between pb-1">
                   <span className="text-sm text-ink/65">Vehicle</span>
-                  <span className="text-sm font-medium text-ink">{data.vehiclePlate || "N/A"}</span>
+                  <span className="text-sm font-medium text-ink">{data.vehiclePlate || "None"}</span>
                 </div>
               </div>
             </div>
@@ -353,7 +371,7 @@ function RegisterContent() {
                 disabled={submitting}
                 className="focus-ring rounded-card bg-azure px-5 py-2.5 text-sm font-medium text-on-navy hover:bg-azure-strong disabled:opacity-60"
               >
-                {submitting ? "Submitting…" : "Complete Registration"}
+                {submitting ? "Submitting…" : ownEmail ? "Save changes" : "Complete Registration"}
               </button>
               <Link href="/" className="focus-ring rounded-card border border-ink/20 px-5 py-2.5 text-sm text-ink hover:border-ink/40">
                 Cancel

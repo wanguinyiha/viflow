@@ -4,6 +4,7 @@ import { z } from "zod";
 import { json } from "@/lib/api-response";
 import { db } from "@/lib/db";
 import { hostels, invitations, profiles, rooms, visitorProfiles } from "@/lib/db/schema";
+import { visitWindow } from "@/lib/visit-window";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +30,7 @@ export async function GET(request: NextRequest) {
         roomNumber: rooms.roomNumber,
         block: rooms.block,
         hostelName: hostels.name,
+        visitingHours: hostels.visitingHours,
         visitorName: visitorProfiles.fullName,
       })
       .from(invitations)
@@ -50,11 +52,12 @@ export async function GET(request: NextRequest) {
         visitor_name: invitation.visitorName,
         visit_start: invitation.visitStart,
         visit_end: invitation.visitEnd,
+        valid_until: visitWindow(invitation.visitStart, invitation.visitEnd).closesAt,
         reason: invitation.reason,
         vehicle_registration: invitation.vehicleRegistration,
         resident: { full_name: row.residentName },
         room: { room_number: row.roomNumber, block: row.block },
-        hostel: row.hostelName ? { name: row.hostelName } : null,
+        hostel: row.hostelName ? { name: row.hostelName, visiting_hours: row.visitingHours } : null,
         visitor: row.visitorName ? { full_name: row.visitorName } : null,
       },
     });

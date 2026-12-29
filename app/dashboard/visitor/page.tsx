@@ -3,11 +3,13 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import DashboardShell from "@/components/DashboardShell";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useAuth } from "@/lib/context/AuthContext";
 import { fetchJson } from "@/lib/fetch-json";
 import { useLoadError } from "@/lib/use-load-error";
 import type { VisitorProfile } from "@/lib/types";
 import { formatDate, formatDateTime } from "@/lib/hostel-time";
+import { visitWindow } from "@/lib/visit-window";
 
 interface ConsentState {
   policy_version: string;
@@ -19,6 +21,7 @@ interface ConsentState {
 interface Invitation {
   id: string;
   visit_start: string;
+  visit_end: string | null;
   reason: string | null;
   status: string;
   resident_id: string;
@@ -28,6 +31,7 @@ interface Invitation {
 
 interface Visit {
   id: string;
+  invitation_id: string;
   visit_code: string;
   status: string;
   checked_in_at: string | null;
@@ -42,7 +46,7 @@ interface Visit {
 export default function VisitorDashboard() {
   const { user: profile, loading: authLoading } = useAuth();
   const showLoadError = useLoadError();
-  const [visitorProfile, setVisitorProfile] = useState<VisitorProfile | null>(null);
+  const [visitorProfile, setVisitorProfile] = useState<(VisitorProfile & { vehicles?: string[] }) | null>(null);
   const [invitations, setInvitations] = useState<Invitation[]>([]);
   const [visits, setVisits] = useState<Visit[]>([]);
   const [consent, setConsent] = useState<ConsentState | null>(null);
@@ -56,7 +60,7 @@ export default function VisitorDashboard() {
       if (!profile) return;
 
       const [visitor, invited, visited, consentState] = await Promise.all([
-        fetchJson<{ data: VisitorProfile | null }>("/api/visitor/data?type=profile"),
+        fetchJson<{ data: (VisitorProfile & { vehicles?: string[] }) | null }>("/api/visitor/data?type=profile"),
         fetchJson<{ data: Invitation[] }>("/api/visitor/data?type=invitations"),
         fetchJson<{ data: Visit[] }>("/api/visitor/data?type=visits"),
         fetchJson<ConsentState>("/api/me/consent"),
@@ -86,32 +90,39 @@ export default function VisitorDashboard() {
     );
   }
 
+  const next = invitations
+    .filter(
+      (inv) =>
+        ["pending", "accepted"].includes(inv.status) &&
+        visitWindow(new Date(inv.visit_start), inv.visit_end ? new Date(inv.visit_end) : null).closesAt >
+          new Date() &&
+        !visits.some((v) => v.invitation_id === inv.id && v.checked_out_at)
+    )
+    .sort((a, b) => a.visit_start.localeCompare(b.visit_start))[0];
+
   return (
     <DashboardShell role="visitor" roleLabel="Visitor" personName={profile.full_name}>
       <h1 className="font-display text-3xl italic text-ink">Welcome back, {profile.full_name.split(" ")[0]}.</h1>
 
       <div className="mt-10 grid gap-6 lg:grid-cols-[1fr_1.1fr]">
-        <div className="perf-edge-bottom rounded-card border border-ink/15 bg-navy px-6 pb-7 pt-6 text-on-navy">
-          <p className="font-mono text-[11px] uppercase text-azure-light">Visitor pass</p>
-          <h2 className="mt-2 font-display text-xl italic">{profile.full_name}</h2>
-          <p className="mt-1 text-sm text-on-navy/70">Visitor profile active</p>
-          <div className="mt-5 flex items-end justify-between">
-            <div className="grid grid-cols-5 gap-[3px]" aria-hidden="true">
-              {Array.from({ length: 25 }).map((_, i) => (
-                <span
-                  key={i}
-                  className={`h-[6px] w-[6px] ${
-                    [0, 2, 4, 5, 9, 10, 14, 15, 19, 20, 22, 24, 12, 6, 8, 16, 18].includes(i)
-                      ? "bg-paper"
-                      : "bg-transparent"
-                  }`}
-                />
-              ))}
-            </div>
-            <span className="rounded-sm border border-sage-light px-2 py-1 font-mono text-[11px] uppercase text-sage-light">
-              Active
-            </span>
-          </div>
+        <div className="rounded-card border border-ink/15 bg-navy p-6 text-on-navy">
+          <h2 className="font-display text-xl">Your next visit</h2>
+          {next ? (
+            <>
+              <p className="mt-3 text-lg">{next.resident?.full_name ?? "Resident"}</p>
+              <p className="text-sm text-on-navy/75">{formatDateTime(next.visit_start)}</p>
+              <Link
+                href={next.status === "accepted" ? `/pass/${next.id}` : `/register?invitation=${next.id}`}
+                className="focus-ring mt-5 inline-block rounded-card bg-azure px-5 py-2.5 text-sm font-medium text-on-navy hover:bg-azure-strong"
+              >
+                {next.status === "accepted" ? "Show my pass" : "Accept invitation"}
+              </Link>
+            </>
+          ) : (
+            <p className="mt-3 text-sm text-on-navy/75">
+              Nothing planned. A resident has to invite you first.
+            </p>
+          )}
         </div>
 
         <div className="rounded-card border border-ink/15 bg-paper-dim p-6">
@@ -138,17 +149,17 @@ export default function VisitorDashboard() {
             <div className="flex justify-between border-b border-ink/10 pb-2">
               <dt className="text-ink/65">Photo</dt>
               <dd className={visitorProfile?.photo_verified ? "text-sage-dim" : "text-ink/65"}>
-                {visitorProfile?.photo_verified ? "Verified" : "Not uploaded"}
+                {visitorProfile?.photo_verified ? "Verified" : visitorProfile?.photo_url ? "Awaiting review" : "Not uploaded"}
               </dd>
             </div>
             <div className="flex justify-between pb-1">
               <dt className="text-ink/65">Vehicle</dt>
-              <dd className="text-ink/70">None</dd>
+              <dd className="font-mono text-ink/70">{visitorProfile?.vehicles?.join(", ") || "None"}</dd>
             </div>
           </dl>
-          <button className="focus-ring mt-5 rounded-card border border-ink/20 px-4 py-2 text-sm text-ink hover:border-ink/40">
+          <Link href="/register" className="focus-ring mt-5 inline-block rounded-card border border-ink/20 px-4 py-2 text-sm text-ink hover:border-ink/40">
             Edit profile
-          </button>
+          </Link>
         </div>
       </div>
 
@@ -201,7 +212,7 @@ export default function VisitorDashboard() {
                   </p>
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="font-mono text-xs text-azure-dark capitalize">{inv.status}</span>
+                  <StatusBadge status={inv.status} type="invitation" />
                   {inv.status === "pending" && (
                     <Link
                       href={`/register?invitation=${inv.id}`}
@@ -242,7 +253,7 @@ export default function VisitorDashboard() {
                     <td className="px-6 py-3 text-[15px] text-ink/70">
                       {v.room ? `${v.room.room_number}, ${v.room.block}` : "—"}
                     </td>
-                    <td className="px-6 py-3 text-sm text-sage-dim capitalize">{v.status.replace("_", " ")}</td>
+                    <td className="px-6 py-3"><StatusBadge status={v.status} /></td>
                   </tr>
                 ))}
               </tbody>

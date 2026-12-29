@@ -1,53 +1,71 @@
 import QRCode from "./QRCode";
+import { formatDate, formatDateTime, formatTime, hostelDay } from "@/lib/hostel-time";
 
+/** Everything a visitor shows at the gate, readable at arm's length. */
 export default function VisitorPass({
   visitorName,
   residentName,
   hostel,
   room,
-  visitDate,
-  validFrom,
+  visitStart,
+  validUntil,
+  visitingHours,
   visitCode,
-  className = "",
 }: {
   visitorName: string;
   residentName: string;
   hostel: string;
   room: string;
-  visitDate: string;
-  validFrom: string;
+  visitStart: string;
+  validUntil: string;
+  visitingHours: string | null;
   visitCode: string;
-  className?: string;
 }) {
-  return (
-    <div className={`relative w-full max-w-[320px] ${className}`}>
-      <div className="rounded-card bg-navy text-on-navy shadow-[0_20px_45px_-15px_rgba(22,35,59,0.55)]">
-        <div className="flex justify-center pt-4">
-          <div className="hole-punch bg-navy shadow-[inset_0_2px_3px_rgba(0,0,0,0.4)]" />
-        </div>
-        <div className="perf-edge-bottom px-6 pb-7 pt-3" style={{ ["--perf-bg" as string]: "#0F172A" }}>
-          <p className="font-mono text-[11px] uppercase text-azure-light">Visitor pass</p>
-          <h2 className="mt-2 font-display text-2xl italic">{visitorName}</h2>
-          <p className="mt-1 text-sm text-on-navy/70">Visiting {room}, {hostel}</p>
-          <p className="text-sm text-on-navy/70">Host: {residentName}</p>
-          <p className="mt-2 text-sm text-on-navy/75">{visitDate}</p>
-          <p className="font-mono text-xs text-on-navy/75">
-            Arrival: {validFrom}
-          </p>
+  const over = new Date(validUntil) <= new Date();
+  const sameDay = hostelDay(visitStart) === hostelDay(validUntil);
+  const details = [
+    ["Visiting", residentName],
+    ["Room", room],
+    ["Valid from", formatDateTime(visitStart)],
+    ["Valid until", sameDay ? formatTime(validUntil) : formatDateTime(validUntil)],
+    ["Visiting hours", visitingHours],
+  ];
 
-          <div className="mt-5 flex items-end justify-between gap-3">
-            <QRCode value={visitCode} size={68} level="M" />
-            <span className="rounded-sm border border-sage-light px-2 py-1 font-mono text-[11px] uppercase text-sage-light">
-              Authorized
-            </span>
-          </div>
+  return (
+    <article
+      aria-label="Visitor pass"
+      className="w-full max-w-sm overflow-hidden rounded-card border border-ink/15 bg-paper-dim text-left shadow-lg"
+    >
+      <header className="flex items-start justify-between gap-3 bg-navy px-6 py-5 text-on-navy">
+        <div>
+          <p className="text-sm text-on-navy/75">{hostel}</p>
+          <h1 className="mt-1 font-display text-2xl">{visitorName}</h1>
+          <p className="mt-1 text-sm text-on-navy/75">{formatDate(visitStart)}</p>
         </div>
-        <div className="bg-navy-light px-6 py-4 text-center">
-          <p className="font-mono text-[11px] uppercase text-on-navy/75 mb-1">Your Visit Code</p>
-          <p className="font-mono text-2xl font-bold tracking-wider text-on-navy">{visitCode}</p>
-          <p className="font-mono text-[11px] text-on-navy/75 mt-1">Show this code at the gate</p>
-        </div>
+        <span
+          className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium ${
+            over ? "border-red-200 bg-red-50 text-red-800" : "border-emerald-200 bg-emerald-50 text-emerald-800"
+          }`}
+        >
+          {over ? "Expired" : "Registered"}
+        </span>
+      </header>
+      <div className="flex flex-col items-center px-6 py-6">
+        <QRCode value={visitCode} size={168} level="M" />
+        <p className="mt-4 text-sm text-ink/65">Show this code to the guard</p>
+        <p className="mt-1 font-mono text-3xl font-bold tracking-wider text-ink">{visitCode}</p>
       </div>
-    </div>
+      <dl className="space-y-2 border-t border-dashed border-ink/20 px-6 py-5 text-sm">
+        {details.map(
+          ([label, value]) =>
+            value && (
+              <div key={label} className="flex justify-between gap-4">
+                <dt className="text-ink/65">{label}</dt>
+                <dd className="text-right font-medium text-ink">{value}</dd>
+              </div>
+            )
+        )}
+      </dl>
+    </article>
   );
 }
