@@ -30,7 +30,7 @@ async function logout(page: Page, context: BrowserContext) {
 }
 
 test.describe("resident invitation creation", () => {
-  test("resident creates an invitation and is redirected to the list", async ({ page, context }) => {
+  test("resident creates an invitation and can share it at once", async ({ page, context }) => {
     test.setTimeout(180000);
     await login(page, "admin@viflow.com", "admin123");
     const seedResponse = await page.request.post("/api/seed", { timeout: 180000 });
@@ -55,6 +55,17 @@ test.describe("resident invitation creation", () => {
 
     await page.getByRole("button", { name: "Send Invitation" }).click();
 
-    await expect(page).toHaveURL("/dashboard/resident/invitations", { timeout: 30000 });
+    await expect(page.getByRole("heading", { name: "Invitation created" })).toBeVisible({ timeout: 30000 });
+    const share = page.getByRole("region", { name: "Send to your visitor" });
+    await expect(share).toContainText("Hi E2E, you are invited to visit me on 25 Dec 2030.");
+    const link = await share.getByRole("link", { name: "Open WhatsApp" }).getAttribute("href");
+    const text = new URL(link!).searchParams.get("text")!;
+    expect(text).toMatch(/show this code to the guard: VF-/i);
+
+    // The link in the message opens the invitation, without a login.
+    await page.context().clearCookies();
+    await page.goto(text.match(/https?:\S+\/invite\/\S+/)![0]);
+    await expect(page.getByRole("heading", { name: /^Visit / })).toBeVisible();
+    await expect(page.getByText("E2E test visit")).toBeVisible();
   });
 });

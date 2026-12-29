@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import DashboardShell from "@/components/DashboardShell";
+import LiveVisitors from "@/components/LiveVisitors";
 import StatCard from "@/components/ui/StatCard";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useAuth } from "@/lib/context/AuthContext";
@@ -118,6 +119,8 @@ export default function ResidentDashboard() {
           Visit History
         </a>
       </div>
+
+      <LiveVisitors />
 
       {recentVisits.length > 0 && (
         <div className="mt-10">

@@ -64,7 +64,7 @@ export async function sendInvitationEmail({
   const transport = getTransporter();
   if (!transport) {
     console.warn("SMTP not configured, skipping invitation email");
-    return { error: null };
+    return { error: new Error("SMTP not configured") };
   }
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
