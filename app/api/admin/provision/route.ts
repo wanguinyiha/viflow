@@ -10,7 +10,7 @@ import { reportError } from "@/lib/report-error";
 
 const provisionSchema = z.object({
   email: z.email().max(254),
-  password: z.string().min(6).max(200),
+  password: z.string().min(8).max(200),
   fullName: z.string().trim().min(2).max(120),
   role: z.enum(["guard", "admin"]),
 });

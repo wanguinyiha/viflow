@@ -28,8 +28,8 @@ function ResetPasswordForm() {
       return;
     }
 
-    if (password.length < 6) {
-      setError("Password must be at least 6 characters.");
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters.");
       return;
     }
 
@@ -62,7 +62,7 @@ function ResetPasswordForm() {
       <AuthShell
         eyebrow="Set new password"
         title="Create a new password."
-        subtitle="Your password should be at least 6 characters long."
+        subtitle="Your password should be at least 8 characters long."
         footer={
           <a href="/login" className="focus-ring rounded-sm font-medium text-ink underline underline-offset-2">
             Back to login
@@ -87,7 +87,7 @@ function ResetPasswordForm() {
     <AuthShell
       eyebrow="Set new password"
       title="Create a new password."
-      subtitle="Your password should be at least 6 characters long."
+      subtitle="Your password should be at least 8 characters long."
       footer={
         <>
           <a href="/login" className="focus-ring rounded-sm font-medium text-ink underline underline-offset-2">
@@ -118,7 +118,7 @@ function ResetPasswordForm() {
               id="password"
               type="password"
               required
-              minLength={6}
+              minLength={8}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="focus-ring w-full rounded-sm border border-ink/20 bg-paper px-3.5 py-2.5 text-[15px] text-ink outline-none transition-colors placeholder:text-ink/65 hover:border-ink/35 focus:border-azure"
@@ -133,7 +133,7 @@ function ResetPasswordForm() {
               id="confirm"
               type="password"
               required
-              minLength={6}
+              minLength={8}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               className="focus-ring w-full rounded-sm border border-ink/20 bg-paper px-3.5 py-2.5 text-[15px] text-ink outline-none transition-colors placeholder:text-ink/65 hover:border-ink/35 focus:border-azure"

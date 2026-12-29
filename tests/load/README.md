@@ -54,3 +54,24 @@ Lookups, check-ins and check-outs did not change.
 
 These are not figures for a hosted server: the network is missing, and short runs
 say nothing about problems that build up over hours.
+
+## One guard with a phone
+
+`guard-phone.mjs` measures what a guard waits for: from pressing Verify until the
+visitor's details, and then both photos, are on the screen. It imitates a phone in
+Chromium with a processor four times slower than the laptop's. Use the same
+database and server as above, and run it in the same folder as the server:
+
+```bash
+node tests/load/guard-phone.mjs
+```
+
+Measured on 29 December 2026 with 20 lookups on each network, a selfie of 70 KB and
+an ID photo of 295 KB. Middle value / slowest:
+
+| Network | Details | Both photos |
+|---|---|---|
+| Slow 4G (1.6 Mbit/s, 150 ms delay) | 0.3 / 0.6 s | 2.4 / 2.7 s |
+| 4G (9 Mbit/s, 60 ms delay) | 0.2 / 0.3 s | 0.7 / 0.8 s |
+
+The goal was 3 seconds. Typing the code is not included, and no real phone was used.

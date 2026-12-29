@@ -132,6 +132,9 @@ export async function POST(request: Request) {
         if (!email || !password || !fullName || !role) {
           return json({ error: "Missing required fields" }, { status: 400 });
         }
+        if (password.length < 8) {
+          return json({ error: "The password must have at least 8 characters." }, { status: 400 });
+        }
 
         if (!assignableRole.safeParse(role).success) {
           return json({ error: "Invalid role" }, { status: 400 });

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { preparePhoto } from "@/lib/photo-quality";
+import { preparePhoto, SENT_SIDE } from "@/lib/photo-quality";
 
 type Choice = { src: string; advice: string | null };
 
@@ -30,7 +30,7 @@ export default function PhotoPicker({
     if (!file) return;
     setState("checking");
     try {
-      const { file: ready, advice } = await preparePhoto(file);
+      const { file: ready, advice } = await preparePhoto(file, SENT_SIDE[camera]);
       setChoice({ src: URL.createObjectURL(ready), advice });
       onChange(ready);
       setState("idle");
