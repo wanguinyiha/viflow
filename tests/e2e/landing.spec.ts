@@ -38,6 +38,7 @@ test("every picture on the home page loads, and nothing is wider than a phone", 
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   }
+  await expect(page.locator('a[href*="github"]')).toHaveCount(0);
   await page.getByRole("link", { name: "Try the live demo" }).click();
   await expect(page).toHaveURL(/\/login$/);
 });

@@ -1,46 +1,26 @@
 import { FileCheck2, ScanText, ShieldCheck, Workflow } from "lucide-react";
-import type { ReactNode } from "react";
 import { SectionTitle } from "./ui";
-
-const Code = ({ children }: { children: ReactNode }) => (
-  <code className="rounded bg-lp-canvas px-1 py-0.5 font-landing-mono text-[13px] text-lp-ink">{children}</code>
-);
 
 const CARDS = [
   {
     icon: ScanText,
-    title: "Local ID OCR (No Cloud AI)",
-    text: (
-      <>
-        <Code>tesseract.js</Code> reads the ID on our own server and gives a confidence score. Flags such as{" "}
-        <Code>id_mismatch</Code> and <Code>low_confidence</Code> ask a person to look. It never rejects anybody.
-      </>
-    ),
+    title: "IDs are read on our own server",
+    text: "No cloud AI sees them. A photo that is hard to read is marked for a person to check, and nobody is rejected automatically.",
   },
   {
     icon: Workflow,
-    title: "Strict State Machine",
-    text: (
-      <>
-        A visit goes <Code>authorized → checked_in → checked_out</Code>. The server refuses every jump, also when
-        two guards act at the same moment.
-      </>
-    ),
+    title: "No step can be skipped",
+    text: "Nobody is checked in without an approved visit, or checked out before they came in, even when two guards act at once.",
   },
   {
     icon: FileCheck2,
-    title: "Versioned DPA Consent",
-    text: "Nobody signs up without accepting the privacy policy. The exact version is recorded, and consent can be withdrawn at any time.",
+    title: "Consent, and an end date",
+    text: "Visitors accept the privacy policy and can withdraw. Their photos are deleted 90 days after the last visit, unless the hostel sets another period.",
   },
   {
     icon: ShieldCheck,
-    title: "Abuse & Tenant Isolation",
-    text: (
-      <>
-        Limits per address and per account, strict security headers, and queries scoped by <Code>hostelId</Code>, so
-        one hostel never sees another&apos;s visits.
-      </>
-    ),
+    title: "Each hostel sees only its own visits",
+    text: "Guards see photos only while a visitor may enter, every view is recorded, and login attempts are limited.",
   },
 ];
 

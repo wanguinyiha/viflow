@@ -2,14 +2,12 @@
 
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
-import { DEMO, REPO } from "./links";
-import { GateMark, GitHubMark, LinkButton } from "./ui";
+import { DemoButton, GateMark } from "./ui";
 
 const LINKS = [
   { href: "#roles", label: "Features" },
   { href: "#offline", label: "How Offline Works" },
   { href: "#security", label: "Security" },
-  { href: `${REPO}/tree/main/docs`, label: "Docs" },
 ];
 
 export default function Navbar() {
@@ -34,10 +32,7 @@ export default function Navbar() {
         </a>
         <nav aria-label="Main" className="hidden items-center md:flex">{links}</nav>
         <div className="flex items-center gap-1.5">
-          <LinkButton href={REPO} look="ghost" size="sm" className="max-lg:hidden">
-            <GitHubMark /> View on GitHub
-          </LinkButton>
-          <LinkButton href={DEMO} size="sm">Try Live Demo</LinkButton>
+          <DemoButton size="sm">Try Live Demo</DemoButton>
           <button
             type="button"
             aria-label="Menu"
@@ -52,7 +47,6 @@ export default function Navbar() {
       {open && (
         <nav aria-label="Main, small screen" className="flex flex-col border-t border-lp-line px-2 py-2 md:hidden">
           {links}
-          <a href={REPO} className="focus-ring rounded-md px-3 py-2.5 text-sm text-lp-soft">View on GitHub</a>
         </nav>
       )}
     </header>
