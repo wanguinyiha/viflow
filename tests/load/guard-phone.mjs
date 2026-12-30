@@ -34,7 +34,7 @@ const middle = (times) => [...times].sort((a, b) => a - b)[Math.floor(times.leng
 await db.connect();
 const browser = await chromium.launch();
 try {
-  const selfie = await addPhoto("visitor-photos", "public/images/visitor-arriving.jpg", 1000);
+  const selfie = await addPhoto("visitor-photos", "public/images/hostel-room.jpg", 1000);
   const card = await addPhoto("id-documents", "public/images/hostel-exterior.jpg", 1600);
   await db.query(`update visitor_profiles set photo_url = $1, id_document_url = $2`, [selfie, card]);
 
