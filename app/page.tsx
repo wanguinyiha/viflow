@@ -3,7 +3,6 @@ import LandingFooter, { FinalCta } from "@/components/landing/LandingFooter";
 import LandingHero from "@/components/landing/LandingHero";
 import Navbar from "@/components/landing/Navbar";
 import OfflineFlow from "@/components/landing/OfflineFlow";
-import ProofStrip from "@/components/landing/ProofStrip";
 import RoleTabs from "@/components/landing/RoleTabs";
 import SecurityGrid from "@/components/landing/SecurityGrid";
 
@@ -16,7 +15,6 @@ export default function Home() {
       <Navbar />
       <main>
         <LandingHero />
-        <ProofStrip />
         <RoleTabs />
         <OfflineFlow />
         <SecurityGrid />

@@ -1,4 +1,3 @@
-import { repoFile } from "./links";
 import { SectionTitle } from "./ui";
 
 const STEPS = [
@@ -31,32 +30,10 @@ export default function OfflineFlow() {
           ))}
         </ol>
 
-        <div className="mt-14 grid items-center gap-8 rounded-xl border border-lp-night-line p-6 sm:p-8 lg:grid-cols-[1.4fr_1fr]">
-          <pre
-            tabIndex={0}
-            role="region"
-            aria-label="Example of a check"
-            className="focus-ring overflow-x-auto rounded font-landing-mono text-[13px] leading-7 text-gray-300"
-          >
-            <code>
-              <span className="text-gray-400">{"// in the guard's browser, 0 bars\n"}</span>
-              {'await lookupSnapshot(publicKey, snapshot, "VF-7D3PR")\n\n'}
-              {"{ "}
-              <span className="text-emerald-400">ok: true</span>
-              {',\n  entry: { code: "VF-7D3PR", name: "Wanja Nduta",\n           block: "A", room: "A-04", '}
-              <span className="text-amber-400">{'status: "authorized"'}</span>
-              {" } }"}
-            </code>
-          </pre>
-          <p className="text-sm leading-relaxed text-gray-400">
-            Change one letter of the saved list and the answer is{" "}
-            <code className="font-landing-mono text-rose-400">invalid_signature</code>. A list older than 24
-            hours lets nobody in. Photos need a connection, so offline the guard asks for the ID card.{" "}
-            <a href={repoFile("docs/threat-model.md")} className="focus-ring rounded-sm text-white underline underline-offset-4">
-              Known limits
-            </a>
-          </p>
-        </div>
+        <p className="mt-12 border-t border-lp-night-line pt-6 text-sm leading-relaxed text-gray-400">
+          Photos need a connection, so offline the guard asks for the ID card. A list older than 24
+          hours lets nobody in.
+        </p>
       </div>
     </section>
   );
