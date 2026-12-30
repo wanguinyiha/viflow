@@ -79,6 +79,21 @@
   --color-sage-light: #6ee7b7;
   --color-slate: #64748b;
 
+  /* public home page: always light, so these never flip */
+  --color-lp-canvas: #fafafa;
+  --color-lp-line: #e5e7eb;
+  --color-lp-ink: #111827;
+  --color-lp-soft: #4b5563;
+  --color-lp-night: #0b0f17;
+  --color-lp-night-line: #1f2937;
+  /* state colours; the -text ones are dark enough for small text on white */
+  --color-online: #059669;
+  --color-online-text: #047857;
+  --color-offline: #d97706;
+  --color-offline-text: #b45309;
+  --font-landing: var(--font-geist), sans-serif;
+  --font-landing-mono: var(--font-geist-mono), monospace;
+
   --font-display: var(--font-fraunces), serif;
   --font-body: var(--font-public-sans), sans-serif;
   --font-mono: var(--font-plex-mono), monospace;

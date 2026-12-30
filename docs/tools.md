@@ -19,6 +19,7 @@ Why each dependency is in the stack — and what was considered and rejected.
 | **tesseract.js** | ID OCR | Runs entirely on the server — visitor ID photos never leave the infrastructure for a cloud vision API (privacy + cost). Its result is only a hint for the guard, with a confidence score. |
 | **Nodemailer** | Email | SMTP-optional: unset in dev (emails skipped), configured in prod. No vendor lock-in. |
 | **qrcode.react** | QR rendering | Draws the visit code on the visitor's pass. Guards can always type the code instead. |
+| **lucide-react** | Icons on the home page | Only the icons that are used end up in the page. |
 
 ## Rejected
 

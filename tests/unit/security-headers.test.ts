@@ -15,5 +15,8 @@ it("sends the security headers on every page", async () => {
 
 it("does not resize images from other websites or private uploads", () => {
   expect(nextConfig.images?.remotePatterns ?? []).toEqual([]);
-  expect(nextConfig.images?.localPatterns).toEqual([{ pathname: "/images/**", search: "" }]);
+  expect(nextConfig.images?.localPatterns).toEqual([
+    { pathname: "/images/**", search: "" },
+    { pathname: "/screenshots/**", search: "" },
+  ]);
 });
