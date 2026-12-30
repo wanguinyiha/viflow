@@ -43,9 +43,9 @@ export default function CtaFooter() {
             </p>
           </div>
           <div className="grid grid-cols-2 gap-x-12 gap-y-2 text-sm sm:grid-cols-3">
-            <Link href="/#how-it-works" className="focus-ring rounded-sm hover:text-on-navy">How it works</Link>
+            <Link href="/how-it-works" className="focus-ring rounded-sm hover:text-on-navy">How it works</Link>
             <Link href="/#roles" className="focus-ring rounded-sm hover:text-on-navy">Who it&apos;s for</Link>
-            <Link href="/#faq" className="focus-ring rounded-sm hover:text-on-navy">Questions</Link>
+            <Link href="/help" className="focus-ring rounded-sm hover:text-on-navy">Help</Link>
             <Link href="/dashboard/admin" className="focus-ring rounded-sm hover:text-on-navy">Admin</Link>
             <Link href="/dashboard/resident" className="focus-ring rounded-sm hover:text-on-navy">Resident</Link>
             <Link href="/dashboard/guard" className="focus-ring rounded-sm hover:text-on-navy">Guard</Link>

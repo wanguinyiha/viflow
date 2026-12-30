@@ -5,7 +5,7 @@
 // It replaces everything in that server's database with demo data (the server
 // needs ALLOW_SEED=true in production mode), so never use it on real data.
 import { chromium, devices } from "@playwright/test";
-import { mkdirSync } from "node:fs";
+import { copyFileSync, mkdirSync } from "node:fs";
 import sharp from "sharp";
 
 const base = process.env.BASE_URL;
@@ -131,3 +131,12 @@ await shoot(await visit(phone, "admin"), "admin-dashboard-phone", { path: "/dash
 await shoot(await visit(desktop), "landing", { path: "/" });
 
 await browser.close();
+
+// The home page shows these.
+mkdirSync("public/screenshots", { recursive: true });
+for (const name of [
+  "guard-verify", "guard-verify-phone", "guard-offline-phone", "resident-invite", "resident-share-phone",
+  "visitor-photos-phone", "visitor-pass-phone", "admin-dashboard", "admin-audit",
+]) {
+  copyFileSync(`${out}/${name}.png`, `public/screenshots/${name}.png`);
+}

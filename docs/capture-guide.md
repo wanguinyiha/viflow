@@ -16,6 +16,8 @@ BASE_URL=http://localhost:3100 node scripts/screenshots.mjs             # second
 **It replaces all data of that server with demo data.** The people are invented, and
 the face and the ID card are drawings.
 
+The home page shows nine of them. The script copies those to `public/screenshots`.
+
 | Picture | Shows |
 |---|---|
 | `landing` | Public home page |

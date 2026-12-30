@@ -1,13 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import Logo from "./ui/Logo";
 import ThemeToggle from "./ThemeToggle";
 
 const navLinks = [
-  { href: "#how-it-works", label: "How it works" },
-  { href: "#roles", label: "Who it's for" },
-  { href: "#faq", label: "Questions" },
+  { href: "/how-it-works", label: "How it works" },
+  { href: "/#roles", label: "Who it's for" },
+  { href: "/help", label: "Help" },
 ];
 
 export default function Header() {
@@ -16,9 +17,9 @@ export default function Header() {
   return (
     <header className="sticky top-0 z-50 border-b border-ink/10 bg-paper/75 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4 md:px-10">
-        <a href="#top" className="flex items-center gap-2 focus-ring rounded-sm">
+        <Link href="/" className="flex items-center gap-2 focus-ring rounded-sm">
           <Logo size={26} textClassName="text-xl italic tracking-tight text-ink" />
-        </a>
+        </Link>
 
         <nav className="hidden items-center gap-8 font-body text-[15px] text-ink/80 md:flex">
           {navLinks.map((link) => (

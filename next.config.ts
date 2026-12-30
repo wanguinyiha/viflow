@@ -29,7 +29,10 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["tesseract.js"],
   images: {
     // Only the site's own pictures are resized; no other address can be proxied.
-    localPatterns: [{ pathname: "/images/**", search: "" }],
+    localPatterns: [
+      { pathname: "/images/**", search: "" },
+      { pathname: "/screenshots/**", search: "" },
+    ],
   },
   // The bottom-left indicator overlaps the app's sidebar footer
   // (blocking Log out in dev); error overlays still surface.
