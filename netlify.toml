@@ -1,7 +1,9 @@
 # The public demo at viflow.netlify.app, with invented people only.
 #
-# Set in Netlify first: DATABASE_URL, AUTH_SECRET, AUTH_URL, ACCESS_CODE_PRIVATE_KEY
-# and ACCESS_CODE_PUBLIC_KEY. The demo data is added only while the database is empty.
+# Set in Netlify first: AUTH_SECRET, AUTH_URL, ACCESS_CODE_PRIVATE_KEY and
+# ACCESS_CODE_PUBLIC_KEY, and create a database there (Data & Storage). Netlify gives
+# its address to the app as NETLIFY_DB_URL; DATABASE_URL is only for another database.
+# The demo data is added only while the database is empty.
 #
 # Not for real visitors: Netlify keeps no files and no running server, so photos
 # cannot be saved and old ones are not deleted. For those see docs/runbook.md.
