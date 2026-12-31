@@ -24,6 +24,7 @@
     "key:generate": "node scripts/generate-access-key.ts"
   },
   "dependencies": {
+    "@netlify/database": "^2.0.6",
     "bcryptjs": "^3.0.3",
     "drizzle-orm": "^0.45.4",
     "lucide-react": "^1.97.0",
