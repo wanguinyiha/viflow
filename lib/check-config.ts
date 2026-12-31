@@ -1,3 +1,5 @@
+import { databaseUrl } from "@/lib/db/url";
+
 /**
  * Looks at the settings when the server starts, so that a mistake is found
  * then and not by the first visitor at the gate.
@@ -10,9 +12,8 @@ export function configProblems(env: Env): { fatal: string[]; warnings: string[] 
   const fatal: string[] = [];
   const warnings: string[] = [];
 
-  for (const key of ["DATABASE_URL", "AUTH_SECRET"]) {
-    if (missing(env[key])) fatal.push(`${key} is not set.`);
-  }
+  if (missing(databaseUrl(env))) fatal.push("DATABASE_URL is not set.");
+  if (missing(env.AUTH_SECRET)) fatal.push("AUTH_SECRET is not set.");
   if (env.AUTH_SECRET && env.AUTH_SECRET.length < 32) {
     warnings.push("AUTH_SECRET is short; use at least 32 random characters.");
   }

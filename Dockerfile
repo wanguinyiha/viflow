@@ -44,6 +44,7 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=deps /app/node_modules/drizzle-orm ./node_modules/drizzle-orm
 COPY --from=builder /app/drizzle ./drizzle
 COPY --from=builder /app/scripts/migrate.ts ./scripts/migrate.ts
+COPY --from=builder /app/lib/db/url.ts ./lib/db/url.ts
 
 # Writable dirs: ID-document uploads, and the tesseract language-data cache
 # (tesseract.js writes eng.traineddata into the process cwd on first OCR).

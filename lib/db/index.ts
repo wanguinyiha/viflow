@@ -1,13 +1,14 @@
 import pg from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "./schema";
+import { databaseUrl } from "./url";
 
 // Dev-server HMR keeps module instances alive across reloads — reuse the pool
 // so we never leak connections.
 const globalForDb = globalThis as unknown as { __pgPool?: pg.Pool };
 
 function createPool(): pg.Pool {
-  const url = process.env.DATABASE_URL;
+  const url = databaseUrl();
   if (!url) {
     throw new Error(
       "DATABASE_URL is not set — copy .env.example to .env and run npm run db:migrate"

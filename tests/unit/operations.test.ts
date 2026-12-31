@@ -23,6 +23,12 @@ describe("the settings check", () => {
     expect(configProblems(good)).toEqual({ fatal: [], warnings: [] });
   });
 
+  it("needs a database address, its own or the one from Netlify", () => {
+    const none = { ...good, DATABASE_URL: undefined };
+    expect(configProblems(none).fatal).toEqual(["DATABASE_URL is not set."]);
+    expect(configProblems({ ...none, NETLIFY_DB_URL: "postgres://netlify/db" }).fatal).toEqual([]);
+  });
+
   it("refuses to run without a secret, also with the one from the example file", () => {
     for (const AUTH_SECRET of [undefined, "", "replace-with-a-long-random-secret"]) {
       expect(configProblems({ ...good, AUTH_SECRET }).fatal).toEqual(["AUTH_SECRET is not set."]);
