@@ -16,6 +16,7 @@ import {
 } from "@/lib/db/schema";
 import { invitationAccepted } from "@/lib/notifications";
 import { pgErrorCode } from "@/lib/api-response";
+import { limitByAddress } from "@/lib/limit-by-address";
 import { extractIdFromImage, type OcrResult } from "@/lib/ocr";
 import { POLICY_VERSION } from "@/lib/policy";
 import { checkInvitationTransition } from "@/lib/state-machine";
@@ -68,6 +69,9 @@ const ACCOUNT_EXISTS =
  * accept it, but the saved details stay as they are (see `mayFillBlanks`).
  */
 export async function POST(request: Request) {
+  const refusal = await limitByAddress(request, "visitor-registration");
+  if (refusal) return refusal;
+
   // New photos that are on disk but not yet saved to a profile.
   let unsaved: { kind: PhotoKind; fileName: string }[] = [];
   const store = async (photo: File, kind: PhotoKind) => {

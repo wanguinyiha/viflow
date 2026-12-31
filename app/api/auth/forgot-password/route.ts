@@ -3,12 +3,16 @@ import { and, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { profiles } from "@/lib/db/schema";
+import { limitByAddress } from "@/lib/limit-by-address";
 import { sendPasswordReset } from "@/lib/password-reset";
 import { rateLimit } from "@/lib/rate-limit";
 
 const schema = z.object({ email: z.email().max(254) });
 
 export async function POST(request: Request) {
+  const refusal = await limitByAddress(request, "forgot-password");
+  if (refusal) return refusal;
+
   let body: unknown;
   try {
     body = await request.json();

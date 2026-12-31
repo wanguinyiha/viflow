@@ -12,7 +12,7 @@ export async function signIn(email: string, password: string): Promise<string | 
     if (result.code !== "too_many") return "Invalid email or password.";
     return "Too many wrong passwords for this account. Try again in 15 minutes, or reset the password.";
   } catch {
-    // Auth.js cannot read a refusal by our own limit per address (proxy.ts).
+    // Auth.js cannot read a refusal by our own limit per address (limit-by-address.ts).
     return "Logging in did not work. Wait a few minutes and try again.";
   }
 }

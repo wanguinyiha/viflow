@@ -8,7 +8,7 @@ import { getMeProfile, getSessionUser } from "@/lib/session";
  * The caller's own profile in the snake_case shape the dashboard pages
  * already consume. password_hash is never selected — zero-leakage by design.
  * Served from the request-scoped profile cache (one query shared with the
- * dashboard layout and proxy).
+ * dashboard layouts).
  */
 export async function GET() {
   const profile = await getMeProfile();

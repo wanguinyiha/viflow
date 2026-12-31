@@ -33,7 +33,7 @@ always taken in the order resident, invitation, visit, to avoid deadlocks.
 
 **Q: JWT sessions — how do you handle revocation / role changes?**
 The JWT proves identity only. Every request re-reads the profile row: the
-proxy uses it for page-level role redirects, and `requireUser()` uses it for
+dashboard layouts use it for page-level role redirects, and `requireUser()` uses it for
 API role gates. A demoted admin loses access on their next request — no token
 invalidation needed. The trade-off (a DB read per authorized request) is
 deliberate: it's one indexed lookup, and it buys immediate correctness.
@@ -95,8 +95,8 @@ of the extracted data.
 ## Security
 
 **Q: Where's rate limiting implemented, and what's its weakness?**
-`proxy.ts` + `lib/rate-limit.ts`: fixed-window counters per address and path,
-kept in Postgres with one atomic upsert, checked before any handler runs (429 +
+`lib/limit-by-address.ts` + `lib/rate-limit.ts`: fixed-window counters per address and route,
+kept in Postgres with one atomic upsert, checked first in each of those routes (429 +
 `Retry-After`). The first version was in memory and read the first
 `X-Forwarded-For` entry, which the caller writes themselves, so it could be
 bypassed by changing a header. Now the address is counted from the end of the
@@ -135,7 +135,7 @@ Three layers, each earning its keep: **unit** for pure logic (state-machine
 transitions, OCR parsing, rate-limit windows), **integration** for route
 handlers — real Postgres, real SQL, auth mocked at the `requireUser` seam —
 and **e2e** Playwright for the flows that span
-UI + API + proxy (RBAC redirects, invitation lifecycle, offline snapshot,
+UI + API + layouts (RBAC redirects, invitation lifecycle, offline snapshot,
 PWA). CI runs all three on every PR against a
 fresh Postgres service, with the browser tests in Chromium. Firefox, WebKit and
 an iPhone profile are configured for local runs.

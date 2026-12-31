@@ -19,8 +19,8 @@ export type SessionUser = {
 /**
  * The caller's full profile (snake_case, password_hash never selected).
  *
- * Wrapped in React.cache so every consumer inside one request — proxy,
- * the dashboard layout, /api/me, requireUser — shares a single profile
+ * Wrapped in React.cache so every consumer inside one request —
+ * the dashboard layouts, /api/me, requireUser — shares a single profile
  * round-trip instead of re-querying the same row per call.
  *
  * Returns null for a session started before the last password change, and for
@@ -71,7 +71,7 @@ export const getMeProfile = cache(async (): Promise<
  * every request. A valid JWT alone is never trusted for authorization: if an
  * admin changes or suspends a user, the very next request sees the new state.
  *
- * Used by proxy.ts (page redirects), requireUser() (API routes), and server
+ * Used by page-access.ts (page redirects), requireUser() (API routes), and server
  * components (data access). Memoized per request via getMeProfile().
  */
 export async function getSessionUser(): Promise<SessionUser | null> {

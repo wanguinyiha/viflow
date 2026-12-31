@@ -2,16 +2,19 @@
 import bcrypt from "bcryptjs";
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { POST as login } from "@/app/api/auth/[...nextauth]/route";
 import { POST as forgotPassword } from "@/app/api/auth/forgot-password/route";
 import { POST as resetPassword } from "@/app/api/auth/reset-password/route";
+import { POST as signup } from "@/app/api/auth/register/route";
+import { POST as registerVisitor } from "@/app/api/visitor/register/route";
 import { db } from "@/lib/db";
 import { rateLimits } from "@/lib/db/schema";
 import { checkLogin } from "@/lib/login";
 import { clearRateLimit, deleteOldRateLimits, rateLimit } from "@/lib/rate-limit";
-import { proxy } from "@/proxy";
 import { createUser, resetDb } from "../helpers/db";
 
 const { sendEmailMock } = vi.hoisted(() => ({ sendEmailMock: vi.fn() }));
+vi.mock("@/auth", () => ({ handlers: { GET: vi.fn(), POST: async () => new Response("ok") } }));
 vi.mock("@/lib/email", () => ({ sendPasswordResetEmail: sendEmailMock }));
 
 const MINUTE = 60_000;
@@ -74,7 +77,7 @@ describe("counting attempts", () => {
 describe("in front of the login", () => {
   const attempt = async (forwarded: string) =>
     (
-      await proxy(
+      await login(
         new NextRequest("http://localhost/api/auth/callback/credentials", {
           method: "POST",
           headers: { "x-forwarded-for": forwarded },
@@ -87,6 +90,18 @@ describe("in front of the login", () => {
     expect(await attempt("10.0.0.99, 9.9.9.9")).toBe(429);
     expect(await attempt("10.0.0.99, 8.8.8.8")).toBe(200);
   });
+});
+
+it.each([
+  ["signup", signup, 30],
+  ["forgotten password", forgotPassword, 5],
+  ["password reset", resetPassword, 10],
+  ["visitor registration", registerVisitor, 20],
+] as const)("one address can call %s only so often", async (_name, route, limit) => {
+  const call = async () =>
+    (await route(new Request("http://localhost/api", { method: "POST", body: "not json" }))).status;
+  for (let i = 0; i < limit; i++) expect(await call()).not.toBe(429);
+  expect(await call()).toBe(429);
 });
 
 describe("guessing one account's password", () => {
@@ -129,13 +144,20 @@ describe("guessing one account's password", () => {
 
 it("one mailbox gets at most five reset links an hour, with the same answer", async () => {
   await createUser({ email: "asha@test.local" });
-  for (let i = 0; i < 7; i++) {
-    const res = await forgotPassword(
+  const ask = (address: string) =>
+    forgotPassword(
       new Request("http://localhost/api", {
-        method: "POST", body: JSON.stringify({ email: "asha@test.local" }),
+        method: "POST", headers: { "x-forwarded-for": address }, body: JSON.stringify({ email: "asha@test.local" }),
       })
     );
+  for (let i = 0; i < 7; i++) {
+    const res = await ask(`9.9.9.${i}`);
     expect([res.status, await res.json()]).toEqual([200, { ok: true }]);
   }
   expect(sendEmailMock).toHaveBeenCalledTimes(5);
+
+  // One address may ask five times, whatever mailbox it names.
+  const statuses = [];
+  for (let i = 0; i < 6; i++) statuses.push((await ask("8.8.8.8")).status);
+  expect(statuses).toEqual([200, 200, 200, 200, 200, 429]);
 });

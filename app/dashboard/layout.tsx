@@ -1,7 +1,7 @@
 import ConfirmEmail from "@/components/ConfirmEmail";
 import ToastContainer from "@/components/ui/Toast";
 import { AuthProvider } from "@/lib/context/AuthContext";
-import { getMeProfile } from "@/lib/session";
+import { requirePage } from "@/lib/page-access";
 
 /**
  * Server component: resolves the session once per request and seeds the
@@ -13,8 +13,8 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const initialProfile = await getMeProfile();
-  if (initialProfile?.must_confirm_email) return <ConfirmEmail email={initialProfile.email} />;
+  const initialProfile = await requirePage();
+  if (initialProfile.must_confirm_email) return <ConfirmEmail email={initialProfile.email} />;
 
   return (
     <AuthProvider initialProfile={initialProfile}>

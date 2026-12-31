@@ -1,14 +1,13 @@
 import JoinHostel from "@/components/JoinHostel";
+import { requirePage } from "@/lib/page-access";
 import { getResidencyState, listJoinableHostels } from "@/lib/residency";
-import { getMeProfile } from "@/lib/session";
 
 /**
  * Residents see their dashboard once an admin has approved them. Until then
  * every resident page shows the join form or the state of their request.
  */
 export default async function ResidentLayout({ children }: { children: React.ReactNode }) {
-  const profile = await getMeProfile();
-  if (profile?.role !== "resident") return children;
+  const profile = await requirePage("resident");
 
   const residency = await getResidencyState(profile.id);
   if (residency.state === "active") return children;

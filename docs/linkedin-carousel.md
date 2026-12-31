@@ -47,15 +47,15 @@ carousel carries the story.
 
 ---
 
-**Slide 5 — Security by default** (code: `proxy.ts`)
+**Slide 5 — Security by default** (code: `lib/limit-by-address.ts`, `lib/page-access.ts`)
 
 > Before any request reaches business logic:
 >
 > • rate limits on login / signup / password reset
-> • role-based redirects at the proxy
+> • role-based redirects for every dashboard
 > • strict security headers
 >
-> Defense in depth, one file: `proxy.ts`.
+> And every API route checks the caller again.
 
 ---
 

@@ -6,7 +6,7 @@ Why each dependency is in the stack — and what was considered and rejected.
 
 | Tool | Role | Why |
 |------|------|-----|
-| **Next.js 16** | App Router, Route Handlers, `proxy.ts` | One codebase for UI + API; the `proxy.ts` convention gives centralized auth redirects and rate limiting before any handler runs. App Router server components keep data fetching close to the data. |
+| **Next.js 16** | App Router, Route Handlers | One codebase for UI + API. Layouts redirect people to their own dashboard. App Router server components keep data fetching close to the data. |
 | **React 19** | UI | Concurrent rendering, stable server-component story; matches Next 16 expectations. |
 | **TypeScript (strict)** | Type safety | Branded IDs, exhaustive state-machine unions, and Drizzle's inferred row types catch a whole class of lifecycle bugs at compile time. |
 | **PostgreSQL 16+** | Database | Relational fit (visits reference invitations reference residents reference hostels), real transactions for lifecycle writes, `pgcrypto`-free Ed25519 handled in app code. |
