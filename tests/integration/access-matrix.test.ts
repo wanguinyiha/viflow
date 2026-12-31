@@ -1,9 +1,10 @@
 // @vitest-environment node
+import { getURLFromRedirectError } from "next/dist/client/components/redirect";
+import type { RedirectError } from "next/dist/client/components/redirect-error";
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { passwordVersion } from "@/lib/password-version";
 import type { UserRole } from "@/lib/types";
-import { proxy } from "@/proxy";
 import { createUser, resetDb } from "../helpers/db";
 
 /**
@@ -154,20 +155,26 @@ it("an unconfirmed email address opens only the account's own settings", async (
 });
 
 describe("dashboard pages", () => {
-  const visit = (path: string) => proxy(new NextRequest(`http://localhost${path}`));
+  type Layout = (props: { children: React.ReactNode }) => Promise<React.ReactNode>;
+  /** Where the area's layout sends this person, or null if the page opens. */
+  const visit = async (area: UserRole) => {
+    const { default: layout } = (await import(`@/app/dashboard/${area}/layout.tsx`)) as { default: Layout };
+    try {
+      await layout({ children: null });
+      return null;
+    } catch (error) {
+      return getURLFromRedirectError(error as RedirectError);
+    }
+  };
 
   it.each(ROLES)("a %s opens only their own", async (role) => {
     await signIn(role);
     for (const area of ROLES) {
-      const response = await visit(`/dashboard/${area}/anything`);
-      const target = response.headers.get("location");
-      expect(target).toBe(area === role ? null : `http://localhost/dashboard/${role}`);
+      expect(await visit(area)).toBe(area === role ? null : `/dashboard/${role}`);
     }
   });
 
   it("send someone who is not logged in to the login page", async () => {
-    for (const area of ROLES) {
-      expect((await visit(`/dashboard/${area}`)).headers.get("location")).toContain("/login");
-    }
+    for (const area of ROLES) expect(await visit(area)).toBe("/login");
   });
 });

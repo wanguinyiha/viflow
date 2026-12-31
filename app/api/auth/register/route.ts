@@ -9,6 +9,7 @@ import { db } from "@/lib/db";
 import { profiles, visitorProfiles } from "@/lib/db/schema";
 import { emailConfigured } from "@/lib/email-config";
 import { sendConfirmationCode } from "@/lib/email-confirmation";
+import { limitByAddress } from "@/lib/limit-by-address";
 import { POLICY_VERSION } from "@/lib/policy";
 import { reportError } from "@/lib/report-error";
 
@@ -21,6 +22,9 @@ const registerSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const refusal = await limitByAddress(request, "signup");
+  if (refusal) return refusal;
+
   let body: unknown;
   try {
     body = await request.json();

@@ -9,8 +9,8 @@
  ┌──────────────────────────────────────────────────────────┐
  │ Next.js 16 (Node runtime)                               │
  │                                                          │
- │  proxy.ts ── rate limiting (POST, per IP+path)           │
- │           └─ auth redirects + role-based route guards    │
+ │  layouts ── login redirects + role-based page guards     │
+ │  routes ─── rate limiting (per address) + requireUser    │
  │                                                          │
  │  app/ (pages)          app/api/ (route handlers)         │
  │        │                        │                        │
@@ -31,20 +31,21 @@
 
 ## Request path
 
-Every request passes `proxy.ts` (Next 16's middleware convention):
+There is no `proxy.ts`: some hosts run it apart from the server, without a
+database connection. The checks are in the routes and layouts instead:
 
 1. **Rate limit** — POSTs to credential/signup/reset/registration endpoints are
-   counted per address and path in the `rate_limits` table; over-limit requests
+   counted per address and route (`lib/limit-by-address.ts`) in the `rate_limits` table; over-limit requests
    get `429` + `Retry-After`. The address is the one our own proxy saw
    (`lib/client-ip.ts`, `TRUSTED_PROXY_COUNT`), not what the sender claims, so
    the app must run behind a proxy or load balancer. Wrong passwords are also
    counted per account (`lib/login.ts`), whatever address they come from.
-2. **API passthrough** — `/api/*` continues to the route handler, where
-   `requireUser()` (`lib/api-auth.ts`) re-reads the profile from the DB and
+2. **API routes** — `requireUser()` (`lib/api-auth.ts`) re-reads the profile from the DB and
    enforces role allow-lists.
-3. **Page guards** — unauthenticated `/dashboard/*` visitors are redirected to
-   `/login?redirect=…`; a role mismatch (resident opening `/dashboard/admin`)
-   bounces to the caller's own dashboard.
+3. **Page guards** — the layouts in `app/dashboard` (`lib/page-access.ts`) send
+   people who are not logged in to `/login`; a role mismatch (resident opening
+   `/dashboard/admin`) bounces to the caller's own dashboard. These pages hold no
+   data themselves; it all comes from the API routes.
 
 The profile is re-read per request, so role changes and bans apply immediately
 — the JWT only proves *who* you are, never *what you may do*.
@@ -238,8 +239,8 @@ Properties:
 
 | Layer | Where |
 |-------|-------|
-| Rate limiting (login, signup, reset, registration) | `proxy.ts`, `lib/rate-limit.ts`, `lib/login.ts` |
-| Role guards (pages) | `proxy.ts` |
+| Rate limiting (login, signup, reset, registration) | `lib/limit-by-address.ts`, `lib/rate-limit.ts`, `lib/login.ts` |
+| Role guards (pages) | `lib/page-access.ts`, layouts in `app/dashboard` |
 | Role guards (API) | `lib/api-auth.ts` `requireUser(roles)` |
 | Security headers (content security policy, HSTS, nosniff, frame-deny, referrer, permissions-policy) | `next.config.ts` |
 | A password reset ends every older session of that user | `lib/session.ts`, `lib/password-version.ts` |
